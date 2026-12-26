@@ -25,4 +25,13 @@
 ✔ defeito 23 pego por RT-16: endereço esgotado nunca mais é tentado
 ✔ defeito 24 pego por RT-18: texto livre entra no evento
 ✔ defeito 25 pego por RT-20: oferece ordem de outro emissor
-defeitos: 25 pegos de 25
+✔ defeito 26 pego por D5-01: I-1: espera o intervalo cheio mesmo com conclusão comprovada
+✔ defeito 27 pego por D5-02: I-1: acorda no fim do intervalo que já estava dispensado
+✔ defeito 28 pego por D5-03: I-1: dispensa o intervalo sem prova
+✔ defeito 29 pego por D5-04: I-2: oferece ordem de pedido suspenso
+✔ defeito 30 pego por CT-08: I-2: oferece a tarefa de pedido suspenso ou cancelado
+✔ defeito 31 pego por D5-05: I-3: janela delegada sem lista não enxerga o próximo passo
+✔ defeito 32 pego por D5-06: I-4: manda retomar o que a janela delegada recusa
+✔ defeito 33 pego por D5-07: I-5: cada renovação de janela repete o aviso
+✔ defeito 34 pego por D5-08: I-6: silêncio depois de ordem vencida
+defeitos: 34 pegos de 34

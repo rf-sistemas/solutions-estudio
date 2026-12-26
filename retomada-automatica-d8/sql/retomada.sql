@@ -13,6 +13,10 @@ do $$ declare f text; begin
   if to_regclass('public.mcp_log') is null then raise exception 'PARAR: falta public.mcp_log (registro do conector da Joana)'; end if;
   foreach f in array array['pts_hml._central_saldo(text)', 'pts_hml.d4_fila_classificada(timestamptz)', 'pts_hml._d3_despertar_recusa(bigint)'] loop
     if to_regprocedure(f) is null then raise exception 'PARAR: falta %', f; end if; end loop;
+  -- a guarda dos pedidos suspensos lê estas colunas: com outra estrutura ela se calaria sem avisar
+  foreach f in array array['estado', 'tarefa', 'ordem_id', 'suspensa_em'] loop
+    if to_regclass('joana_memoria.intencoes') is not null and not exists (select 1 from pg_attribute where attrelid = to_regclass('joana_memoria.intencoes') and attname = f and not attisdropped) then
+      raise exception 'PARAR: joana_memoria.intencoes sem a coluna % (esperada a Joana nativa r9.1)', f; end if; end loop;
 end $$;
 create schema retomada_d8;
 revoke all on schema retomada_d8 from public, anon, authenticated, service_role;
@@ -41,12 +45,33 @@ create function retomada_d8.prazo(k text) returns int language sql stable set se
     when 'evento_aberto' then 45   -- conclusão ou impedimento ainda sem confirmação: quem acorda é o evento do D1
     when 'folga' then 10 end) $$;  -- fim da janela perto demais: não acorda
 
+-- C-1: a última sessão terminou com conclusão comprovada? A mesma função com que a Central dispensa o intervalo (ritmo do D1)
+create function retomada_d8.encerrada(p_agente text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean; begin
+  if to_regprocedure('pts_hml.d1_sessao_encerrada(text)') is null then return false; end if;
+  execute 'select pts_hml.d1_sessao_encerrada($1)' into r using p_agente; return coalesce(r, false); end $$;
+-- C-3: a janela delegada recusaria esta tarefa agora (prontidão, limite do dia, 429, projeto)?
+create function retomada_d8.recusada(p_agente text, p_tarefa text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r jsonb; begin
+  if to_regprocedure('pts_hml._jd_recusa(text,text)') is null then return false; end if;
+  execute 'select pts_hml._jd_recusa($1, $2)' into r using p_agente, p_tarefa; return r is not null; end $$;
+-- C-2: o titular suspendeu ou cancelou o pedido desta ordem? Vale em qualquer janela
+create function retomada_d8.suspensa(p_ordem text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean := false; begin
+  if to_regclass('joana_memoria.intencoes') is null then return false; end if;
+  execute $q$select exists (select 1 from joana_memoria.intencoes i where i.ordem_id = $1 and (i.estado = 'cancelada' or to_jsonb(i)->>'suspensa_em' is not null))$q$ into r using p_ordem; return r; end $$;
+-- C-2 (acréscimo do D8): na r9.1 o pedido suspenso ou cancelado pode ainda não ter ordem, ou a ordem dele pode ter vencido. A tarefa dele também não é oferecida
+create function retomada_d8.tarefa_suspensa(p_tarefa text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean := false; begin
+  if to_regclass('joana_memoria.intencoes') is null then return false; end if;
+  execute $q$select exists (select 1 from joana_memoria.intencoes i where to_jsonb(i)->>'tarefa' = $1 and (i.estado = 'cancelada' or to_jsonb(i)->>'suspensa_em' is not null))$q$ into r using p_tarefa; return r; end $$;
+-- C-4 e C-5: a delegação de que a janela veio (nulo = janela assinada pelo Renato)
+create function retomada_d8.delegacao(p_janela bigint) returns bigint language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r bigint; begin
+  if to_regclass('pts_hml.jd_janelas') is null then return null; end if;
+  execute 'select delegacao from pts_hml.jd_janelas where janela = $1' into r using p_janela; return r; end $$;
+
 -- RETRATO: uma linha por desenvolvedor listado numa janela aberta. Só leitura. "motivo" nulo = pode ser acionado agora.
-create function retomada_d8.situacao() returns table (janela bigint, agente text, motivo text, liberado_em timestamptz, saldo int, ordens jsonb, tarefas jsonb, marca text)
+create function retomada_d8.situacao() returns table (janela bigint, agente text, motivo text, liberado_em timestamptz, saldo int, ordens jsonb, tarefas jsonb, marca text, chave bigint)
 language sql stable set search_path = pg_catalog, pg_temp as $$
   with ag as (
     select distinct on (c.agente) j.id janela, j.inicio, j.fim, j.escopo, c.agente, c.ativo, c.intervalo_min, c.limite_dia, c.emissor, pts_hml._central_saldo(c.agente) s,
-        (select max(a.em) from pts_hml.acionamentos_central a where a.agente = c.agente) ult
+        (select max(a.em) from pts_hml.acionamentos_central a where a.agente = c.agente) ult, retomada_d8.encerrada(c.agente) enc, retomada_d8.delegacao(j.id) deleg
       from pts_hml.janelas j join pts_hml.canais c on j.agentes ? c.agente
      where j.encerrada_em is null and j.fim > now() and coalesce(retomada_d8.cfg('agentes'), '["dev1-claude", "desenvolvedor-3"]') ? c.agente
      order by c.agente, j.id desc
@@ -61,8 +86,8 @@ language sql stable set search_path = pg_catalog, pg_temp as $$
         when exists (select 1 from pts_hml.ordens o where o.para = g.agente and o.tipo <> 'controle' and o.estado = 'pendente' and coalesce(o.expira_em, 'infinity') > now()
                         and (o.reacionar or o.criada_em > now() - interval '2 minutes')) then 'a_caminho'
         -- o intervalo cheio, sem a dispensa por conclusão: é a leitura mais dura das duas que a Central faz hoje, e nela as duas concordam
-        when g.ult > now() - make_interval(mins => g.intervalo_min) then 'intervalo' end motivo,
-      greatest(g.inicio, g.ult + make_interval(mins => g.intervalo_min), (select max(o.atualizada_em) from pts_hml.ordens o where o.para = g.agente and o.tipo <> 'controle' and o.estado in ('concluida', 'cancelada', 'impedida')),
+        when g.ult > now() - make_interval(mins => g.intervalo_min) and not g.enc then 'intervalo' end motivo,
+      greatest(g.inicio, case when not g.enc then g.ult + make_interval(mins => g.intervalo_min) end, (select max(o.atualizada_em) from pts_hml.ordens o where o.para = g.agente and o.tipo <> 'controle' and o.estado in ('concluida', 'cancelada', 'impedida')),
         -- quando o teto de 24 h voltou a ter vaga
         (select a.em + interval '24 hours' from pts_hml.acionamentos_central a where a.agente = g.agente and a.em > now() - interval '48 hours' and pts_hml._janela_consome(a)
           order by a.em desc offset greatest(coalesce((g.s->>'teto_24h')::int, 1), 1) - 1 limit 1)) livre_em
@@ -73,13 +98,14 @@ language sql stable set search_path = pg_catalog, pg_temp as $$
     select p.agente, jsonb_agg(o.ordem_id order by o.id) lista, min(o.criada_em) desde from pode p join pts_hml.ordens o on o.para = p.agente join fila f on f.id = o.id
      where o.ord is not null and not o.reacionar and o.emissor_ord = 'joana' and o.tipo <> 'controle' and (p.escopo is null or p.escopo ? o.tarefa)
        and o.expira_em >= now() + make_interval(mins => coalesce(pts_hml.cfg('central_validade_min_min')::text::int, 25))
-       and (p.agente <> 'desenvolvedor-3' or pts_hml._d3_despertar_recusa(o.id) is null) group by 1
+       and (p.agente <> 'desenvolvedor-3' or pts_hml._d3_despertar_recusa(o.id) is null)
+       and not retomada_d8.suspensa(o.ordem_id) and not retomada_d8.tarefa_suspensa(o.tarefa) and not retomada_d8.recusada(p.agente, o.tarefa) group by 1
   -- (b) tarefa que o Renato assinou no escopo desta janela, aberta e sem nenhuma ordem viva: decidir o próximo passo. Escopo "*" não identifica trabalho: não conta
   ), tar as (
     select p.agente, jsonb_agg(t.id order by t.id) lista, min(greatest(t.criado_em, u.fim)) desde
-      from pode p join pts_hml.tarefas t on p.escopo ? t.id
+      from pode p join pts_hml.tarefas t on p.escopo ? t.id or (p.escopo is null and p.deleg is not null and exists (select 1 from pts_hml.ordens w where w.tarefa = t.id and w.para = p.agente and w.tipo <> 'controle' and w.emissor_ord = 'joana' and w.atualizada_em >= p.inicio))
       left join lateral (select max(o.atualizada_em) fim, max(o.criada_em) nova from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle') u on true
-     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null
+     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null and not retomada_d8.tarefa_suspensa(t.id) and not retomada_d8.recusada(p.agente, t.id)
        and not exists (select 1 from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle'
              and (o.estado in ('acionada', 'recebida', 'em_execucao') or (o.estado in ('pendente', 'impedida') and coalesce(o.expira_em, 'infinity') > now())))
        -- decisão do Renato em aberto segura a tarefa. A de impedimento anterior à última ordem já foi superada; "agente parado" é aviso do motor, não decisão
@@ -92,6 +118,7 @@ language sql stable set search_path = pg_catalog, pg_temp as $$
   select p.janela, p.agente, p.motivo, greatest(p.livre_em, least(ord.desde, tar.desde)), (p.s->>'saldo')::int, coalesce(ord.lista, '[]'), coalesce(tar.lista, '[]'),
       (select coalesce(max(o.id), 0) || '.' || coalesce(max(a.id), 0) from pts_hml.ordens o left join pts_hml.ordem_atividade a on a.ordem = o.id and a.fase in ('conclusao', 'impedimento')
         where o.para = p.agente or p.escopo ? o.tarefa)
+      || '.' || (select coalesce(max(o.id), 0) from pts_hml.ordens o where o.para = p.agente and o.tipo <> 'controle' and o.estado = 'pendente' and o.expira_em <= now()), coalesce(-p.deleg, p.janela)
     from pode p left join ord using (agente) left join tar using (agente) $$;
 
 -- a última vez em que a Joana viu ou mexeu na fila (p_tudo = false), ou usou o conector para qualquer coisa (true)
@@ -108,14 +135,14 @@ create function retomada_d8.prontos() returns table (janela bigint, agente text,
   select s.janela, s.agente, case when s.liberado_em > v.em then 'liberado' else 'parado' end
     from retomada_d8.situacao() s cross join (select retomada_d8.joana_em(false) em) v
    where s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]')
-     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.janela and c.agente = s.agente and c.marca = s.marca)
+     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.chave and c.agente = s.agente and c.marca = s.marca)
      and case when s.liberado_em > v.em then s.liberado_em <= now() - make_interval(mins => retomada_d8.prazo('carencia'))
          else v.em <= now() - make_interval(mins => retomada_d8.prazo('parada'))
            and not exists (select 1 from pts_hml.ordens o join pts_hml.janelas j on j.id = s.janela where o.tipo <> 'controle' and o.estado in ('acionada', 'recebida', 'em_execucao') and (j.agentes ? o.para or j.escopo ? o.tarefa)) end $$;
 
 -- o aviso ainda vale? Vale enquanto pelo menos um dos avisados continua livre, com trabalho e na mesma situação
 create function retomada_d8.vale(p_aviso bigint) returns boolean language sql stable set search_path = pg_catalog, pg_temp as $$
-  select exists (select 1 from retomada_d8.situacao() s join retomada_d8.chaves c on c.janela = s.janela and c.agente = s.agente and c.marca = s.marca
+  select exists (select 1 from retomada_d8.situacao() s join retomada_d8.chaves c on c.janela = s.chave and c.agente = s.agente and c.marca = s.marca
     where c.aviso = p_aviso and s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]')) $$;
 
 -- fatos do momento. Só códigos conferidos no formato e textos fixos: nada escrito por agente entra no evento
@@ -128,7 +155,7 @@ create function retomada_d8.dados(p_aviso bigint, p_porque text) returns jsonb l
         'janela_ate', (select to_char(j.fim at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') from pts_hml.janelas j where j.id = s.janela),
         'ordens', (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements_text(s.ordens) x where x ~ '^ORD-\d{8}-[0-9A-Z]{8}$'),
         'tarefas', (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements_text(s.tarefas) x where x ~ '^TSK-\d{8}-[0-9A-Z]{6}$')) order by s.agente)
-      from retomada_d8.situacao() s join retomada_d8.chaves c on c.janela = s.janela and c.agente = s.agente and c.marca = s.marca where c.aviso = p_aviso and s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]'))) $$;
+      from retomada_d8.situacao() s join retomada_d8.chaves c on c.janela = s.chave and c.agente = s.agente and c.marca = s.marca where c.aviso = p_aviso and s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]'))) $$;
 
 create function retomada_d8.token() returns text language sql volatile set search_path = pg_catalog, pg_temp as $$ select encode(sha256(convert_to(gen_random_uuid()::text || gen_random_uuid()::text, 'utf8')), 'hex') $$;
 create function retomada_d8.sha(t text) returns text language sql immutable set search_path = pg_catalog, pg_temp as $$ select encode(sha256(convert_to(t, 'utf8')), 'hex') $$;
@@ -194,7 +221,7 @@ declare r jsonb := '{"ligado": true}'; w record; e record; n int := 0; id_ bigin
     select case when bool_or(p.porque = 'liberado') then 'liberado' else 'parado' end into pq from retomada_d8.prontos() p;
     insert into retomada_d8.avisos (dados) values (jsonb_build_object('porque', pq)) returning id into id_;
     -- entram todos os que podem seguir agora, não só quem disparou: quem já está neste aviso não gera outro
-    insert into retomada_d8.chaves (janela, agente, marca, aviso) select s.janela, s.agente, s.marca, id_ from retomada_d8.situacao() s where s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]') on conflict do nothing;
+    insert into retomada_d8.chaves (janela, agente, marca, aviso) select s.chave, s.agente, s.marca, id_ from retomada_d8.situacao() s where s.motivo is null and (s.ordens <> '[]' or s.tarefas <> '[]') on conflict do nothing;
     update retomada_d8.avisos set dados = retomada_d8.dados(id_, pq) where id = id_;
     n := n + retomada_d8.enviar(id_, 0); r := r || jsonb_build_object('aviso', id_);
   end if;

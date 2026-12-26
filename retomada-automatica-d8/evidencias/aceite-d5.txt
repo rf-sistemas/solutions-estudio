@@ -1,0 +1,12 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ D5-01 conclusão comprovada: avisa em até 4 min, sem esperar o intervalo que a Central já dispensou
+✔ D5-02 conclusão comprovada e a Joana já olhou a fila: nada no fim do intervalo cheio
+✔ D5-03 conclusão sem prova: continua valendo o intervalo cheio
+✔ D5-04 pedido suspenso pelo titular não é oferecido para retomada
+✔ D5-05 janela delegada do D1: concluiu, há próximo passo a decidir, e a Joana é avisada
+✔ D5-06 janela delegada sem prontidão: não manda retomar o que a Central recusa; volta a prontidão, a ordem sai uma vez
+✔ D5-07 projeto fora da delegação, janelas de 1 h por 3 h, avisos confirmados: nenhum aviso repetido
+✔ D5-08 ordem avisada que vence na fila: a tarefa volta a ser avisada, uma vez
+✔ D5-09 janela delegada: ordem no intervalo sai sozinha, sem aviso e uma vez só, mesmo com a Joana retomando ao mesmo tempo
+aceite.test.mjs: 9 aprovados, 0 reprovados

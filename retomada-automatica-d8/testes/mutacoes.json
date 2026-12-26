@@ -2,13 +2,13 @@
 {
 "caso": "RT-01",
 "nome": "ignora o intervalo",
-"de": "when g.ult > now() - make_interval(mins => g.intervalo_min) then 'intervalo' end motivo",
+"de": "when g.ult > now() - make_interval(mins => g.intervalo_min) and not g.enc then 'intervalo' end motivo",
 "para": "end motivo"
 },
 {
 "caso": "RT-01",
 "nome": "não guarda que já avisou desta situação",
-"de": "     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.janela and c.agente = s.agente and c.marca = s.marca)\n",
+"de": "     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.chave and c.agente = s.agente and c.marca = s.marca)\n",
 "para": ""
 },
 {
@@ -154,5 +154,65 @@
 "nome": "oferece ordem de outro emissor",
 "de": " and o.emissor_ord = 'joana'",
 "para": ""
+},
+{
+"caso": "D5-01",
+"nome": "I-1: espera o intervalo cheio mesmo com conclusão comprovada",
+"de": " and not g.enc then 'intervalo'",
+"para": " then 'intervalo'"
+},
+{
+"caso": "D5-02",
+"nome": "I-1: acorda no fim do intervalo que já estava dispensado",
+"de": "case when not g.enc then g.ult + make_interval(mins => g.intervalo_min) end",
+"para": "g.ult + make_interval(mins => g.intervalo_min)"
+},
+{
+"caso": "D5-03",
+"nome": "I-1: dispensa o intervalo sem prova",
+"de": "into r using p_agente; return coalesce(r, false); end $$;",
+"para": "into r using p_agente; return true; end $$;"
+},
+{
+"caso": "D5-04",
+"nome": "I-2: oferece ordem de pedido suspenso",
+"de": "and not retomada_d8.suspensa(o.ordem_id)",
+"para": ""
+},
+{
+"caso": "CT-08",
+"nome": "I-2: oferece a tarefa de pedido suspenso ou cancelado",
+"de": " and not retomada_d8.tarefa_suspensa(t.id)",
+"para": ""
+},
+{
+"caso": "D5-05",
+"nome": "I-3: janela delegada sem lista não enxerga o próximo passo",
+"de": "or (p.escopo is null and p.deleg is not null and",
+"para": "or (false and"
+},
+{
+"caso": "D5-06",
+"nome": "I-4: manda retomar o que a janela delegada recusa",
+"de": " and not retomada_d8.recusada(p.agente, o.tarefa)",
+"para": ""
+},
+{
+"caso": "D5-07",
+"nome": "I-5: cada renovação de janela repete o aviso",
+"de": "coalesce(-p.deleg, p.janela)",
+"para": "p.janela",
+"mais": [
+[
+" and not retomada_d8.recusada(p.agente, o.tarefa)",
+""
+]
+]
+},
+{
+"caso": "D5-08",
+"nome": "I-6: silêncio depois de ordem vencida",
+"de": "o.estado = 'pendente' and o.expira_em <= now())",
+"para": "false)"
 }
 ]

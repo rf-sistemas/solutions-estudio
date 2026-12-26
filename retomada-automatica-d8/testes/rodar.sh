@@ -1,11 +1,19 @@
 #!/bin/bash
 # D8 · retomada automática: PostgreSQL 16 DESCARTÁVEL (só socket local), montado pelo laboratório do D4 sem alterá-lo. Nada alcança o HML.
-# Uso (raiz): bash retomada-automatica-d8/testes/rodar.sh [filtro]      SO=casos|instalacao|mutacoes      DENO=<deno 2.1+> acrescenta a checagem da borda
+# Uso (raiz): bash retomada-automatica-d8/testes/rodar.sh [filtro]      SO=casos|instalacao|d5|continuidade|mutacoes      DENO=<deno 2.1+> acrescenta a checagem da borda
 export PORTA=${PORTA:-56431}; cd "$(dirname "$0")/../.."; source coordenacao-d4/testes/conjunto/base.sh; set +eu +o pipefail; F=0; A=retomada-automatica-d8; SQL=$A/sql/retomada.sql
 for c in 3ff0307 e085645; do git cat-file -e $c^{commit} 2>/dev/null || git fetch -q origin claude/d1-despertar-joana; done
 git show 3ff0307:supabase/prova/prova_eventos_v02.sql > "$TMP/v02.sql"; git show e085645:protocolo/despertar-joana/sql/despertar_joana_v03.sql > "$TMP/v03.sql"; git show e085645:protocolo/despertar-joana/funcao/nucleo.ts > "$TMP/n0.ts"
 node $A/edge/encaixar-retomada.mjs "$TMP/n0.ts" "$TMP/nucleo.ts" || exit 1; chmod a+r "$TMP"/*.sql "$TMP"/*.ts; export D8_NUCLEO=$TMP/nucleo.ts D8_PASTA=$A/sql D4_PSQL="$PSQL"
 $PSQL -q -c "create database d8antes template junto"; ap d8antes "$TMP/v02.sql" "$TMP/v03.sql" $A/testes/base.sql; $PSQL -q -c "create database d8base template d8antes"; ap d8base $SQL
+# segunda base: o mesmo, com as janelas delegadas do D4 (4c13164) instaladas e ligadas, como no aceite do D5
+JD=janelas-delegadas-d4; for c in 4c13164 3a314c8; do git cat-file -e $c^{commit} 2>/dev/null || git fetch -q origin claude/d4-janelas-delegadas claude/d4-janela-assinada; done; mkdir "$TMP/jd" "$TMP/t"
+git archive 4c13164 $JD/sql $JD/cliente | tar -x -C "$TMP/jd"; git show 3a314c8:joana-estudio-d4/testes/apoio/assinar.mjs > "$TMP/assinar.mjs"; chmod -R a+rX "$TMP/jd"
+$PSQL -q -c "create database d8janelas template d8antes"; ap d8janelas "$TMP/jd/$JD/sql/janelas_delegadas.sql" "$TMP/jd/$JD/sql/ligar.sql"; $PSQL -q -c "create database d8deleg template d8janelas"; ap d8deleg $SQL
+cp $A/testes/{lab,retomada.test,continuidade.test}.mjs $A/testes/d5/*.mjs "$TMP/t/"; cp "$TMP/t/lab.mjs" "$TMP/t/.lab.mjs"; chmod a+rX "$TMP/t"; export D5_ASSINAR=$TMP/assinar.mjs D5_CLIENTE=$TMP/jd/$JD/cliente/delegacao.mjs
+suite() { # suite <arquivo> <filtro> : na base com janelas delegadas, os casos do arquivo em até 3 processos
+  local k ps=(); for k in 0 1 2; do MOLDE=d8deleg node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec --test-name-pattern="$(echo "$2" | cut -d' ' -f$((k+1)))" "$TMP/t/$1" > "$TMP/$1.$k" 2>&1 & ps+=($!); done; wait "${ps[@]}"
+  for k in 0 1 2; do sed '/failing tests/,$d' "$TMP/$1.$k"; done | grep -E '^(✔|✖) (D5|CT)-' | sed 's/ ([0-9.]*ms)//' | sort -k2 | tee "$TMP/r"; [ -s "$TMP/r" ] && ! grep -q '^✖' "$TMP/r" || { F=1; for k in 0 1 2; do sed -n '/failing tests/,$p' "$TMP/$1.$k" | grep -v node: | head -${LINHAS:-30}; done; }; echo "$1: $(grep -c '^✔' "$TMP/r") aprovados, $(grep -c '^✖' "$TMP/r") reprovados"; }
 aplica() { $PSQL -d "$1" -q -v ON_ERROR_STOP=1 -f "$2" 2>&1 >/dev/null | sed -n 's/.*ERROR:  //p' | head -1; }
 ok() { if [ "$2" = "$3" ]; then echo "✔ $1"; else echo "✖ $1: esperado '$3', obtido '${2:0:300}'"; F=1; fi; }
 retrato() { run_pg "$PGBIN/pg_dump -h $TMP -p $PORTA --schema-only -d $1" | grep -vE '^\\(un)?restrict' | sha256sum; q $1 "select md5(string_agg(chave||valor, ',' order by chave)) from pts_hml.config; select md5(coalesce(string_agg(jobname||schedule||command, ',' order by jobname),'')) from cron.job"; }
@@ -28,8 +36,11 @@ if [ "${SO:-instalacao}" = instalacao ] && [ -z "${1:-}" ]; then
   node $A/edge/encaixar-retomada.mjs "$TMP/nucleo.ts" "$TMP/n2.ts" 2>/dev/null; ok "IR-12 a proposta ao D1 recusa um arquivo que já tem o evento" "$?" 1
   node alertas-vigia-d8/proposta-d1/encaixar-eventos.mjs "$TMP/n0.ts" "$TMP/nv.ts" && node $A/edge/encaixar-retomada.mjs "$TMP/nv.ts" "$TMP/nvr.ts"; ok "IR-13 encaixa também sobre a versão com o evento da vigia" "$?$(grep -c 'EVENTO_VIGIA, EVENTO_RETOMADA\]' "$TMP/nvr.ts")" 01
   [ -z "${DENO:-}" ] || { NO_COLOR=1 "$DENO" check "$TMP/nucleo.ts" "$TMP/nvr.ts" > "$TMP/check" 2>&1; ok "IR-14 os dois núcleos passam na checagem do Deno" "$?" 0; }
+  $PSQL -q -c "create database i3 template d8antes" -c "\\c i3" -c "create table joana_memoria.intencoes (tarefa text, ordem_id text, estado text)"; ok "IR-16 pedidos da Joana nativa com estrutura diferente da r9.1: não instala" "$(aplica i3 $SQL)" "PARAR: joana_memoria.intencoes sem a coluna suspensa_em (esperada a Joana nativa r9.1)"
   ok "IR-15 nada fora desta pasta mudou" "$(git status --porcelain | grep -v " $A" | head -3)$(git diff --name-only d96edb6 | grep -v "^$A" | head -3)" ""
 fi
 if [ "${SO:-casos}" = casos ]; then casos "$TMP/s" "${1:-}" | tee "$TMP/r"; grep -q '^✖' "$TMP/r" && F=1; [ -s "$TMP/r" ] || { F=1; head -30 "$TMP/s.0"; }; for k in 0 1 2 3; do sed -n '/failing tests/,$p' "$TMP/s.$k" | head -${LINHAS:-30}; done; echo "casos: $(grep -c '^✔' "$TMP/r") aprovados, $(grep -c '^✖' "$TMP/r") reprovados"; fi
+[ "${SO:-}" != d5 ] || suite aceite.test.mjs '^D5-0[1-4] ^D5-0[568] ^D5-0[79]'
+[ "${SO:-}" != continuidade ] || suite continuidade.test.mjs '^CT-0[1-3] ^CT-0[4-6] ^CT-0[7-9]'
 if [ "${SO:-}" = mutacoes ]; then . $A/testes/mutacoes.sh; fi
 exit $F

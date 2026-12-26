@@ -1,0 +1,40 @@
+--- d5/retomada-corrigida.sql
++++ d8/retomada.sql
+@@ -13,6 +13,10 @@
+   if to_regclass('public.mcp_log') is null then raise exception 'PARAR: falta public.mcp_log (registro do conector da Joana)'; end if;
+   foreach f in array array['pts_hml._central_saldo(text)', 'pts_hml.d4_fila_classificada(timestamptz)', 'pts_hml._d3_despertar_recusa(bigint)'] loop
+     if to_regprocedure(f) is null then raise exception 'PARAR: falta %', f; end if; end loop;
++  -- a guarda dos pedidos suspensos lê estas colunas: com outra estrutura ela se calaria sem avisar
++  foreach f in array array['estado', 'tarefa', 'ordem_id', 'suspensa_em'] loop
++    if to_regclass('joana_memoria.intencoes') is not null and not exists (select 1 from pg_attribute where attrelid = to_regclass('joana_memoria.intencoes') and attname = f and not attisdropped) then
++      raise exception 'PARAR: joana_memoria.intencoes sem a coluna % (esperada a Joana nativa r9.1)', f; end if; end loop;
+ end $$;
+ create schema retomada_d8;
+ revoke all on schema retomada_d8 from public, anon, authenticated, service_role;
+@@ -53,6 +57,10 @@
+ create function retomada_d8.suspensa(p_ordem text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean := false; begin
+   if to_regclass('joana_memoria.intencoes') is null then return false; end if;
+   execute $q$select exists (select 1 from joana_memoria.intencoes i where i.ordem_id = $1 and (i.estado = 'cancelada' or to_jsonb(i)->>'suspensa_em' is not null))$q$ into r using p_ordem; return r; end $$;
++-- C-2 (acréscimo do D8): na r9.1 o pedido suspenso ou cancelado pode ainda não ter ordem, ou a ordem dele pode ter vencido. A tarefa dele também não é oferecida
++create function retomada_d8.tarefa_suspensa(p_tarefa text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean := false; begin
++  if to_regclass('joana_memoria.intencoes') is null then return false; end if;
++  execute $q$select exists (select 1 from joana_memoria.intencoes i where to_jsonb(i)->>'tarefa' = $1 and (i.estado = 'cancelada' or to_jsonb(i)->>'suspensa_em' is not null))$q$ into r using p_tarefa; return r; end $$;
+ -- C-4 e C-5: a delegação de que a janela veio (nulo = janela assinada pelo Renato)
+ create function retomada_d8.delegacao(p_janela bigint) returns bigint language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r bigint; begin
+   if to_regclass('pts_hml.jd_janelas') is null then return null; end if;
+@@ -91,13 +99,13 @@
+      where o.ord is not null and not o.reacionar and o.emissor_ord = 'joana' and o.tipo <> 'controle' and (p.escopo is null or p.escopo ? o.tarefa)
+        and o.expira_em >= now() + make_interval(mins => coalesce(pts_hml.cfg('central_validade_min_min')::text::int, 25))
+        and (p.agente <> 'desenvolvedor-3' or pts_hml._d3_despertar_recusa(o.id) is null)
+-       and not retomada_d8.suspensa(o.ordem_id) and not retomada_d8.recusada(p.agente, o.tarefa) group by 1
++       and not retomada_d8.suspensa(o.ordem_id) and not retomada_d8.tarefa_suspensa(o.tarefa) and not retomada_d8.recusada(p.agente, o.tarefa) group by 1
+   -- (b) tarefa que o Renato assinou no escopo desta janela, aberta e sem nenhuma ordem viva: decidir o próximo passo. Escopo "*" não identifica trabalho: não conta
+   ), tar as (
+     select p.agente, jsonb_agg(t.id order by t.id) lista, min(greatest(t.criado_em, u.fim)) desde
+       from pode p join pts_hml.tarefas t on p.escopo ? t.id or (p.escopo is null and p.deleg is not null and exists (select 1 from pts_hml.ordens w where w.tarefa = t.id and w.para = p.agente and w.tipo <> 'controle' and w.emissor_ord = 'joana' and w.atualizada_em >= p.inicio))
+       left join lateral (select max(o.atualizada_em) fim, max(o.criada_em) nova from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle') u on true
+-     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null and not retomada_d8.recusada(p.agente, t.id)
++     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null and not retomada_d8.tarefa_suspensa(t.id) and not retomada_d8.recusada(p.agente, t.id)
+        and not exists (select 1 from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle'
+              and (o.estado in ('acionada', 'recebida', 'em_execucao') or (o.estado in ('pendente', 'impedida') and coalesce(o.expira_em, 'infinity') > now())))
+        -- decisão do Renato em aberto segura a tarefa. A de impedimento anterior à última ordem já foi superada; "agente parado" é aviso do motor, não decisão

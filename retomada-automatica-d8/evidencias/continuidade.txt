@@ -1,0 +1,11 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ CT-01 D1, janela do Renato: quatro ordens seguidas, aviso em até 4 min de cada conclusão, sem repetir
+✔ CT-02 D3, janela do Renato: três auditorias seguidas com parecer registrado, sem esperar os 30 min, sem repetir
+✔ CT-03 D1 entrega, D3 audita, D1 corrige, D3 audita de novo: quatro acionamentos, um por ordem
+✔ CT-04 D1, janela delegada, sem janela assinada pelo Renato: três ordens seguidas
+✔ CT-05 D3, janela delegada: três auditorias seguidas
+✔ CT-06 a noite de 26/12 com o parecer do D3 comprovado: a Joana olhou, parou e é avisada uma vez, 30 min depois de olhar
+✔ CT-07 o evento do D1 já acordou a Joana e ela emitiu: a retomada não avisa em cima
+✔ CT-08 pedido suspenso ou cancelado que ainda não tem ordem, ou cuja ordem venceu: a tarefa não é oferecida; liberado, volta
+continuidade.test.mjs: 8 aprovados, 0 reprovados

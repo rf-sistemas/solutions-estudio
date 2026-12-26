@@ -14,6 +14,7 @@
 ✔ IR-12 a proposta ao D1 recusa um arquivo que já tem o evento
 ✔ IR-13 encaixa também sobre a versão com o evento da vigia
 ✔ IR-14 os dois núcleos passam na checagem do Deno
+✔ IR-16 pedidos da Joana nativa com estrutura diferente da r9.1: não instala
 ✔ IR-15 nada fora desta pasta mudou
 ✔ RT-01 a parada de 26/12: o intervalo do D3 termina e a Joana é acordada uma vez, com os dois liberados; nada se repete em 3 h
 ✔ RT-02 contraprova: sem a retomada ligada, a mesma noite termina sem nenhum evento

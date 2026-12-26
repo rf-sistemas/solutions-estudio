@@ -7,7 +7,7 @@ export const psql = (db, q) => new Promise((ok, ko) => { const [c, ...a] = proce
   p.on("close", (s) => (s === 0 ? ok(o.trim()) : ko(new Error(e.match(/ERROR:\s+(.*)/)?.[1] ?? e)))); p.stdin.end(q); });
 let nb = 0, no = 0;
 export async function novo({ ligar = true, assinar = true } = {}) {
-  const db = `d8r_${process.pid}_${++nb}`; await psql("postgres", `create database ${db} template d8base`); const run = (q) => psql(db, q), json = async (q) => JSON.parse(await run(q)), cru = (q) => run("set session_replication_role = replica; " + q);
+  const db = `d8r_${process.pid}_${++nb}`; await psql("postgres", `create database ${db} template ${process.env.MOLDE ?? "d8base"}`); const run = (q) => psql(db, q), json = async (q) => JSON.parse(await run(q)), cru = (q) => run("set session_replication_role = replica; " + q);
   const l = { db, run, json, cru, recebidos: [], status: 200, desligarBanco: () => psql("postgres", `drop database ${db} with (force)`) };
   l.sql = (n) => run(fs.readFileSync(`${process.env.D8_PASTA}/${n}.sql`, "utf8"));
   l.ligar = (extra = {}) => run(`insert into pts_hml.config (chave, valor) values ('d8_retomada', ${lit({ ligado: true, funcoes: "https://lab.invalid/functions/v1", ...extra })}) on conflict (chave) do update set valor = excluded.valor`);
