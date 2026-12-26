@@ -17,5 +17,5 @@ do $$ begin
   if to_regclass('joana_memoria.intencoes') is not null and not exists (select 1 from joana_memoria.intencoes) then
     drop table joana_memoria.intencao_leituras; drop table joana_memoria.intencao_passos; drop table joana_memoria.intencoes; drop function joana_memoria._intencao_protegida(); end if;
 end $$;
-delete from joana_memoria.config where chave in ('encaminhar', 'encaminhar_projetos', 'encaminhar_max_dia');
+delete from joana_memoria.config where chave in ('encaminhar', 'encaminhar_projetos', 'encaminhar_max_dia', 'encaminhar_login');   -- r9.1: encaminhar_login
 commit;

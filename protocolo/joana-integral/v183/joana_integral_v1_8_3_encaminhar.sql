@@ -14,6 +14,10 @@
 --   · M-1: 'emitir_ordem' e 'acionar_ordem' chamam as funções do D4 com a linha da intenção TRAVADA; 'desistir' trava a mesma linha. Ou a desistência vem antes (e nada sai), ou a ordem já existe (e ela diz);
 --   · M-4: 'desistir' devolve o que cancelou, o que SEGUE ATIVO na Central e o que já tinha acabado. Não cancela ordem da Central: isso é ordem assinada, fora desta porta;
 --   · M-5: ordem emitida e nunca acionada é retomada por 'acionar_retomada' (D4), com a mesma ordem; fora disso, motivo e sinal saem do estado real (_enc_redisparo).
+-- r9.1 (D1, 26/12/2026, TSK-20261225-WR6XAD): o login com que a nativa ENCAMINHA sai de uma chave própria, 'encaminhar_login', e não mais de 'login_mcp'.
+--   'login_mcp' também é lido por joana_integral_trava → núcleo → estudio_joana('responder'); preenchido, a resposta da nativa deixaria a trava da integral
+--   (C-9: lease, recusa de resposta atrasada, 'rotina:joana-integral'). Separadas, o encaminhamento usa a identidade existente da Joana sem mexer na resposta.
+--   A identidade continua conferida por estudio_joana._login_joana (papel joana, ativa): nenhuma permissão nova. Banco já com a r9: joana_integral_v1_8_3_r9_1.sql.
 -- Volta: joana_integral_v1_8_3_encaminhar_volta.sql.
 begin;
 do $$ begin
@@ -27,7 +31,8 @@ end $$;
 insert into joana_memoria.config (chave, valor, por) values
   ('encaminhar', 'false', 'd1-v1.8.3'),                 -- só o Renato liga
   ('encaminhar_projetos', '["teste"]', 'd1-v1.8.3'),
-  ('encaminhar_max_dia', '6', 'd1-v1.8.3') on conflict (chave) do nothing;
+  ('encaminhar_max_dia', '6', 'd1-v1.8.3'),
+  ('encaminhar_login', 'null', 'd1-v1.8.3-r9.1') on conflict (chave) do nothing;   -- r9.1: vazio até o vínculo (vinculo-encaminhar-login.sql)
 
 create table joana_memoria.intencoes (
   id bigserial primary key,
@@ -216,8 +221,8 @@ begin
     if nl is not null then return jsonb_build_object('status', 409, 'codigo', 'veto_posterior', 'erro', 'depois de autorizar, você escreveu a mensagem ' || nl || case ef when 'veto' then ', que pede para não encaminhar' when 'desistencia' then ', que desiste do pedido' else ', e não ficou claro se ela muda o pedido' end || '; se ainda quiser, envie o pedido de novo'); end if;
     if not coalesce((select c.valor ? pd.projeto from joana_memoria.config c where c.chave = 'encaminhar_projetos'), false) then return jsonb_build_object('status', 409, 'codigo', 'projeto', 'erro', 'o projeto ' || pd.projeto || ' não está liberado para encaminhamento pela Joana nativa'); end if;
     if pd.demanda_visual is not null then return jsonb_build_object('status', 409, 'codigo', 'aprovacao_visual', 'erro', 'o pedido é da demanda visual ' || pd.demanda_visual || ': só segue com o conteúdo aprovado (guarda do Maestro)'); end if;
-    login := (select c.valor #>> '{}' from joana_memoria.config c where c.chave = 'login_mcp');
-    if not estudio_joana._login_joana(login) then return jsonb_build_object('status', 409, 'codigo', 'login_joana', 'erro', 'o login próprio da Joana não está configurado ou ativo'); end if;
+    login := (select c.valor #>> '{}' from joana_memoria.config c where c.chave = 'encaminhar_login');   -- r9.1: chave própria; login_mcp fica com a resposta (C-9)
+    if not estudio_joana._login_joana(login) then return jsonb_build_object('status', 409, 'codigo', 'login_joana', 'erro', 'o login da Joana para encaminhar (encaminhar_login) não está configurado ou ativo'); end if;
     select count(*) into n from joana_memoria.intencoes y where y.em > now() - interval '24 hours' and y.tarefa is not null;
     if n >= (select (c.valor #>> '{}')::int from joana_memoria.config c where c.chave = 'encaminhar_max_dia') then return jsonb_build_object('status', 409, 'codigo', 'limite_dia', 'erro', 'limite de ' || n || ' encaminhamentos em 24 h atingido'); end if;
     orig := coalesce(pts_hml._joana_limpar(ev.texto, 1200), '');

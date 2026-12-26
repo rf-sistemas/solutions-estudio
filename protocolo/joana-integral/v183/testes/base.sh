@@ -31,5 +31,8 @@ echo "select vault.create_secret('segredo-de-teste', 'joana_integral_segredo');
   update joana_memoria.config set valor = '\"00000000-0000-4000-a000-00000000d0a1\"' where chave = 'login_mcp';
   update joana_memoria.config set valor = '\"http://local/joana-integral-tst\"' where chave = 'url_funcao'; update joana_memoria.config set valor = 'true' where chave = 'ligada';
   alter table estudio_joana.eventos enable trigger joana_integral_imediato;" > "$X/cfg.sql"; ap2 jn182 "$X/cfg.sql"
+# r9.1: como o HML — login_mcp VAZIO antes e depois da instalação (a resposta segue pela trava, C-9); com o vínculo (VINCULO=1, padrão) a identidade da Joana vai para encaminhar_login
+if [ "${VINCULO:-1}" != x ]; then echo "update joana_memoria.config set valor = 'null' where chave = 'login_mcp';" > "$X/vinc0.sql"; chmod a+r "$X/vinc0.sql"; ap2 jn182 "$X/vinc0.sql"; fi
 $PSQL -q -c "create database jn183 template jn182"; ap2 jn183 "${SQL183:-$V/joana_integral_v1_8_3_encaminhar.sql}"
+if [ "${VINCULO:-1}" = 1 ]; then echo "update joana_memoria.config set valor = '\"00000000-0000-4000-a000-00000000d0a1\"' where chave = 'encaminhar_login';" > "$X/vinc.sql"; chmod a+r "$X/vinc.sql"; ap2 jn183 "$X/vinc.sql"; fi
 cp "$V"/*.sql "$X/"; chmod a+r "$X"/*.sql

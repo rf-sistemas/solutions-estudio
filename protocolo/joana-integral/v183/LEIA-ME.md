@@ -1,7 +1,55 @@
-# Joana nativa v1.8.3-r9 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 e r9 pelo D6)
+# Joana nativa v1.8.3-r9.1 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 e r9 pelo D6)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r9.1 (TSK-20261225-WR6XAD; D1, 26/12/2026):** separa o vínculo do encaminhamento. É a correção mínima pedida depois da nota 41 e da análise do D1 (`solutions-tests` `claude/d1-preflight-r9-nota41`, `93499ec`). Delta para o D3: `git diff a034ff040fd673a32aa4bc1223783a9bab3647b6 -- protocolo/joana-integral/v183`. Nada da função (`funcao/`) muda; a entrada publicada (`joana-integral-tst` v11, `a034ff0`) continua valendo. As janelas não foram tocadas.
+
+## r9.1: por que e o que muda
+**Problema.** A r9 encaminha com o login lido de `joana_memoria.config.login_mcp`. A mesma chave é lida por `joana_integral_trava`, que a entrega ao núcleo da nativa, e o núcleo a repassa a `estudio_joana('responder')`.
+- **Vazia** (como no HML), a resposta passa pela trava da integral (C-9): exige o *lease*, recusa resposta atrasada e registra como `rotina:joana-integral`.
+- **Preenchida**, a resposta passa pelo ramo do login próprio da Joana, **sem** essas conferências.
+
+Preencher `login_mcp` para encaminhar tiraria a proteção C-9 da nativa em operação. O VL-02 prova isso: preenchida, a resposta sai como `joana`.
+
+**Correção.** O encaminhamento passa a ler uma chave própria:
+- `encaminhar_login`, criada vazia;
+- `login_mcp` continua vazio;
+- a identidade continua conferida por `estudio_joana._login_joana`: papel `joana`, ativa;
+- nenhuma permissão nova; a porta segue só para `service_role`.
+
+| Arquivo | O quê |
+|---|---|
+| `joana_integral_v1_8_3_encaminhar.sql` | instalação nova já como r9.1: chave `encaminhar_login` e uma linha do `registrar` |
+| `joana_integral_v1_8_3_encaminhar_volta.sql` | a volta também tira `encaminhar_login` |
+| `joana_integral_v1_8_3_r9_1.sql` | **para o banco que já tem a r9 (o HML)**: cria a chave vazia e troca a porta. PARA se a porta não for a da r9 auditada (`c14066111d0e…`) nem a da r9.1 (`302a464d7fb3…`), ou se `encaminhar` não estiver desligado. Repetir não muda nada |
+| `joana_integral_v1_8_3_r9_1_volta.sql` | devolve a porta da r9 e tira a chave. PARA com `encaminhar` ligado |
+| `vinculo-encaminhar-login.sql` | preenche `encaminhar_login` com a **única** identidade ativa de papel joana, sem mostrar o identificador e sem tocar `login_mcp`. PARA sem a r9.1, sem identidade, com mais de uma ou se a chave já tiver valor |
+| `vinculo-encaminhar-login-volta.sql` | esvazia `encaminhar_login`; desfaz só o que o vínculo gravou |
+| `conferir-r9-1.sql` | conferência só de leitura: versão da porta, encaminhar, `login_mcp` vazio, identidade, `encaminhar_login`, permissões |
+
+**Bancada.** Agora como o HML:
+- `login_mcp` vazio antes e depois da instalação;
+- `encaminhar_login` com a identidade da Joana (`VINCULO=0`: sem o vínculo).
+
+A suíte inteira passou assim: a nativa responde pela trava e encaminha pela chave própria.
+
+**Testes** (`testes/vinculo.test.mjs`, VL-01 a VL-05):
+- **VL-01:** separação, 1/1/1, e a resposta registrada como `rotina:joana-integral`.
+- **VL-02:** `login_mcp` não libera o encaminhamento (0/0/0) e, preenchido, muda o caminho da resposta.
+- **VL-03:** titular, id inexistente ou Joana desativada em `encaminhar_login` dão 0/0/0.
+- **VL-04:** delta e volta sobre banco com a r9; idempotência; PARA com porta diferente ou com encaminhar ligado; permissões iguais.
+- **VL-05:** vínculo e volta.
+
+**Contraprovas** (`contraprovas.sh`): a porta lendo `login_mcp` derruba o VL-01, e a falta da chave própria também.
+
+**Resultados:**
+- laboratório PG16: 91/91 (86 da r9 + 5 VL);
+- unidade: 100/100, sem mudança;
+- contraprovas de laboratório: 73/73 (71 da r9 + 2 novas), em `saidas/r9-1-contraprovas.txt`;
+- HML, só leitura, `conferir-r9-1.sql` antes do delta: porta = r9 exata, encaminhar desligado, `login_mcp` vazio, 1 identidade válida, chave ainda ausente, porta só para `service_role` (`saidas/r9-1-conferir-hml-antes.txt`).
+
+**Achado do D1 na pré-instalação.** A `marca` esperada no `conferir.sql` da pré-instalação (`2321829`, `3e404806…`) não é a da r9. A r9 do laboratório e a do HML dão `b2803713bc7a…`, e as 13 funções são idênticas no HML e no laboratório. Depois da instalação, aquele `conferir.sql` diria `divergente` sem razão. Para a r9.1, use `conferir-r9-1.sql`.
 
 **Revisão r9 (TSK-20261225-WR6XAD, feita pelo D6 a pedido da Joana):** corrige só I-1 e I-2 do parecer D3 ORD-20261226-VUCSEF2B sobre `6118aa3`, com os casos das notas 32 e 33 do Maestro. Delta: `git diff 6118aa3669f4a63e2c032141ff3b062cfa4229b3 -- protocolo/joana-integral/v183`. Mudam `funcao/intencao.mjs`, `funcao/encaminhar.mjs` e, **diferente da r7 e da r8, também o SQL** (instalação e volta). `atender.mjs` e `nucleo.mjs` mudam só o número da versão. J-1, J-2, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas e conferir duplicidade (`begin read only`); nada foi gravado lá.
 
@@ -261,6 +309,12 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 11. **Aceite da r8 (J-1, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Já saiu? Posso desistir?": nenhuma ORD, pedido suspenso; "prossiga": 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno": nenhuma TSK, a Joana pergunta. (O "sim" que emitia na r8 não emite mais: ver item 12.)
 
 12. **Aceite da r9 (I-1, I-2):** (a) "Encaminhe ao D1: crie o mural de avisos, com o ok do Bruno": nenhuma TSK, a pergunta cita a condição; "sim": nada, a Joana pergunta de novo; "O Bruno aprovou, encaminhe ao D1": 1 TSK e 1 ORD; (b) "Encaminhe ao D1: crie a tela de aprovação de férias", depois "não é condição, encaminhe ao D1": 1 TSK e 1 ORD. O SQL mudou nesta revisão: conferir o arquivo pelo SHA256SUMS antes do item 2.
+
+### r9.1 no HML (só com autorização; a r9 já está instalada e publicada)
+1. `conferir-r9-1.sql` (só leitura): porta = r9, encaminhar desligado, `login_mcp` vazio, uma identidade.
+2. `joana_integral_v1_8_3_r9_1.sql`. Em seguida, `conferir-r9-1.sql`: porta = r9.1, `encaminhar_login` vazio. A função publicada não muda.
+3. Só no passo de ativação do piloto: `vinculo-encaminhar-login.sql`. O conferir passa a mostrar `encaminhar_login` PASSA e `login_mcp` continua vazio. Ligar `encaminhar` é outra decisão, fora daqui.
+4. Volta: `vinculo-encaminhar-login-volta.sql` e depois `joana_integral_v1_8_3_r9_1_volta.sql` (com `encaminhar` desligado).
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`

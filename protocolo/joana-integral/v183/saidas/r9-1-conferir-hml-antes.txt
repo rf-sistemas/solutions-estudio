@@ -1,0 +1,8 @@
+# conferir-r9-1.sql no HML (lxotkjkthjviuectamtl), SOMENTE LEITURA, 26/12/2026 ~00h15 Bahia, antes do delta
+1 | porta public.joana_encaminhar | r9
+2 | encaminhar desligado | PASSA
+3 | login_mcp vazio (a resposta da nativa segue pela trava, C-9) | PASSA
+4 | identidade ativa de papel joana: exatamente uma, reconhecida | PASSA
+5 | encaminhar_login | sem a chave (delta não aplicado)
+6 | porta só para service_role | PASSA
+# as 13 funções da r9 no HML têm o mesmo md5 que no laboratório (a034ff0); marca b2803713bc7a868ea3399faff1adf7c6; joana-integral-tst v11 importa a034ff0

@@ -4,7 +4,7 @@ set -uo pipefail; AQ=$(cd "$(dirname "$0")" && pwd); V=$(cd "$AQ/.." && pwd); W=
 [ -n "${SO:-}" ] && echo "só: $SO"
 caso() { local d=$W/$1; mkdir -p "$d"; cp -r "$V/funcao" "$V/$S" "$d/"; chmod -R a+rX "$d"
   A="$3" B="$4" node -e 'const fs=require("fs"),f=process.argv[1],t=fs.readFileSync(f,"utf8"),{A,B,A2,B2}=process.env;let u=t;for(const[a,b]of[[A,B],...(A2?[[A2,B2??""]]:[])]){if(u.split(a).length!==2)process.exit(1);u=u.split(a).join(b)}fs.writeFileSync(f,u)' "$d/$2" || { echo "✖ $1: a mutação não casa"; return; }   # r3: A2/B2 opcionais = segunda mutação no mesmo arquivo
-  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ|CR|CT)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
+  PORTA=$6 SQL183="$d/$S" FUNCAO="file://$d/funcao/" FILTRO="^$5" bash "$AQ/rodar.sh" > "$d/saida" 2>&1; local f; f=$(grep -oE '^✖ (EN|SQ|CR|CT|VL)-[0-9]+' "$d/saida" | cut -c5- | sort -u | paste -sd' ')
   grep -q '^total' "$d/saida" && [ -n "$f" ] && echo "✔ $1 → falha $f" || echo "✖ $1 → $(tail -1 "$d/saida")"; }
 n=0; m() { P=$((P + 1)); [[ "$1" =~ ${SO:-.} ]] || return 0; caso "$@" $P & n=$((n + 1)); while [ "$(jobs -rp | wc -l)" -ge "${PAR:-4}" ]; do wait -n; done; }
 {
@@ -86,4 +86,6 @@ m r9-banco-sim-condicionado $S '_enc_confirma(av.texto) and not joana_memoria._e
 m r9-banco-qualquer-resposta $S 'and joana_memoria._enc_libera(av.texto, ev.texto)' '' CT-26
 m r9-banco-sem-pergunta $S 'and exists (select 1 from (select z.texto' 'and true or exists (select 1 from (select z.texto' CT-26
 m r9-banco-conversa-no-meio $S "z.autor = 'solicitante' and not joana_memoria._enc_insiste(z.texto)" "false" CT-26
+m r9-1-porta-le-login-mcp $S "c.chave = 'encaminhar_login');   -- r9.1" "c.chave = 'login_mcp');   -- r9.1" VL-01
+m r9-1-sem-chave-propria $S "  ('encaminhar_login', 'null', 'd1-v1.8.3-r9.1') on conflict" "  ('encaminhar_login_x', 'null', 'd1-v1.8.3-r9.1') on conflict" VL-01
 wait; }
