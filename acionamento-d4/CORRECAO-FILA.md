@@ -43,5 +43,5 @@ Saídas em `evidencias/fila.txt`.
 
 ## Limites e pendências
 - **Teste do D7:** o VE-09 espera o defeito antigo e agora reprova. O D7 precisa atualizá-lo, junto com a nota do `ROTEIRO.md`.
-- **Outro bloqueio, com causa diferente, não corrigido aqui:** com a coordenação ligada e o D3 acionável pela Central, uma demanda comum (sem proposta assinada pelo Renato) destinada ao D3 é recusada a cada rodada e segura a auditoria das propostas. Reproduzido em três rodadas seguidas.
+- **Outro bloqueio, com causa diferente:** demanda comum, sem proposta assinada, segurava a auditoria das propostas no D3. Corrigido depois, em `../coordenacao-d4/VEZ-DO-D3.md`.
 - Agentes, rotinas, chaves e passagem do tempo são simulados.

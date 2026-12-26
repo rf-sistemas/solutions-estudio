@@ -66,7 +66,7 @@ const M = [
   ["C5c nova auditoria sem nova assinatura", S, "where z.proposta = u.proposta and z.em > coalesce(", "where z.proposta = u.proposta and z.em <> coalesce(", "CO-34"],
   ["C6a desligada para a rodada inteira", N, "  const recusada = new Map(", "  if (!ligada) return { executou: false, coordenacao: \"desligada\", emitidas: [], acionadas: [], esperando: [], motivos: {} };\n  const recusada = new Map(", "CO-31"],
   ["C6b desligada impede a retomada", S, "when not pts_hml.d4_co_ligado() and not exists (select 1 from pts_hml.acionamentos_central a where a.ordem = new.ordem) then", "when not pts_hml.d4_co_ligado() then", "CO-31"],
-  ["C6c proposta parada toma a vez da demanda comum", A, "? { ...x, situacao: \"em_espera\" } : x", "? x : x", "CO-31"],
+  ["C6c proposta parada toma a vez da demanda comum", A, "? { ...x, situacao: \"em_espera\" } : x", "? x : x", "CO-31", ["refazer = !!fx?.examinar", "refazer = false"]],   // o exame antes da vez (vez-d3) também a pega: o defeito precisa dos dois
   ["C7a aprovação visual revogada não para", S, "if not coalesce((x->>'ok')::boolean, false) then return 'aprovação visual: '", "if false then return 'aprovação visual: '", "CO-32"],
   ["C10a situação pelo último fato", K, "select case when (select count(*) from tar) < 2", "select case when true", "CO-35"],
   ["C10b só a execução aberta conta", K, "when bool_or(tipo in ('encaminhado','andamento')) then 'em_execucao'", "when bool_and(tipo in ('encaminhado','andamento')) then 'em_execucao'", "CO-35"],

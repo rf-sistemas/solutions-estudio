@@ -1,0 +1,61 @@
+Demanda sem autorização não ocupa a vez do D3 (D4, 26/12/2026). Só laboratório: bancos PostgreSQL 16 descartáveis, chaves e rotinas de teste.
+
+== Com a correção: vez-d3.sh
+✔ VD-01 auditoria comum, mais antiga e mais urgente, não ocupa a vez do D3: a da proposta sai na mesma rodada, e o motivo da outra fica registrado
+✔ VD-02 as duas auditorias nascem na mesma rodada, a comum com prioridade maior: a da proposta sai já nela
+✔ VD-03 comum com a MESMA tarefa e finalidade da auditoria autorizada: não a trava como duplicada, e o parecer vale para a autorizada
+✔ VD-04 proposta com menos de 30 min de autorização não segura a auditoria de outra; com o complemento assinado, volta sozinha
+✔ VD-05 auditoria que não corresponde ao que foi autorizado (outro commit) é recusada para sempre, sem prender a do outro item
+✔ VD-06 demanda comum da especialidade de D1 vai para quem pode recebê-la; a que só D1 atenderia espera com motivo e não ocupa a vez dele
+✔ VD-07 duplicidade e simultaneidade: três rodadas ao mesmo tempo e uma repetida dão uma só auditoria, assinada pela delegação, dentro da janela
+✔ VD-08 correção pedida: a segunda auditoria também sai na vez dela, com a comum ainda na fila
+✔ VD-09 quem depende da barrada não é liberado; D3 bloqueado na Central continua recebendo pelo canal segregado, sem acionamento
+✔ VD-10 reversão no meio do caminho: a versão anterior lê o estado salvo por esta (o defeito volta, nada se perde) e esta o retoma
+✔ VD-11 sem a coordenação instalada, o despachante sozinho continua como era
+vez do D3: 11 aprovados, 0 reprovados
+
+== Sem a correção (2ac66c9), mesmos casos: têm de reprovar, menos o VD-11
+✖ VD-01 auditoria comum, mais antiga e mais urgente, não ocupa a vez do D3: a da proposta sai na mesma rodada, e o motivo da outra fica registrado
+✖ VD-02 as duas auditorias nascem na mesma rodada, a comum com prioridade maior: a da proposta sai já nela
+✖ VD-03 comum com a MESMA tarefa e finalidade da auditoria autorizada: não a trava como duplicada, e o parecer vale para a autorizada
+✖ VD-04 proposta com menos de 30 min de autorização não segura a auditoria de outra; com o complemento assinado, volta sozinha
+✖ VD-05 auditoria que não corresponde ao que foi autorizado (outro commit) é recusada para sempre, sem prender a do outro item
+✖ VD-06 demanda comum da especialidade de D1 vai para quem pode recebê-la; a que só D1 atenderia espera com motivo e não ocupa a vez dele
+✖ VD-07 duplicidade e simultaneidade: três rodadas ao mesmo tempo e uma repetida dão uma só auditoria, assinada pela delegação, dentro da janela
+✖ VD-08 correção pedida: a segunda auditoria também sai na vez dela, com a comum ainda na fila
+✖ VD-09 quem depende da barrada não é liberado; D3 bloqueado na Central continua recebendo pelo canal segregado, sem acionamento
+✖ VD-10 reversão no meio do caminho: a versão anterior lê o estado salvo por esta (o defeito volta, nada se perde) e esta o retoma
+✔ VD-11 sem a coordenação instalada, o despachante sozinho continua como era
+vez do D3: 1 aprovados, 10 reprovados
+
+== Defeitos plantados: MUTACOES=1 vez-d3.sh
+C0 controle (sem mudança; tem de passar): VIVA (VD-01)
+V1 comum volta a disputar a vez do D3: pega (VD-03)
+V2 sem exame antes de ocupar a vez: pega (VD-02)
+V3 exame não cobre proposta: pega (VD-04)
+V4 exame não cobre outro commit: pega (VD-05)
+V5 barrada guarda tarefa e finalidade: pega (VD-03)
+V6 finalidade não é devolvida: pega (VD-03)
+V7 motivo não fica no estado: pega (VD-01)
+V8 motivo antigo não some: pega (VD-04)
+V9 motivo não vai para a rodada: pega (VD-01)
+V10 D1 volta a disputar demanda comum: pega (VD-06)
+V11 D3 aceita ordem comum: pega (VD-02)
+V12 aberturas da rodada somem do relato: pega (VD-02)
+V13 nascida na rodada não é barrada: pega (VD-02)
+defeitos plantados: 13/13 pegos; controle vivo
+
+== Regressão, com a correção
+coordenacao-d4/testes/rodar.sh: 56 aprovados, 0 reprovados
+coordenacao-d4/testes/mutacoes.sh: 126 de 126 pegos (125 na passada inteira; o C6c foi ajustado, porque o exame novo também pega aquele defeito, e repetido sozinho)
+coordenacao-d4/testes/conjunto/rodar.sh: JC 10 de 10, JI 10 de 10
+acionamento-d4/testes: rodar.sh 29 de 29, mutacoes.sh 36 de 36, fila.sh 16 de 16, fila-mutacoes.sh 12 de 12
+janelas-delegadas-d4/testes/rodar.sh: 93 de 94. Reprovou o CA-01 nível 200; repetido sozinho, passou nas 3 vezes. Numa dessas repetições o CA-01 nível 50 reprovou por código
+  de ordem repetido: o código curto da Central tem 5 caracteres sorteados e o caso cria centenas de ordens no mesmo dia. Pasta idêntica à da 8c498ab; não usa o despachante.
+
+== Pacote do D7 (14277c8) sobre a correção (mesmo código deste commit), deno 2.1.4
+delegadas.sh: JI 11 de 11, JN 16 de 16
+vencimento.sh: 8 de 9. VE-08 passou. VE-09 reprova porque ainda espera o defeito antigo da fila; a atualização é do D7
+
+== Reversão
+git revert deste commit, em pasta temporária: árvore 38763e22bb1531735e07f02a7e06b057b4a2e8af, idêntica à da 2ac66c9; fila.sh 16 de 16 nela

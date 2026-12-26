@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { distribuir, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao, salvarEstado, carregarEstado, DESENVOLVEDORES, ESPECIALIDADES, Registro, escopo } from "./pecas.mjs";
 import { encerradas, semGasto } from "./encerradas.mjs";
+import { barradas } from "./barradas.mjs";
 const D4D8 = /^desenvolvedor-[4-8]$/;
 
 /**
@@ -27,6 +28,8 @@ export function conferirEntregaDe(registro, paraDaOrdem) {
  * opc.fluxo (opcional, coordenacao-d4): quem coordena propostas autorizadas amplia a MESMA rodada para D1–D3 sem outro despachante.
  *   { especialidades, livres(), conclusoes(), preparar(demanda, ordem) → ordem | {erro}, emitir(p), acionaveis(), acionar(id),
  *     presas(ids) → {id: motivo}: demandas que não podem gerar ordem agora; ficam fora desta distribuição e não tomam a vez de outra,
+ *     semAutorizacao(demanda) → {motivo, para} | null: demanda comum que só D1–D3 poderiam atender; sai do cálculo já na entrada,
+ *     examinar(demanda, ordem) → {motivo, solta} | null: a mesma conferência do preparar, feita antes de a sugestão ocupar a vez do agente,
  *     extras(plano) → sugestões que não dependem de agente acionável (auditoria do D3 pelo canal segregado),
  *     conferir(ordem) → motivo | null: conferência antes de cada acionamento }. Sem ele, nada muda.
  */
@@ -52,11 +55,19 @@ export async function rodada(portas, opc) {
     // demanda com ordem cancelada (ou fora do alcance do painel) não é sugerida e não toma a vez de outra
     const enc = encerradas(abertas, acomp.execucoes, new Set(painel.ordens.map((o) => o.codigo))), salvas = new Set((estado?.demandas ?? []).map((x) => x.id));
     const novasNoEstado = abertas.map((x) => x.dados).filter((x) => !salvas.has(x.id)), todas = [...(estado?.demandas ?? []), ...novasNoEstado];
-    if (estado) estado.demandas = enc.marcar(segura(estado.demandas), todas);
-    const plano = distribuir({ lido_em: d2.lido_em, painel: semGasto(painel, acomp.execucoes), janelaCentral: sit.aberta, janela: livre, registro: opc.registro, desenvolvedores: DESENVOLVEDORES, especialidades: fx?.especialidades ?? ESPECIALIDADES,
-      escopo, demandas: enc.marcar(segura(novasNoEstado), todas), conclusoes: conc, estado },
-      { avaliarAcionamento: Registro.avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao: conferirEntregaDe(opc.registro, (c) => para.get(c)) }, new Date(Math.max(agora().getTime(), Date.parse(d2.lido_em))));
-    enc.desfazer(plano.demandas); plano.aguardando.push(...enc.motivos());
+    // demanda sem autorização para sair não ocupa a vez de ninguém: o cálculo é refeito sem ela até sobrar só sugestão que pode ser emitida
+    const bar = barradas(), salvasM = enc.marcar(segura(estado?.demandas ?? []), todas), novasM = enc.marcar(segura(novasNoEstado), todas), nascidas = [], conferidas = new Set();
+    if (fx?.semAutorizacao) for (const x of todas) { const m = fx.semAutorizacao(x); if (m) bar.barrar(x.id, { ...m, solta: true }); }
+    const instante = new Date(Math.max(agora().getTime(), Date.parse(d2.lido_em))), calcular = () => distribuir({ lido_em: d2.lido_em, painel: semGasto(painel, acomp.execucoes), janelaCentral: sit.aberta, janela: livre, registro: opc.registro, desenvolvedores: DESENVOLVEDORES, especialidades: fx?.especialidades ?? ESPECIALIDADES,
+        escopo, demandas: bar.marcar([...novasM, ...nascidas]), conclusoes: conc, estado: estado && { ...estado, demandas: bar.marcar(salvasM) } },
+      { avaliarAcionamento: Registro.avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao: conferirEntregaDe(opc.registro, (c) => para.get(c)) }, instante);
+    let plano = calcular(); const { andamento } = plano;   // as conclusões são as mesmas em todo cálculo da rodada
+    for (let refazer = !!fx?.examinar; refazer; ) { refazer = false;
+      for (const s of plano.sugestoes) { if (conferidas.has(s.demanda) || bar.tem(s.demanda)) continue;   // cada demanda é examinada uma vez: o laço sempre termina
+        const d = plano.demandas.find((x) => x.id === s.demanda), m = await fx.examinar(d, s.ordem_proposta); if (!m) { conferidas.add(d.id); continue; }
+        bar.barrar(d.id, { ...m, para: s.agente }); refazer = true; if (!todas.some((x) => x.id === d.id)) nascidas.push(d); }   // nasceu nesta rodada (auditoria ou correção)
+      if (refazer) plano = { ...calcular(), andamento }; }
+    plano.sugestoes = plano.sugestoes.filter((s) => !bar.tem(s.demanda)); bar.desfazer(plano.demandas); enc.desfazer(plano.demandas); plano.aguardando.push(...enc.motivos());
     for (const x of new Set([...plano.demandas, ...plano.estado.demandas])) if (x.situacao === "em_espera") x.situacao = "pendente";   // a espera é só desta rodada
     const g = await ac("estado_gravar", { dono, lida: lido.versao, texto: salvarEstado(plano.estado) });
     if (g.status !== 201) return { executou: false, motivo: "estado da distribuição: " + g.erro };
@@ -64,7 +75,7 @@ export async function rodada(portas, opc) {
     const extras = fx ? await fx.extras(plano, presas) : [];
     const novas = [...[...plano.sugestoes, ...extras].filter((s) => D4D8.test(s.agente) || fx).map((s) => ({ demanda: plano.demandas.find((x) => x.id === s.demanda), ordem: s.ordem_proposta, motivo: s.motivo })),
       ...dirigidas.filter((x) => !x.codigo || x.venceu_na_fila).map(({ dados: d }) => ({ demanda: d, ordem: { para: d.para, tarefa: d.tarefa, tipo: d.tipo, texto: `[finalidade: ${d.finalidade}] ${d.titulo}` }, motivo: ["ordem dirigida"] }))];
-    const emitidas = [], recusadas = [];
+    const emitidas = [], recusadas = bar.recusas();
     for (const n of novas) {
       if (fx) { const o = await fx.preparar(n.demanda, n.ordem); if (o.erro) { recusadas.push({ demanda: n.demanda.id, para: n.ordem.para, status: "coordenacao", motivo: o.erro }); continue; } n.ordem = o; }
       let ord, assinatura;   // recusa da assinatura (fora da delegação) é desta demanda, não derruba as outras

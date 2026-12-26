@@ -2,6 +2,7 @@
 
 Liga a conversa do Estúdio à fila que já existe. **Laboratório: nada foi aplicado no HML, nenhum agente foi desbloqueado e nenhuma despesa foi criada.**
 Correções do parecer D3 2d45925 (C-1 a C-10): [CORRECOES-D3.md](CORRECOES-D3.md).
+Demanda sem autorização não ocupa a vez do D3 (26/12/2026): [VEZ-DO-D3.md](VEZ-DO-D3.md).
 Base: `claude/d4-correcoes-rt` e3c7449. O canal e a Joana v1.7 dos testes são os do `main` 3a314c8.
 
 ## O fluxo, passo a passo

@@ -5,8 +5,17 @@ import { rodada } from "../../acionamento-d4/nucleo/despachante.mjs";
 import { ESPECIALIDADES } from "../../acionamento-d4/nucleo/pecas.mjs";
 import { conferirProposta, conferirOrdem, commitAuditado } from "./conferencia.mjs";
 const RE_DEM = /^(PRP-\d{8}-[0-9A-F]{8})-\d(?:-(?:AUD|COR)\d)?$/, D3 = "desenvolvedor-3";
-/** cada agente ganha uma área só dele: o item vai para quem a proposta assinada diz, não para outro com a mesma especialidade */
-export const especialidades = Object.fromEntries(Object.entries(ESPECIALIDADES).map(([id, e]) => [id, { areas: [...e.areas, "so:" + id] }]));
+const D4D8 = /^desenvolvedor-[4-8]$/, SO_PROPOSTA = "D1 a D3 só recebem ordem de proposta autorizada pelo Renato";
+/** cada agente ganha uma área só dele: o item vai para quem a proposta assinada diz, não para outro com a mesma especialidade. D1 e D2 ficam só com ela:
+ *  demanda comum da especialidade deles vai para quem pode recebê-la (D4 a D8). O D3 mantém a auditoria, que é a área das auditorias de proposta. */
+export const especialidades = Object.fromEntries(Object.entries(ESPECIALIDADES).map(([id, e]) => [id, { areas: [...(D4D8.test(id) || id === D3 ? e.areas : []), "so:" + id] }]));
+/** demanda comum que, pelo Registro e pela especialidade, só D1 a D3 atenderiam: não vira ordem sem proposta assinada. null = segue na distribuição */
+export function semAutorizacao(registro, d) {
+  if (RE_DEM.test(d.id) || d.para) return null;
+  const papeis = d.tipo === "executar" ? ["executor", "infraestrutura"] : ["auditor", "revisor"];
+  const aptos = registro.filter((a) => ESPECIALIDADES[a.id]?.areas.includes(d.area) && a.ordens?.tipos?.includes(d.tipo) && papeis.includes(a.papel)).map((a) => a.id);
+  return aptos.length && !aptos.some((id) => D4D8.test(id)) ? { motivo: SO_PROPOSTA, para: aptos[0] } : null;
+}
 
 /** @param {{ rpc:Function, assinar:Function, disparar:Function, conferirPasskey:(corpo:string, assinatura:any)=>Promise<string|null> }} portas
  *  @param {{ registro:any[], agora?:()=>Date, validadeH?:number, dono?:string }} opc */
@@ -28,6 +37,20 @@ export async function coordenar(portas, opc) {
   }
   const recusada = new Map(recusas.map((x) => [x.proposta, x.motivo])), semProva = (prp) => "proposta sem assinatura válida do Renato" + (recusada.has(prp) ? ": " + recusada.get(prp) : "");
   const canal = await co("canal_d3"); let fila = null;
+  /** a ordem que esta demanda pode gerar agora, ou por que não pode. Serve ao exame, antes de a sugestão ocupar a vez, e à emissão */
+  const conferida = async (d, ordem) => {
+    const prp = d.id.match(RE_DEM)?.[1];
+    if (!prp) return D4D8.test(ordem.para) ? ordem : { erro: SO_PROPOSTA };
+    if (!ligada) return { erro: "coordenação desligada" };
+    const a = validas.get(prp); if (!a) return { erro: semProva(prp) };
+    const h = (Math.min(a.assinado.ate, Date.parse(a.autorizada_ate)) - agora().getTime()) / 36e5; if (h < 0.5) return { erro: "a autorização vence em menos de 30 min: o Renato precisa assinar de novo" };
+    if (a.saldo.usadas >= a.assinado.ordens) return { erro: `teto de ${a.assinado.ordens} ordens da autorização atingido: o Renato pode assinar um complemento` };
+    const e = await co("esperada", { demanda: d.id }); if (e.erro) return e;
+    const m = conferirOrdem(a, a.assinado.sha256, d.id, e); if (m) return { erro: m };
+    if (d.commit_auditado && commitAuditado(e.texto) !== d.commit_auditado) return { erro: "a auditoria esperada é de outro commit" };
+    if (e.para !== ordem.para || e.tipo !== ordem.tipo || e.tarefa !== ordem.tarefa) return { erro: "a distribuição divergiu do que o Renato autorizou" };
+    return { ...e, validadeH: h - 0.02 };
+  };
   // 2. a mesma rodada do despachante, com D1–D3 e o texto calculado pelo banco e refeito aqui. C-6: desligada, a rodada continua (vigia,
   // retomada e demandas comuns de D4 a D8); só as propostas ficam paradas.
   const fluxo = {
@@ -46,20 +69,9 @@ export async function coordenar(portas, opc) {
       return plano.demandas.filter((d) => /-AUD\d$/.test(d.id) && RE_DEM.test(d.id) && d.situacao === "pendente" && !(d.id in presas) && !vivas.has(d.id) && !saem.has(d.id) && !d.autor_entrega?.includes(D3))
         .map((d) => ({ agente: D3, demanda: d.id, motivo: ["auditoria pelo canal segregado do D3 (Ed25519), sem acionamento"], ordem_proposta: { para: D3, tarefa: d.tarefa, tipo: "auditar", texto: "" } }));
     },
-    async preparar(d, ordem) {
-      const prp = d.id.match(RE_DEM)?.[1];
-      if (!prp) return /^desenvolvedor-[4-8]$/.test(ordem.para) ? ordem : { erro: "D1 a D3 só recebem ordem de proposta autorizada pelo Renato" };
-      if (!ligada) return { erro: "coordenação desligada" };
-      const a = validas.get(prp); if (!a) return { erro: semProva(prp) };
-      const h = (Math.min(a.assinado.ate, Date.parse(a.autorizada_ate)) - agora().getTime()) / 36e5; if (h < 0.5) return { erro: "a autorização vence em menos de 30 min: o Renato precisa assinar de novo" };
-      if (a.saldo.usadas >= a.assinado.ordens) return { erro: `teto de ${a.assinado.ordens} ordens da autorização atingido: o Renato pode assinar um complemento` };
-      const e = await co("esperada", { demanda: d.id }); if (e.erro) return e;
-      const m = conferirOrdem(a, a.assinado.sha256, d.id, e); if (m) return { erro: m };
-      if (d.commit_auditado && commitAuditado(e.texto) !== d.commit_auditado) return { erro: "a auditoria esperada é de outro commit" };
-      if (e.para !== ordem.para || e.tipo !== ordem.tipo || e.tarefa !== ordem.tarefa) return { erro: "a distribuição divergiu do que o Renato autorizou" };
-      a.saldo.usadas++;
-      return { ...e, validadeH: h - 0.02 };
-    },
+    semAutorizacao: (d) => semAutorizacao(opc.registro, d),
+    async examinar(d, ordem) { const { erro } = await conferida(d, ordem); return erro ? { motivo: erro, solta: !RE_DEM.test(d.id) } : null; },
+    async preparar(d, ordem) { const o = await conferida(d, ordem), prp = d.id.match(RE_DEM)?.[1]; if (prp && !o.erro) validas.get(prp).saldo.usadas++; return o; },
     emitir: (p) => RE_DEM.test(p.demanda.id) ? co("emitir", p) : portas.rpc("pts_d4_acionamento", "emitir", p),
     /** antes de acionar: ordem de proposta só com a proposta conferida NESTA rodada e com o texto que decorre dela */
     async conferir(o) {

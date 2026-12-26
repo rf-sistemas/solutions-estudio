@@ -2,7 +2,7 @@
 import { execSync } from "node:child_process"; import crypto from "node:crypto"; import path from "node:path"; import { pathToFileURL } from "node:url"; import assert from "node:assert/strict";
 import { montar, rotinas, agente, registroSimulado } from "../../acionamento-d4/laboratorio/lab.mjs";
 import { Ordens as K } from "../../acionamento-d4/nucleo/pecas.mjs";
-import { coordenar, sugerirJanela } from "../nucleo/coordenador.mjs";
+const { coordenar, sugerirJanela } = await import(process.env.CO_NUCLEO ? pathToFileURL(path.join(process.env.CO_NUCLEO, "coordenador.mjs")).href : "../nucleo/coordenador.mjs");   // CO_NUCLEO: outra versão, para contraprova
 import { montarAutorizacao, montarComplemento } from "../cliente/coordenacao-cliente.mjs";
 const P = (...x) => import(pathToFileURL(path.join(process.env.D4_PECAS, ...x)).href);
 export const { assinarPasskey, CHAVE_TESTE, outraChave } = await P("joana-estudio-d4/testes/apoio/assinar.mjs");
