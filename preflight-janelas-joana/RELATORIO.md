@@ -4,8 +4,8 @@
 Base conferida: `claude/d1-janelas-joana-integracao` @ `0671bb0f035cf4423d12aa9e44674614138e4f27`.
 
 ## Resultado
-1. **B-1 reproduzido.** Quando o titular reduz um limite (`limitar`), cinco efeitos não são os esperados. O mais grave: a ordem que passa a esperar o teto do dia **não é retomada sozinha** quando as 24 h liberam. Há uma proposta de correção, testada e **não aplicada**.
-2. **Condições do D5: 3 cobertas, 4 parciais, 1 com lacuna** (seção 2). As partes que faltam dependem do `solutions-tests` (privado) ou do HML.
+1. **B-1 reproduzido.** Quando o titular reduz um limite (`limitar`), sete efeitos não são os esperados (tabela da seção 1). O mais grave: a ordem que passa a esperar o teto do dia **não é retomada sozinha** quando as 24 h liberam. Há uma proposta de correção, testada e **não aplicada**.
+2. **Condições do D5: 4 cobertas, 3 parciais, 1 com lacuna** (seção 2). As partes que faltam dependem do `solutions-tests` (privado) ou do HML.
 3. **Este relatório não declara APTO.** Restam 5 decisões do titular (seção 5) e as dependências da seção 4.
 
 **Limite de fonte.** A nota PTS 29 (D5), o parecer SVAK8V9G (D3) e o parecer I-2 `1983ea2` não estão ao alcance desta rotina: a tarefa respondeu 404 pela ponte. Trabalhei com o que a ordem diz deles:
