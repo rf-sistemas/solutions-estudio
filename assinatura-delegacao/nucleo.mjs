@@ -1,11 +1,11 @@
 // D7 · assinatura única da delegação de janelas à Joana nativa. Só funções puras: o que a tela mostra e o que ela deixa assinar.
-// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 8c498ab). Aqui não se repete nenhuma regra do banco:
+// O texto assinado, os máximos e o formato são do D4 (janelas-delegadas-d4/cliente/delegacao.mjs, 4c13164e). Aqui não se repete nenhuma regra do banco:
 // a tela só evita pedir uma assinatura que o banco recusaria ou que prometeria mais do que a Central deixa hoje.
 import { LIMITES, NIVEIS, montarTexto, montarCapacidade } from "../janelas-delegadas-d4/cliente/delegacao.mjs";
 export { LIMITES, NIVEIS, montarTexto };
 export const AGENTES = ["dev1-claude", ...[2, 3, 4, 5, 6, 7, 8].map((n) => "desenvolvedor-" + n)];
 export const nome = (a) => (a === "dev1-claude" ? "D1" : String(a).replace("desenvolvedor-", "D"));
-export const CAMPOS = [["janela", "Por janela"], ["dia", "Em 24 h"], ["horas", "Horas por janela"]];
+export const CAMPOS = [["janela", "Por janela"], ["horas", "Horas por janela"]];
 // Ponto de partida ao marcar alguém; a pessoa ajusta. D1 e D3: exemplo da entrega do D4. D4 a D8: 4 por janela e 6 em 24 h, aprovados pelo Renato em 25/12/2026.
 const PARTIDA = { "dev1-claude": { janela: 6, dia: 24, horas: 12 }, "desenvolvedor-3": { janela: 2, dia: 6, horas: 12 } }, PADRAO = { janela: 4, dia: 6, horas: 12 };
 /** capacidade ligada na Central: acionamentos em 24 h POR DESENVOLVEDOR. Central sem esta parte = 24, o limite dela */
@@ -29,53 +29,59 @@ export const porNome = (ids) => [...ids].sort((a, b) => AGENTES.indexOf(a) - AGE
 const FALTA = { sem_canal: "canal na Central", canal_tipo: "canal por API", credencial: "credencial válida", politica: "limites aprovados", interruptor: "acionamento de D4 a D8 ligado", perfil: "perfil de acionamento", rotina: "rotina dele configurada", ponte: "identidade dele na ponte", ordens_joana: "permissão para a Joana emitir ordens a ele", conector: "conector da Joana aceitando ele" };
 export const falta = (f) => (FALTA[f.codigo] || f.falta) + (f.conferido === false ? " (sem conferência recente)" : "");
 
-/** uma linha por desenvolvedor. `hoje` = o que a Central permite agora; `capacidade` = o que pode ser assinado no nível escolhido (sem escolha, o atual).
- *  No nível 24 vale o limite que já existe para cada um. Acima dele, todos os cadastrados podem ir até o nível, porque a assinatura da capacidade acerta os limites junto.
+/** uma linha por desenvolvedor. `hoje` = o que a Central permite agora; `saldo` = o que ainda cabe nas últimas 24 h, pela conta da Central (null = sem leitura).
+ *  O limite de 24 h é de cada um: 24, 50, 100 ou 200, e um pode ser diferente do outro. Acima do que ele tem hoje, a assinatura da capacidade acerta os limites antes da delegação.
  *  `lida` falso = ainda não cadastrado: a Central não tem número para ele, e a assinatura da capacidade não pode citá-lo */
-export function linhas(situacao, central, nivel) {
-  const atual = nivelAtual(situacao), alvo = nivel ?? atual, tA = teto(atual), tN = teto(alvo), canais = central?.canais || [], saldos = central?.janela?.saldos || {};
+export function linhas(situacao, central) {
+  const tA = teto(nivelAtual(situacao)), configura = niveis(situacao).length > 0, canais = central?.canais || [], saldos = central?.janela?.saldos || {};
   return AGENTES.map((id) => {
     const s = saldos[id], c = canais.find((x) => x.agente === id), t = (situacao?.agentes || []).find((x) => x.agente === id) || {};
     const politica = s && s.motivo !== "politica" && Number.isFinite(s.max_janela) && Number.isFinite(s.teto_24h), lida = !!(c && politica);
     const hoje = { janela: min(tA.janela, politica ? s.max_janela : NaN, c?.limite_dia), dia: min(tA.dia, politica ? s.teto_24h : NaN) };
-    const capacidade = { lida, ...(lida && alvo > 24 ? tN : { janela: min(tN.janela, hoje.janela), dia: min(tN.dia, hoje.dia) }), horas: LIMITES.horas };
+    const capacidade = { lida, janela: hoje.janela, dia: configura ? LIMITES.dia : hoje.dia, horas: LIMITES.horas };
     let faltas = (t.faltas || []).filter((f) => !["sem_delegacao", "fora_da_delegacao"].includes(f.codigo));
     if (!t.faltas) { if (!c) faltas.push({ codigo: "sem_canal", falta: "canal na Central", quem: "D1" }); if (!politica) faltas.push({ codigo: "politica", falta: "limites aprovados na Central", quem: "Renato" }); }
     // bloqueio e custo são decisão registrada na política: a tela não oferece contorná-los com esta assinatura
     const trava = s?.bloqueado ? "Bloqueado na Central: " + (s.motivo_bloqueio || "sem motivo registrado") : s?.custo_brl_acionamento > 0 ? "Tem custo por acionamento; esta delegação só cobre custo zero"
       : lida && (hoje.janela < 1 || hoje.dia < 1) ? "A Central está com limite zero para ele" : null;
     if (trava) faltas = faltas.filter((f) => !["bloqueado", "custo"].includes(f.codigo));
-    return { id, nome: nome(id), trava, faltas, hoje, capacidade, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, usados: s?.usados_24h ?? null, assinado: t.assinado || null, limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
+    const usados = t.limites?.usados_24h ?? s?.usados_24h ?? null, limite = t.limites?.dia ?? (lida ? hoje.dia : null), livre = usados === null || limite === null ? null : Math.max(0, min(limite - usados, s?.saldo_orcamento ?? NaN));
+    return { id, nome: nome(id), trava, faltas, hoje, capacidade, configura, pratico: c?.intervalo_min > 0 ? Math.floor(1440 / c.intervalo_min) : null, saldo: livre === null ? null : { livre, usados, limite, libera_em: livre ? null : t.limites?.libera_em ?? s?.libera_em ?? null }, assinado: t.assinado || null, limites: t.limites || null, janela: t.janela || null, pausa: t.pausa || null, trabalho: t.trabalho || null };
   });
 }
-/** ajusta aos limites; por janela nunca passa do total em 24 h */
-export function encaixar(v, cap) { const dia = Math.max(1, Math.min(v.dia, cap.dia)), janela = Math.max(1, Math.min(v.janela, cap.janela, dia)); return { janela, dia, horas: Math.max(1, Math.min(v.horas, cap.horas)) }; }
-export const partida = (l) => encaixar(l.assinado || PARTIDA[l.id] || PADRAO, l.capacidade);
-/** ao escolher outro nível: quem é cadastrado vai ao nível, com metade por janela (a mesma sugestão da proposta do D4); os demais só são reduzidos se passarem dele */
-export const aoNivel = (l, v, nivel) => encaixar(l.capacidade.lida && nivel > 24 ? { ...v, dia: nivel, janela: nivel / 2 } : v, l.capacidade);
-/** valor digitado: o campo mexido manda, e o outro acompanha para a janela nunca passar das 24 h */
-export function digitar(campo, n, v, cap) { const x = { ...v, [campo]: Math.max(1, Math.min(Math.trunc(n) || 1, cap[campo])) }; if (x.janela > x.dia) x[campo === "dia" ? "janela" : "dia"] = Math.min(x[campo], cap[campo === "dia" ? "janela" : "dia"]); if (x.janela > x.dia) x.janela = x.dia; return x; }
-/** botões: de 1 em 1 até 24; acima disso, de 10 em 10, em dezenas cheias */
-export function passo(campo, sinal, v, cap) { const f = faixa(campo, v, cap), n = v[campo], g = campo !== "horas" && cap.dia > 24 ? 10 : 1; return Math.max(f.min, Math.min(f.max, sinal > 0 ? (Math.floor(n / g) + 1) * g : (Math.ceil(n / g) - 1) * g)); }
-export const faixa = (campo, v, cap) => ({ min: campo === "dia" ? v.janela : 1, max: campo === "janela" ? Math.min(cap.janela, v.dia) : cap[campo] });
+/** maior quantidade por janela para o limite de 24 h escolhido: até 24 vale a da Central (no máximo 12); acima, até o próprio limite */
+export const tetoJanela = (l, dia) => (dia > 24 ? dia : Math.max(1, min(12, dia, l.hoje.janela)));
+export function encaixar(v, l) { const dia = Math.max(1, Math.min(v.dia, l.capacidade.dia)); return { janela: Math.max(1, Math.min(v.janela, tetoJanela(l, dia))), dia, horas: Math.max(1, Math.min(v.horas, l.capacidade.horas)) }; }
+const inicial = (l) => l.assinado || PARTIDA[l.id] || PADRAO;
+export const partida = (l) => encaixar(inicial(l), l);
+/** limites oferecidos a ele: 24, 50, 100 e 200, mais o que já está assinado ou aprovado para ele, se for outro número */
+export const opcoes = (l) => [...new Set([...NIVEIS, inicial(l).dia])].filter((n) => n <= l.capacidade.dia).sort((a, b) => a - b);
+/** troca o limite de 24 h de um só. Acima de 24, metade por janela (a mesma sugestão da proposta do D4); até 24, a quantidade de partida dele */
+export const aoLimite = (l, v, n) => encaixar({ ...v, dia: n, janela: n > 24 ? n / 2 : inicial(l).dia <= 24 ? inicial(l).janela : (PARTIDA[l.id] || PADRAO).janela }, l);
+export const faixa = (campo, v, l) => ({ min: 1, max: campo === "janela" ? tetoJanela(l, v.dia) : l.capacidade[campo] });
+const dentro = (n, f) => Math.max(f.min, Math.min(f.max, n));
+export const digitar = (campo, n, v, l) => ({ ...v, [campo]: dentro(Math.trunc(n) || 1, faixa(campo, v, l)) });
+/** botões: de 1 em 1; acima de 24 por janela, de 10 em 10, em dezenas cheias */
+export function passo(campo, sinal, v, l) { const f = faixa(campo, v, l), n = v[campo], g = campo === "janela" && f.max > 24 ? 10 : 1; return dentro(sinal > 0 ? (Math.floor(n / g) + 1) * g : (Math.ceil(n / g) - 1) * g, f); }
 
 /** o que ainda impede assinar, na ordem da tela. Lista vazia = pode */
 export function pendencias(e, ls, agora = Date.now()) {
   const f = [], ids = Object.keys(e.agentes);
   if (!ids.length) f.push("escolher ao menos um desenvolvedor");
-  for (const id of ids) { const l = ls.find((x) => x.id === id), v = e.agentes[id], c = l?.capacidade;
+  for (const id of ids) { const l = ls.find((x) => x.id === id), v = e.agentes[id];
     if (!l || l.trava) f.push(`tirar ${nome(id)} (${l?.trava || "desconhecido"})`);
-    else if (CAMPOS.some(([k]) => !Number.isInteger(v[k]) || v[k] < 1 || v[k] > c[k]) || v.janela > v.dia) f.push(`rever os limites do ${nome(id)}`); }
+    else if (["janela", "dia", "horas"].some((k) => !Number.isInteger(v[k]) || v[k] < 1 || v[k] > faixa(k, v, l).max)) f.push(`rever os limites do ${nome(id)}`); }
   if (e.projetos === undefined) f.push("dizer em quais projetos vale"); else if (e.projetos && !e.projetos.length) f.push("escolher ao menos um projeto");
   if (e.ate === undefined) f.push("preencher a data final"); else if (e.ate && !(new Date(e.ate) - agora > 3600e3 + 60e3)) f.push("escolher uma data final com mais de 1 hora de prazo");
   if (!f.length) try { montarTexto(e); } catch (x) { f.push(x.message); }
   return f;
 }
-/** a assinatura de capacidade que precisa vir antes desta delegação, ou null. Cita só os escolhidos já cadastrados, e nunca reduz um limite que ainda cabe no nível */
+/** a assinatura de capacidade que precisa vir antes desta delegação, ou null. O contrato do D4 tem um máximo geral (nivel) e um limite por agente (dia): o geral é o maior dos individuais
+ *  e nunca desce por aqui, para não mexer em quem não foi escolhido. Reduzir um agente não precisa dela: basta a delegação. Cita só os escolhidos já cadastrados, e nunca reduz um limite que ainda cabe no nível */
 export function planoCapacidade(e, ls, situacao) {
-  const atual = nivelAtual(situacao), nivel = e.nivel ?? atual, t = teto(nivel), dentro = Object.keys(e.agentes).map((id) => ls.find((l) => l.id === id)).filter((l) => l?.capacidade.lida);
-  if (nivel === atual && !dentro.some((l) => e.agentes[l.id].dia > l.hoje.dia || e.agentes[l.id].janela > l.hoje.janela)) return null;
-  return { nivel, agentes: Object.fromEntries(dentro.map((l) => { const v = e.agentes[l.id], dia = Math.max(v.dia, Math.min(l.hoje.dia, t.dia)); return [l.id, { janela: Math.max(v.janela, Math.min(l.hoje.janela, t.janela, dia)), dia }]; })) };
+  const atual = nivelAtual(situacao), dias = Object.values(e.agentes).map((v) => v.dia), nivel = NIVEIS.find((n) => n >= Math.max(atual, ...dias)) ?? 200, t = teto(nivel), citados = Object.keys(e.agentes).map((id) => ls.find((l) => l.id === id)).filter((l) => l?.capacidade.lida);
+  if (nivel === atual && !citados.some((l) => e.agentes[l.id].dia > l.hoje.dia || e.agentes[l.id].janela > l.hoje.janela)) return null;
+  return { nivel, agentes: Object.fromEntries(citados.map((l) => { const v = e.agentes[l.id], dia = Math.max(v.dia, Math.min(l.hoje.dia, t.dia)); return [l.id, { janela: Math.max(v.janela, Math.min(l.hoje.janela, t.janela, dia)), dia }]; })) };
 }
 export const textoCapacidade = (plano) => montarCapacidade(plano, { ordem_id: "" }).texto;
 /** o que impede assinar a capacidade agora, além das pendências da delegação */
@@ -84,6 +90,22 @@ export function pendenciasCapacidade(plano, ls, agora = Date.now()) {
   return [...(Object.keys(plano.agentes).length ? [] : ["escolher ao menos um desenvolvedor já cadastrado na Central para mudar a capacidade"]), ...(suas.length ? [`encerrar a janela que você mesmo assinou (${suas.join(", ")}): com ela aberta, a Central não muda a capacidade`] : [])];
 }
 export const total24h = (e) => Object.values(e.agentes).reduce((s, v) => s + v.dia, 0);
+
+const ATIVA = { acionada: "Chamado", recebida: "Recebeu", em_execucao: "Trabalhando" };
+/** ordens abertas na Central. Pendente cujo prazo passou não é fila: a Central não a solta mais */
+export function ordens(central, agora = Date.now()) {
+  const r = { andamento: [], fila: [], impedidas: [], vencidas: 0 };
+  for (const o of central?.ordens || []) { if (o.tipo === "controle") continue; const x = { codigo: o.codigo, id: o.para, nome: nome(o.para), tarefa: o.tarefa || "", texto: String(o.texto || "").replace(/^(\s*\[[^\]]*\])+\s*/, ""), desde: o.atualizada_em || o.criada_em };
+    if (ATIVA[o.estado]) r.andamento.push({ ...x, estado: ATIVA[o.estado] }); else if (o.estado === "impedida") r.impedidas.push({ ...x, estado: "Impedida" }); else if (o.estado === "pendente") { if (o.expira_em && new Date(o.expira_em) <= agora) r.vencidas++; else r.fila.push({ ...x, estado: "Na fila" }); } }
+  return r;
+}
+/** pode receber trabalho agora? É a situação do agente; a da janela é outra coisa (estadoJanela) */
+export function disponibilidade(l, abertas) {
+  const curso = abertas.andamento.filter((o) => o.id === l.id).length;
+  if (l.trava) return { tom: "alerta", titulo: "Bloqueado" }; if (l.faltas.some((f) => f.codigo === "sem_canal")) return { tom: "neutro", titulo: "Sem cadastro" };
+  if (curso) return { tom: "espera", titulo: "Trabalhando" }; if (l.pausa) return { tom: "alerta", titulo: "Pausado" }; if (l.faltas.length) return { tom: "alerta", titulo: "Falta preparar" };
+  if (!l.saldo) return { tom: "neutro", titulo: "Sem leitura do saldo" }; return l.saldo.livre ? { tom: "ok", titulo: "Disponível", livre: true } : { tom: "espera", titulo: "Sem saldo" };
+}
 
 /** situação da janela de um desenvolvedor, em uma frase. tom: ok | espera | alerta | neutro */
 export function estadoJanela(l, { ligado, vigente }, agora = Date.now()) {

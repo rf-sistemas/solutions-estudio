@@ -33,7 +33,7 @@ export function criarFluxo({ porta, assinar, agora = () => Date.now(), id = novo
   /** primeira assinatura, só quando a capacidade muda. `mostrado` = o plano que estava na tela: se o que vale agora é outro, não se pede a digital */
   async function capacidade(escolha, vista, mostrado) {
     const { falha, s, c } = await conferir(vista); if (falha) return falha;
-    const l = linhas(s, c, escolha.nivel ?? nivelAtual(s)), plano = planoCapacidade(escolha, l, s); if (!plano) return { ok: true, ja: true, nivel: nivelAtual(s) };
+    const l = linhas(s, c), plano = planoCapacidade(escolha, l, s); if (!plano) return { ok: true, ja: true, nivel: nivelAtual(s) };
     const p = [...pendencias(escolha, l, agora()), ...pendenciasCapacidade(plano, l, agora())]; if (p.length) return { ok: false, mudou: true, texto: `A situação na Central mudou. Falta ${p.join("; ")}. Nada foi assinado.` };
     if (JSON.stringify(plano) !== JSON.stringify(mostrado)) return { ok: false, mudou: true, texto: "Os limites na Central mudaram enquanto você preenchia. Confira antes de assinar. Nada foi assinado." };
     const ordem = montarCapacidade(plano, { agora: agora(), ordem_id: id(agora()) }), d = await digital(ordem); if (d.falha) return d.falha;
@@ -42,7 +42,7 @@ export function criarFluxo({ porta, assinar, agora = () => Date.now(), id = novo
   /** `vista` = código da delegação que estava na tela (null = nenhuma). Se mudou, ou se a capacidade caiu, não se pede a digital */
   async function delegar(escolha, vista) {
     const { falha, s, c } = await conferir(vista); if (falha) return falha;
-    const l = linhas(s, c, escolha.nivel ?? nivelAtual(s)), p = pendencias(escolha, l, agora()); if (!p.length && planoCapacidade(escolha, l, s)) p.push("assinar antes a capacidade");
+    const l = linhas(s, c), p = pendencias(escolha, l, agora()); if (!p.length && planoCapacidade(escolha, l, s)) p.push("assinar antes a capacidade");
     if (p.length) return { ok: false, mudou: true, texto: `A capacidade na Central mudou. Falta ${p.join("; ")}. Nada foi assinado.` };
     const ordem = montarOrdem(escolha, { agora: agora(), ordem_id: id(agora()) }), d = await digital(ordem); if (d.falha) return d.falha;
     return enviar({ ordem, assinatura: d.assinatura });
