@@ -1,3 +1,5 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
 ✔ hml: instala
 ✔ hml: conferir.sql tudo certo
 ✔ hml: delega

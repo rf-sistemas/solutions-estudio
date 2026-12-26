@@ -40,6 +40,7 @@ Joana nativa r5
 ✔ NA-12 r5: o titular suspende um pedido parado; nem a rodada nem a chamada da nativa o soltam; com "prossiga" ele sai uma vez
 ✔ NA-13 r5: suspensão entre soltar a ordem e o disparo ainda vale; e a rodada não passa por cima de uma suspensão em gravação
 ✔ NA-14 r5: "não abra a janela" é dúvida de janela e diz como parar; um não sobre o envio suspende o pedido mesmo citando a janela
+✔ CO-01 vinte aberturas ao mesmo tempo, com rodadas no meio: uma janela por agente
 ✔ CO-02 abrir, renovar, encerrar, revogar e janela do Renato em corrida: sem impasse, nunca duas por agente
 ✔ CO-03 queda no meio da renovação: a janela antiga continua aberta e inteira; a próxima tentativa renova
 ✔ CO-04 queda no meio da revogação: nada fica pela metade
@@ -60,7 +61,6 @@ Joana nativa r5
 ✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
 ✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
 ✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
-✔ CO-01 vinte aberturas ao mesmo tempo, com rodadas no meio: uma janela por agente
 ✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
@@ -112,9 +112,22 @@ Joana nativa r5
 ✔ LM-05 reduzir o D1 não toca na janela do D3, e ordem em curso não é interrompida
 ✔ LM-06 a mesma redução repetida e reduções simultâneas: uma janela só, que nunca passa do limite gravado
 ✔ LM-07 aviso de limite na conversa: repetir a mensagem não aplica de novo
+✔ LM-08 L-1: campo vazio, desconhecido, com nome errado ou nenhum campo é recusado (422) e nada muda, pela tela e direto no banco
+✔ LM-09 L-1: voltar ao assinado só com restaurar = true, só pelo Renato, e a janela aberta não cresce sozinha
+✔ LM-10 pedido do titular que ainda não tem ordem, esperando o teto: saldo que libera ou limite que volta no minuto 60 também não fecha a janela
+✔ ES-01 prontidão volta em torno do minuto 60 da janela parada: a ordem sai uma vez, em qualquer ritmo do ciclo
+✔ ES-03 três tarefas de 90 min em sequência no D1: cada uma solta a seguinte, uma vez, sem ninguém abrir janela
+✔ ES-04 a conferência de prontidão vence e volta igual no minuto 60, sem evento de mudança: a ordem sai
+✔ ES-05 o que não pode sair não segura a janela: ordem de projeto fora da delegação, de pedido cancelado ou suspenso, já acionada, perto de vencer ou de outro agente
+✔ ES-06 ordem que espera e vence solta a janela: ela não fica aberta para sempre
+✔ ES-02 D1, tarefa de 62 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 840 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 90 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 total: 62 ok, 0 falhas
 total: 32 ok, 0 falhas
-total: 19 ok, 0 falhas
+total: 32 ok, 0 falhas
 
 Joana nativa r4
 ✔ DE-01 assinatura forjada, texto trocado, outro emissor, outra origem e sem presença são recusados
@@ -161,6 +174,7 @@ Joana nativa r4
 ✔ CO-04 queda no meio da revogação: nada fica pela metade
 ✔ CO-05 revogação espera o disparo em gravação e barra o seguinte
 ✔ CO-06 dois pedidos do titular ao mesmo tempo, sem janela: uma janela, um disparo por pedido no máximo
+✔ IN-01 instalar e voltar devolve funções, permissões, gatilhos, configuração e agenda idênticos
 ✔ IN-02 volta depois de uso: recusa com janela aberta; fechada, guarda a trilha e o histórico de janelas fica
 ✔ IN-03 volta recusa se outra peça mudou a função depois
 ✔ IN-04 não instala sem a passkey no banco, com janela aberta ou com a função diferente do esperado
@@ -175,7 +189,6 @@ Joana nativa r4
 ✔ CT-08 pedidos do titular em sequência pela nativa: o segundo sai sozinho quando o primeiro termina; o cancelado não sai
 ✔ CT-09 ordem de pedido que o titular cancelou fica parada, mesmo pendente e com janela
 ✔ CT-10 segundo disparo da mesma ordem é recusado no banco; com retomada registrada pela Central, passa um
-✔ IN-01 instalar e voltar devolve funções, permissões, gatilhos, configuração e agenda idênticos
 ✔ CA-01 nível 50: uma assinatura acerta política, canal, nativa e tela; 50 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 100: uma assinatura acerta política, canal, nativa e tela; 100 acionamentos em 24 h passam e o seguinte é recusado
 ✔ CA-01 nível 200: uma assinatura acerta política, canal, nativa e tela; 200 acionamentos em 24 h passam e o seguinte é recusado
@@ -227,7 +240,19 @@ Joana nativa r4
 ✔ LM-05 reduzir o D1 não toca na janela do D3, e ordem em curso não é interrompida
 ✔ LM-06 a mesma redução repetida e reduções simultâneas: uma janela só, que nunca passa do limite gravado
 ✔ LM-07 aviso de limite na conversa: repetir a mensagem não aplica de novo
+✔ LM-08 L-1: campo vazio, desconhecido, com nome errado ou nenhum campo é recusado (422) e nada muda, pela tela e direto no banco
+✔ LM-09 L-1: voltar ao assinado só com restaurar = true, só pelo Renato, e a janela aberta não cresce sozinha
+✔ LM-10 pedido do titular que ainda não tem ordem, esperando o teto: saldo que libera ou limite que volta no minuto 60 também não fecha a janela
+✔ ES-01 prontidão volta em torno do minuto 60 da janela parada: a ordem sai uma vez, em qualquer ritmo do ciclo
+✔ ES-03 três tarefas de 90 min em sequência no D1: cada uma solta a seguinte, uma vez, sem ninguém abrir janela
+✔ ES-04 a conferência de prontidão vence e volta igual no minuto 60, sem evento de mudança: a ordem sai
+✔ ES-05 o que não pode sair não segura a janela: ordem de projeto fora da delegação, de pedido cancelado ou suspenso, já acionada, perto de vencer ou de outro agente
+✔ ES-06 ordem que espera e vence solta a janela: ela não fica aberta para sempre
+✔ ES-02 D1, tarefa de 62 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D1, tarefa de 840 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 90 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
+✔ ES-02 D3, tarefa de 240 min em curso: a ordem seguinte espera sem interromper e sai sozinha quando ela termina
 total: 59 ok, 0 falhas
 total: 32 ok, 0 falhas
-total: 19 ok, 0 falhas
-
+total: 32 ok, 0 falhas

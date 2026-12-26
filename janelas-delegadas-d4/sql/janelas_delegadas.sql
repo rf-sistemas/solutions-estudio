@@ -303,7 +303,7 @@ begin
         elsif need is not null and j.fim <= now() + ant then r := pts_hml._jd_abrir(a, true, 'rotina', 'perto do fim, ' || need);
         elsif need is distinct from 'ordem em curso' and (need is null or pts_hml._jd_recurso_ate(a) is null) and j.inicio <= now() - oc and not exists (select 1 from pts_hml.acionamentos_central y where y.agente = a and y.em > now() - oc) then
           -- a ordem que espera não pode ficar esquecida (B-1): só fecha como "sem trabalho" quem não esperava saldo nem prontidão. Saldo que acabou de liberar, ou limite que o Renato acabou de mudar, dá mais um prazo para a ordem sair
-          mot := case when need is null then 'sem trabalho' when pts_hml._jd_impedido(a) is not null then 'agente sem prontidão' when (pts_hml._jd_limites(a, d.corpo->'agentes'->a)->>'cabe')::int < 1 then 'limite de 24 h usado' when not pts_hml._jd_liberou(a, oc) then 'sem trabalho' end;
+          mot := case when need is null then 'sem trabalho' when pts_hml._jd_impedido(a) is not null then 'agente sem prontidão' when (pts_hml._jd_limites(a, d.corpo->'agentes'->a)->>'cabe')::int < 1 then 'limite de 24 h usado' when not pts_hml._jd_liberou(a, oc) and not exists (select 1 from pts_hml.ordens o where o.para = a and o.tipo <> 'controle' and o.estado = 'pendente' and o.ord is not null and o.expira_em > now() + make_interval(mins => coalesce((pts_hml.cfg('central_validade_min_min'))::text::int, 25)) and not pts_hml._jd_suspensa(o.ordem_id) and pts_hml._jd_recusa(a, o.tarefa) is null and not exists (select 1 from pts_hml.acionamentos_central y where y.ordem = o.id and y.status_http is distinct from 429)) then 'sem trabalho' end;
           if mot is not null then r := pts_hml._jd_fechar(j.id, mot, 'rotina') || '{"codigo":"encerrada"}'; end if; end if;
       end if;
       if r is not null then
@@ -506,13 +506,15 @@ begin
   elsif op = 'retomar' then
     update pts_hml.jd_agentes set pausado_em = null, pausado_por = null, pausa_motivo = null, retomado_em = clock_timestamp(), recusa = null where agente = a and pausado_em is not null;
     if found then perform pts_hml._jd_evento('retomada', a, null, null, o, 'pausa retirada'); end if; r := jsonb_build_object('status', 200, 'codigo', 'retomado', 'agente', a);
-  else   -- limitar: só para dentro do assinado, só o Renato. Sem nenhum campo volta ao assinado; com algum, os outros ficam como estavam (B-1)
+  else   -- limitar: só para dentro do assinado, só o Renato. O campo enviado muda e os outros ficam como estavam (B-1). Voltar ao assinado só com "restaurar": true, sozinho (L-1)
+    select string_agg(k, ', ' order by k) into m from jsonb_object_keys(p) k where k not in ('agente', 'janela', 'dia', 'horas', 'restaurar', 'motivo', 'origem', 'humano', 'protocolo', 'seq') or k in ('janela', 'dia', 'horas') and p->>k is null or k = 'restaurar' and p->k is distinct from 'true';
+    if m is not null then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'campo vazio, desconhecido ou inválido: ' || left(m, 200) || '. Nada mudou'); end if;
+    ok := p ?| array['janela', 'dia', 'horas']; if ok = (p ? 'restaurar') then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'informe janela, dia ou horas; para voltar ao assinado, só restaurar = true. Nada mudou'); end if;
     perform pg_advisory_xact_lock(hashtext('central-acionamento:' || a));   -- B-1: espera o disparo em gravação, como revogar e encerrar
     select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); lim := d.corpo->'agentes'->a;
     if lim is null then return jsonb_build_object('status', 403, 'codigo', 'fora_da_delegacao', 'erro', a || ' não está em delegação em vigor'); end if;
     for x in select k, (p->>k) v from unnest(array['janela', 'dia', 'horas']) k loop
       if x.v is not null and (x.v !~ '^[1-9]\d{0,2}$' or x.v::int > (lim->>x.k)::int) then return jsonb_build_object('status', 422, 'codigo', 'acima_do_assinado', 'erro', x.k || ' de ' || a || ' vai de 1 a ' || (lim->>x.k) || ' (assinado)'); end if; end loop;
-    ok := (p->>'janela') is not null or (p->>'dia') is not null or (p->>'horas') is not null;
     insert into pts_hml.jd_agentes as g (agente, limite_janela, limite_dia, horas) values (a, (p->>'janela')::int, (p->>'dia')::int, (p->>'horas')::int) on conflict (agente) do update
       set limite_janela = case when ok then coalesce(excluded.limite_janela, g.limite_janela) end, limite_dia = case when ok then coalesce(excluded.limite_dia, g.limite_dia) end, horas = case when ok then coalesce(excluded.horas, g.horas) end;
     select 'janela=' || coalesce(g.limite_janela::text, 'assinado') || ' dia=' || coalesce(g.limite_dia::text, 'assinado') || ' horas=' || coalesce(g.horas::text, 'assinado') into m from pts_hml.jd_agentes g where g.agente = a;

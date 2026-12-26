@@ -51,11 +51,25 @@ Achado reproduzido pelo D1 em `029bc091`. A base é a proposta dele (`b1-limitar
 | Saldo libera (ou o Renato devolve o limite) no mesmo minuto em que a janela completa 60 min parada | a proposta do D1 ainda perdia a ordem | a janela ganha mais um prazo e a ordem sai |
 | Reduzir `janela` ou `horas` com a janela aberta | a antiga seguia valendo | é trocada na hora; se não couber outra, fecha |
 | Reduzir com um disparo sendo gravado | a resposta não esperava | espera o disparo, como em revogar |
-| Reduzir um campo depois de outro | o segundo apagava o primeiro | cada campo fica; `limitar` sem campo nenhum volta ao assinado |
+| Reduzir um campo depois de outro | o segundo apagava o primeiro | cada campo fica (voltar ao assinado: ver L-1, abaixo) |
 | `limitar` pela rotina | desfazia a redução do Renato | recusado (`so_renato`) |
 
 - A troca começa contagem nova: com 5 de 6 usados e redução para 2, ainda podem sair 2, dentro do teto do dia. "Por janela" continua renovando até o teto do dia; quem limita o total é `dia`.
 - Reversão só desta correção: `git revert` do commit. Com a peça já instalada, volta completa e reinstalação da versão anterior.
+
+## Correção do R-1 e do L-1
+Achados do parecer do D3 (`f313bee`, solutions-tests).
+
+| Situação | Antes | Agora |
+|---|---|---|
+| Ordem esperando atrás de tarefa de mais de 60 min | a janela fechava como "sem trabalho" e a ordem ficava parada, sem aviso | a janela segue aberta e a ordem sai sozinha quando a tarefa termina |
+| Prontidão volta por volta do minuto 60 da janela parada, com ou sem evento de mudança | idem | a ordem sai |
+| `limitar` com campo vazio, nome errado ou sem campo | respondia 200 e apagava as reduções | 422 (`campo`), nada muda; a rota do painel repassa o campo errado em vez de descartá-lo |
+| Voltar ao assinado | bastava não mandar campo | só com `{"restaurar": true}`, sozinho, e só pelo Renato |
+
+- R-1: é a linha proposta pelo D3, sem alteração. A janela não fecha como "sem trabalho" enquanto houver ordem assinada, válida, nunca acionada, não suspensa e que a delegação aceite. O que não pode sair não segura a janela, e ordem que vence a solta.
+- `testes/espera.test.mjs` prova tarefas de 62, 240 e 840 min (D1), 90 e 240 min (D3) e três tarefas de 90 min em sequência.
+- O último trecho do B1-04 do D1 chamava `limitar` sem campo para voltar ao assinado. O L-1 proíbe isso, então ele passou a usar `restaurar: true`. É a única diferença da cópia para o original.
 
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
@@ -70,7 +84,7 @@ Achado reproduzido pelo D1 em `029bc091`. A base é a proposta dele (`b1-limitar
 - `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
 - `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (113 na r5, 110 com `NATIVA_V=r4`), `mutacoes.sh` (99; `PARTE=0 DE=5` divide). `b1.test.mjs` é cópia fiel dos 12 casos do D1; `limites.test.mjs` traz mais 7, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
+- `testes/rodar.sh` (126 na r5, 123 com `NATIVA_V=r4`), `mutacoes.sh` (111; `PARTE=0 DE=5` divide). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
 
 ## Ordem de instalação (só com autorização do Renato)
 1. `d1_chave_renato()`, `d1_passkey_banco.sql` e, se for usado, `d1_janela_passkey.sql` (`8712f73`), que ainda não estão no HML. O último entra **antes** desta peça; se entrar depois, o `conferir.sql` acusa.
@@ -90,7 +104,7 @@ D4 a D8: antes, o pacote de acionamento e o cadastro do D7 (`a9b6654`). O roteir
 2. **Ordem pendente sai sozinha.** A JANELA/2 dizia que não. Vale só em janela delegada, para ordem válida e nunca acionada.
 3. **Quem abre.** O banco não confere a assinatura Ed25519 da Joana. Dentro da delegação, basta a chave de serviço para abrir; os limites assinados é que contêm.
 4. **Disparo repetido (achado, já existia).** Dois ciclos da função `pts-hml` ao mesmo tempo podiam disparar a mesma ordem duas vezes. A trava nova impede isso nas janelas delegadas. Nas demais continua como está, e um ciclo sobreposto ainda pode registrar impedimento por intervalo numa ordem recém-disparada: dono, D1.
-5. **Caso de fronteira ainda aberto, fora do B-1.** Se a prontidão voltar exatamente no minuto em que a janela completa 60 min parada, ela pode fechar como "sem trabalho" e a ordem esperar outra abertura. Não foi mexido, porque a ordem era só o B-1.
+5. **Caso de fronteira da prontidão: fechado** com o R-1. **Resta um, à parte e não mexido:** a ordem que fica fora dos projetos da delegação não segura a janela (é o aceite do D3). Se depois o Renato assinar outra delegação que inclua aquele projeto, a ordem antiga só sai quando alguém abrir a janela por comando ou chegar trabalho novo. Já era assim antes.
 6. **Falta de prontidão nunca impede.** A ordem espera até vencer. O motivo aparece na situação e em um evento por mudança.
 7. **Achado na r5 (dono, D1).** "Não encaminhe esse pedido nem abra a janela do D1" escapa do veto da r5, por causa do "nem". Com "ainda e não abra" funciona. O encaixe não abre janela nesse caso, mas o pedido pode ser encaminhado.
 
