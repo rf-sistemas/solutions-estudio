@@ -1,5 +1,5 @@
 #!/bin/bash
-# D7 · o pacote junto com as janelas delegadas do D4 (8c498ab), banco e função. Uso (raiz): DENO=... D7_TESTS=... bash adaptadores-d4-d8/testes/sobre.sh delegadas.sh [filtro]
+# D7 · o pacote junto com as janelas delegadas do D4 (a20218d), banco e função. Uso (raiz): DENO=... D7_TESTS=... bash adaptadores-d4-d8/testes/sobre.sh delegadas.sh [filtro]
 source "$(dirname "$0")/base.sh"; set +e; F=0; export D7_PARTES=${PARTES:-3} D7_CONTINUO=1
 O=$D7/operacao; ok() { if [ "$2" = "$3" ]; then echo "✔ $1"; else echo "✖ $1: esperado '$3', obtido '${2:0:400}'"; F=1; fi; }; ap() { $PSQL -d "$1" -q -v ON_ERROR_STOP=1 -f "$2" 2>&1 >/dev/null | sed -n 's/.*ERROR:  //p' | head -1; }; q() { $PSQL -d "$1" -At -c "$2" 2>&1; }
 FOTO="select md5(string_agg(x, '|' order by x)) from (select p.oid::regprocedure||md5(pg_get_functiondef(p.oid))||coalesce(p.proacl::text,'') x from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('pts_hml','public','prova_eventos') and p.prokind='f' union all select pg_get_triggerdef(oid) from pg_trigger where not tgisinternal union all select chave||valor::text from pts_hml.config union all select jobname||schedule||command from cron.job union all select c.oid::regclass||coalesce(relacl::text,'') from pg_class c join pg_namespace n on n.oid=c.relnamespace where nspname='pts_hml' and relkind='r' union all select 'canal'||to_jsonb(c)::text from pts_hml.canais c union all select 'emissor'||id||ativo from pts_hml.emissores) z"
@@ -22,6 +22,6 @@ ok "JI-11 conector v28 e v31 do D1: com a linha de saúde do D4 e a peça deste 
 export D7_EDGE=$D7_EDGE_JD
 pids=(); for k in $(seq 0 $((D7_PARTES - 1))); do D7_PARTE=$k node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${1:+--test-name-pattern="$1"} $D7/testes/delegadas.test.mjs > "$TMP/sai$k" 2>&1 & pids+=($!); done
 for p in "${pids[@]}"; do wait $p || F=1; done
-for k in $(seq 0 $((D7_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/sai$k"; done | grep -E '^(✔|✖) JN-' | sed 's/ ([0-9.]*ms)//' | sort -k2 | tee "$TMP/r"
+for k in $(seq 0 $((D7_PARTES - 1))); do sed '/failing tests/,$d' "$TMP/sai$k"; done | grep -E '^(✔|✖) JN-|^ *R-1:' | sed 's/ ([0-9.]*ms)//' | sort -k2 | tee "$TMP/r"
 for k in $(seq 0 $((D7_PARTES - 1))); do sed -n '/failing tests/,$p' "$TMP/sai$k" | head -${LINHAS:-60}; done
 echo "janelas delegadas: $(grep -c '^✔' "$TMP/r") aprovados, $(grep -c '^✖' "$TMP/r") reprovados"; exit $F

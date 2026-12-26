@@ -3,7 +3,7 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import path from "node:path"; import { execFileSync } from "node:child_process"; import { novo as montar, D, T } from "./lab.mjs"; import { rodada } from "../../acionamento-d4/nucleo/despachante.mjs";
 const J = JSON.stringify, eq = assert.equal, PARTES = Number(process.env.D7_PARTES ?? 1), PARTE = Number(process.env.D7_PARTE ?? 0), D1 = "dev1-claude", D3 = "desenvolvedor-3", REPO = "rf-sistemas/solutions-estudio"; let nc = 0;
 const caso = (nome, f) => nc++ % PARTES === PARTE && test(nome, { timeout: 170_000 }, async (t) => { const fim = []; t.after(async () => { for (const x of fim.reverse()) await x(); });
-  await f(async (o) => { const l = await montar(fim, o), sql = (n) => l.psql(fs.readFileSync(`adaptadores-d4-d8/operacao/${n}.sql`, "utf8")); await sql("vigia"); await l.psql(`insert into pts_hml.config (chave, valor) values ('d7_vigia','{"ligado": true, "cota_hora": 60}')`);
+  let lab; try { await f(async (o) => { const l = lab = await montar(fim, o), sql = (n) => l.psql(fs.readFileSync(`adaptadores-d4-d8/operacao/${n}.sql`, "utf8")); await sql("vigia"); await l.psql(`insert into pts_hml.config (chave, valor) values ('d7_vigia','{"ligado": true, "cota_hora": 60}')`);
     l.vigia = async () => JSON.parse(await l.psql("select pts_hml.d7_vigia()")); l.sit = async () => JSON.parse(await l.psql("select pts_hml.d7_situacao()")); l.ciclo = () => l.rpc("pts_central_janela", "ciclo");
     /** a validade de TODA ordem passa a ser o fim da janela aberta, como faz o conector da Joana */
     l.casar = () => l.psql("set session_replication_role=replica; update pts_hml.ordens set expira_em = (select fim from pts_hml.janelas where encerrada_em is null) where tipo <> 'controle' and estado not in ('concluida','cancelada','impedida')");
@@ -18,7 +18,8 @@ const caso = (nome, f) => nc++ % PARTES === PARTE && test(nome, { timeout: 170_0
     /** continua do commit indicado, no ramo da ordem NOVA, com mais um arquivo */
     l.seguir = (s, r, arquivo) => { const d = fs.mkdtempSync(s.maq + "/cont-"), g = (...a) => execFileSync("git", ["-C", d, "-c", "user.name=lab", "-c", "user.email=lab@lab", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim(), u = `${l.hub}/${REPO}.git`;
       g("init", "-q"); g("fetch", "-q", u, r.partir_de.commit); g("checkout", "-q", "-b", r.ramo, "FETCH_HEAD"); const havia = fs.readdirSync(d).filter((x) => x !== ".git"); fs.writeFileSync(path.join(d, arquivo), "resto"); g("add", "-A"); g("commit", "-q", "-m", "resto"); g("push", "-q", u, r.ramo); return { havia, commit: g("rev-parse", "HEAD") }; };
-    return l; }); });
+    return l; }); if (lab.act.falhas.length) console.log("--- falhas recuperadas: " + lab.act.falhas.join(" | ")); }
+  catch (e) { if (lab) console.log("--- Actions simulado: " + lab.act.execucoes + " execuções, falhas: " + (lab.act.falhas ?? []).join(" | ") + "\n" + (lab.act.erro?.stack ?? "sem parada") + "\n" + lab.act.log.slice(-800) + "\n--- pts-hml\n" + lab.logEdge().slice(-600)); throw e; } });
 const venceu = (r, m) => { eq(r.saida, 1, (m ?? "") + J(r)); eq(r.venceu, true, J(r)); assert.match(r.motivo, /P-1.*venceu às/); assert.match(r.fazer, /impedir/); };
 
 caso("VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez", async (novo) => {
@@ -79,6 +80,9 @@ caso("VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, concl
   const s = await a.sinal("quase"); assert.match(s.fazer, /vence em breve/); assert.ok(s.min_para_vencer <= 30); eq(s.venceu, undefined); eq((await a.concluir("pronto e testado")).saida, 0); await l.casar(); await l.tempo(481); await l.ciclo(); eq((await l.sit()).a_recuperar.length, 0); eq((await l.abrirJanela()).status, 201);
   const z = await l.rodar(); eq(z.acionadas.length, 1, J(z)); const b = l.sessao(6, l.ultimo(6)); assert.notEqual(b.codigo, a.codigo); eq((await b.receber()).saida, 0); eq(await l.conc(a.codigo), 1); });
 
-caso("VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim", async (novo) => {
-  const l = await novo({ ativos: [6] }), a = await l.partida(6); await a.receber(); await a.impedir("x"); await l.passar(15); eq((await l.controle("cancelar", a.codigo)).status, 201); await l.demanda("O2", 2, "visual");
-  for (let i = 0; i < 2; i++) { const x = await l.rodar(); eq(x.emitidas.length, 0); assert.match(x.recusadas[0].motivo, /já gerou a ordem/); assert.match(x.plano.aguardando[0].motivo, /especialista ocupado/); } eq((await l.emitir("[finalidade: execucao] outra", T(2))).status, 201); eq((await l.rodar()).acionadas.length, 1); });
+caso("VE-09 depois do cancelamento, a demanda antiga sai da distribuição com o motivo escrito e a seguinte do mesmo agente sai na primeira rodada, uma vez só; para refazer, vale demanda nova (D4 db6f67a em diante)", async (novo) => {
+  const l = await novo({ ativos: [6] }), a = await l.partida(6); await a.receber(); await a.impedir("x"); await l.passar(15); eq((await l.controle("cancelar", a.codigo)).status, 201); await l.demanda("O2", 2, "visual"); const antes = l.rot.recebidos.length;
+  const x = await l.rodar(); eq(x.recusadas.length, 0, J(x.recusadas)); assert.deepEqual(x.emitidas.map((y) => y.demanda), ["O2"]); eq(x.acionadas.length, 1); assert.ok(x.plano.aguardando.some((y) => y.motivo.includes(`${a.codigo} foi cancelada: esta demanda não volta à fila`)), J(x.plano.aguardando));
+  const b = l.sessao(6, l.ultimo(6)), r = await b.receber(); eq(r.saida, 0, J(r)); b.trabalhar(r.ramo); eq((await b.concluir("feito e testado")).saida, 0); await l.passar(15);
+  for (let i = 0; i < 2; i++) { const y = await l.rodar(); eq(y.emitidas.length, 0); eq(y.recusadas.length, 0, J(y.recusadas)); eq(y.acionadas.length, 0); } eq(l.rot.recebidos.length, antes + 1, "um acionamento só"); eq(await l.estado(a.codigo), "cancelada"); eq(await l.conc(a.codigo, b.codigo), 1);
+  await l.demanda("O3", 1, "visual"); const z = await l.rodar(); assert.deepEqual(z.emitidas.map((y) => y.demanda), ["O3"], "a mesma tarefa volta por demanda nova"); eq(z.acionadas.length, 1); });

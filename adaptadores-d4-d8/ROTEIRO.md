@@ -1,8 +1,10 @@
 # Operação contínua D1 a D8: roteiro definitivo
 
-**Pronto para a auditoria do D3. Laboratório, 25/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
+**Pronto para a auditoria do D3. Laboratório, 26/12/2026: nada foi aplicado, implantado, ativado ou assinado.** Autor: D7.
 
-Este ramo, `claude/d7-pacote-v214`, atende à ordem do Renato de 25/12, às 19h55 da Bahia: o pacote do `a9b6654`, já com a vigia corrigida do `00b87bf`, refeito sobre a Central que está no ar e o `main` atual, e integrado às janelas delegadas do D4. O `a9b6654`, o `ef74a75` e o `00b87bf` continuam intactos nos ramos deles.
+**Versão da homologação final das janelas autônomas** (ordem do Renato de 26/12, 0h04 da Bahia), no ramo `claude/d7-homologacao-janelas`, filho do `14277c8`. O que será instalado (`operacao/`, `cadastro/`, `edge/`, `ponte/`, `cliente/`, `propostas/`) é idêntico ao do `14277c8`: mudaram só este roteiro, os testes e as evidências. Teste no tablet e assinatura: `ROTEIRO-TABLET.md`.
+
+O `14277c8`, no ramo `claude/d7-pacote-v214`, atende à ordem de 25/12, às 19h55 da Bahia: o pacote do `a9b6654`, já com a vigia corrigida do `00b87bf`, refeito sobre a Central que está no ar e o `main` atual, e integrado às janelas delegadas do D4. O `a9b6654`, o `ef74a75` e o `00b87bf` continuam intactos nos ramos deles.
 
 **Bases usadas:**
 
@@ -10,12 +12,41 @@ Este ramo, `claude/d7-pacote-v214`, atende à ordem do Renato de 25/12, às 19h5
 |---|---|
 | Central no ar, com o canal direto do D3 | v2.14-d3, `bf70796` do solutions-tests (privado; lida do git no teste e nunca copiada para cá) |
 | Ponte e telas publicadas | `main` `e719b2b` |
-| Janelas delegadas do D4 | `8c498ab`, que complementa o `7006dcd` |
-| Coordenação e acionamento do D4 | `8712f73` |
+| Janelas delegadas do D4 | `a20218d`, que corrige o B-1 do `8c498ab`. D3: apto para integrar **desligado** (`f313bee`, solutions-tests) |
+| Coordenação e acionamento do D4 | `db6f67a`: o `8712f73` com a fila corrigida |
+| Integração do D1 | `0671bb0`; função montada `completa-jj` em `06eb917` (solutions-tests) |
+| Tela de assinatura | `97f9eaa`, desligada |
+| Joana nativa | v1.8.3-r9, `a034ff0`. D3: apto para instalar desligada. Pré-instalação do D1: `2321829` |
 | Antes, no banco | P-1 `96d00c1`, ritmo `ad4908c`, conjunto `2b9e43f` |
 | Registro | `b53edd6` |
 
 **Nunca publicar este pacote sobre a v2.13.** A v2.13 não tem o canal direto do D3, e voltar a ela o apaga.
+
+## O que falta para homologar as janelas autônomas
+
+| # | O que falta | Quem | Trava |
+|---|---|---|---|
+| 1 | Corrigir o R-1: ordem que espera uma tarefa de mais de 60 minutos fica parada | D4; o D3 já propôs a linha e confere | ligar |
+| 2 | Refazer o encaixe das janelas na nativa r9: os patches da r5 e da r7 não entram nela | D1; o D3 confere | a Joana nativa abrir janela pela conversa |
+| 3 | Autorizar a instalação desligada, com as condições de SVAK8V9G e 5PMXKK1K | Renato | instalar |
+| 4 | Passkey real no tablet | Renato, com o `ROTEIRO-TABLET.md` | ligar |
+
+**R-1, medido com este pacote (JN-17).** A segunda ordem fica parada depois de uma tarefa de 70 minutos. Com a vigia ligada, sai **um** aviso (`d7:esperajanela`) e a ordem não se perde. Abrir a janela do agente a solta, uma vez só. Com a linha proposta pelo D3, ela sai sozinha. A vigia ajuda a perceber, mas não dispensa a correção.
+
+### Joana nativa r9, na ordem
+
+Uma coisa de cada vez. A r9 e as janelas não dependem uma da outra para instalar.
+
+1. **Banco e função da r9, desligados**, pelo `PREFLIGHT.md` do D1 (`2321829`). Antes: conferência só leitura do HML, que o D1 registrou sem `FALTA` nem `DIFERE` (nota 41), e o aceite do Renato para a função usar a `JOANA_ORD_CHAVE`.
+2. **Aceite desligado:** uma pergunta e um "Encaminhe ao D1: …" no projeto teste. Nenhuma tarefa e nenhuma ordem.
+3. **Piloto assistido da r9**, com janela **assinada pelo Renato**: uma condição por pedido, sem data solta, até 6 encaminhamentos em 24 horas.
+4. **Janelas autônomas, desligadas**, e a assinatura única no tablet.
+5. **Ligar as janelas**, depois do R-1. As ordens vêm da Joana pelos caminhos de hoje.
+6. **Encaixe das janelas na r9**, quando o D1 entregar e o D3 aprovar. Só então a nativa abre janela ao encaminhar.
+
+**Não misturar os passos 3 e 5.** A janela assinada pelo Renato prevalece sobre a da Joana e esconderia o resultado das janelas autônomas.
+
+A r9 encaminha só ao D1. D3 a D8 continuam recebendo ordens pelo conector da Joana. Não apagar os ramos que guardam `a034ff0` e `916b55f`: a função publicada lê o código deles.
 
 ## Decisões do Renato, 25/12/2026
 
@@ -46,12 +77,12 @@ Cada passo só começa com o anterior conferido. Até o passo 4, tudo fica desli
 1. **D3** audita este commit.
 2. **Lote 1** do roteiro de implantação (P-1, ritmo, conjunto, ligar). Traz os 6 por janela do D3.
 3. **Banco (D1)**, um arquivo por vez:
-   1. `coordenacao-d4/ORDEM-HML.txt`, do passo 5 em diante;
+   1. `coordenacao-d4/ORDEM-HML.txt` do `db6f67a`, do passo 5 em diante. A correção da fila só muda o despachante; o SQL é o do `8712f73`;
    2. `operacao/dia_inteiro.sql`: **pular**. A regra já vem no `8712f73`, e o arquivo se recusa a entrar por cima. Só serve a quem usar o D4 anterior ao `71467be`;
    3. `cadastro/saida/cadastro.sql`;
    4. `operacao/vigia.sql`. Se outra versão da vigia já estiver instalada, tirá-la antes com `vigia_desligar.sql` e o `vigia_volta.sql` do commit dela; por cima, o arquivo recusa.
-   5. janelas delegadas do D4 (`8c498ab`), na ordem do LEIA-ME dele: chave e passkey no banco, `janelas_delegadas.sql` e `conferir.sql` com tudo `t`. Nasce desligada. Também pode entrar antes dos itens 3 e 4: testei as duas ordens.
-4. **Código (D1):** `aplicar.py` com `edge janela` sobre a pts-hml **v2.14-d3**, junto com as duas propostas do D4 (`prontidao-edge.patch` e `capacidade-painel.patch`), em qualquer ordem e numa publicação só; `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana. Aplicar antes a linha de saúde do D4 (`conector-saude.patch`): a peça `conector` inclui D4 a D8 nela, e sem isso a Central os considera não prontos.
+   5. janelas delegadas do D4 (`a20218d`, ou o que o suceder com o R-1 corrigido), na ordem do LEIA-ME dele: chave e passkey no banco, `janelas_delegadas.sql` e `conferir.sql` com tudo `t`. Nasce desligada. Também pode entrar antes dos itens 3 e 4: testei as duas ordens.
+4. **Código (D1):** a função `completa-jj` que o D1 montou (`06eb917`), que já tem as duas propostas do D4 e as rotas `janelas-joana`, com `aplicar.py` `edge janela` por cima, numa publicação só. Conferi que o pacote entra nela sem erro novo e com o canal direto do D3 idêntico (TL-00). Ela leva junto a aprovação I-2, com as condições dela. Depois, `ponte janela tela credencial` no `main`, com `central.mjs` e as instruções; `conector-modulos`, `janela` e `conector` no conector da Joana. Aplicar antes a linha de saúde do D4 (`conector-saude.patch`): a peça `conector` inclui D4 a D8 nela, e sem isso a Central os considera não prontos.
 5. **D6:** Renato gera as chaves em `credencial.html`, cria a rotina e assina a delegação. O D1 aplica `credencial-d6.sql`, publica a identidade, aplica `ativar-d6.sql` e liga o interruptor `d4_acionamento`.
 6. **Piloto assistido**, com janela assinada pelo Renato ou com a delegação da etapa `piloto`.
 7. **`vigia_ligar.sql`**, com ordem do Renato, e D6 em 24 horas.
@@ -72,6 +103,8 @@ Com a peça do D4 ligada, o Renato assina **uma** delegação por etapa. A Joana
 
 - **Texto da assinatura:** `node operacao/delegacao-texto.mjs <cliente do D4> <etapa>`. Mudar de etapa é assinar outra delegação; a nova substitui a anterior.
 - **Limites:** D4 a D8 com 4 por janela e 6 em 24 horas, como aprovado (D6 com 3 por janela no piloto). A capacidade do D4 fica em 24; subir é outra assinatura e não faz parte deste pacote.
+- **Na primeira assinatura, só D1 e D3** (condição do D3, SVAK8V9G). Os textos das etapas com D4 a D8 valem depois do cadastro e da prontidão deles.
+- **Uma assinatura enquanto a capacidade ficar em 24; duas quando ela mudar.** Detalhes no `ROTEIRO-TABLET.md`.
 - **No teto de 24 horas a ordem espera**, sem impedimento, e sai quando o saldo libera.
 - **Prontidão:** a Central mede, a cada ciclo, rotina, identidade na ponte, delegação de ordens e conector. Faltando um item, só aquele agente espera, sem gastar acionamento.
 - **Parar:** pausar um agente ou revogar a delegação, na hora e sem assinatura. Quem está trabalhando termina.
@@ -180,7 +213,7 @@ Uma ordem por vez, depois da janela nova aberta:
 
 - Trabalho que não chegou ao GitHub antes de a sessão morrer está perdido. Por isso o push antes de cada sinal, no máximo a cada 15 minutos.
 - A recuperação não é automática: precisa do cancelamento e da ordem nova. Cada continuação gasta um acionamento.
-- **Distribuidor do D4:** depois do cancelamento, a demanda antiga continua sendo sugerida e recusada a cada rodada, e segura a vez daquele agente na distribuição automática. A ordem emitida pela Joana sai normalmente. Corrigir antes do passo 9 da implantação.
+- **Distribuidor do D4:** corrigido no `db6f67a`. A demanda cancelada sai da distribuição com o motivo, e a seguinte do mesmo agente sai na primeira rodada (VE-09). Para refazer o trabalho pela distribuição, registrar **outra demanda**. No `8712f73` o defeito continua: não ligar o passo 9 com ele.
 
 ## Recuperação de falhas
 
@@ -229,7 +262,26 @@ Antes, leituras e escritas eram somadas contra 60. No caso achado pelo D8, 28 le
 
 ## Testes
 
-### Deste commit, sobre as bases novas
+### Desta versão: homologação das janelas autônomas
+
+| Conjunto | Resultado |
+|---|---|
+| Tela de assinatura, da digital ao acionamento, pela função montada pelo D1 e o banco do D4 (`tela.sh`) | 9 de 9 |
+| Vencimento da janela, com o VE-09 novo, sobre o `db6f67a` | 9 de 9 |
+| VE-09 no `8712f73` (contraprova) | reprova, como devia |
+| VE-08 repetido com a máquina sobrecarregada | 30 de 30 |
+| Instalação e volta com as janelas `a20218d` | 11 de 11 |
+| Operação com as janelas `a20218d`, com o caso novo do R-1 | 17 de 17 |
+| Ponta a ponta e cadastro, sobre o `db6f67a` | 16 e 18, todos |
+| Continuidade e vigia, sobre o `db6f67a` | 9 e 9, todos |
+
+**Instabilidade do VE-08.** O GitHub Actions simulado do meu laboratório parava em silêncio na primeira falha de processo ou de git. Todo pedido seguinte esperava os 60 segundos do comando e saía com "a ponte ainda não respondeu". Pondo uma falha de propósito, o VE-08 cai do mesmo jeito, em cerca de 62 segundos; o D4 viu 64. Agora a execução seguinte recupera, como faz a agenda de 15 minutos do workflow real, e a falha fica escrita na saída.
+
+A falha original não se repetiu em 78 repetições com sobrecarga, 18 delas ainda com o laboratório antigo. Portanto o mecanismo está provado, mas **o que disparou a falha na máquina do D4 não foi identificado**. Se voltar, a saída agora mostra. Na operação real, nada muda: o comando sai com 4, e a sessão repete o mesmo comando sem duplicar (AD-04).
+
+Provas: `evidencias/homologacao-janelas.txt`.
+
+### Do `14277c8`, sobre as bases dele
 
 | Conjunto | Resultado |
 |---|---|
@@ -271,7 +323,7 @@ Na primeira rodada, o AD-05 falhou uma vez por espera da ponte. Passou nas seis 
 
 O D8 já atualizou o IV-10 no `9cc23f9`, e ele passa. O NI-05 mudou de propósito: esperava o texto que o VG-2 aponta. O S03 do D3 procura o aviso pela chave antiga e passa por não achá-lo; quem prova o texto novo é o VG-2a. Com a vigia do `a9b6654`, os casos LM-02 e NI-01 reprovam, como deviam. Vencimento e continuidade foram repetidos porque usam a vigia; dia inteiro, ponta a ponta e cadastro não, porque nada deles mudou.
 
-No vencimento, o VE-01 usa o relógio de verdade; nos outros, o tempo é deslocado. No VE-02, D1 e D3 entram pelo banco, sem o canal de cada um. O ensaio achou um defeito nas minhas peças: a recusa por ordem vencida voltava como falha passageira, e a sessão repetiria a conclusão sem fim. Corrigido. O VE-09 registra o limite do distribuidor do D4.
+No vencimento, o VE-01 usa o relógio de verdade; nos outros, o tempo é deslocado. No VE-02, D1 e D3 entram pelo banco, sem o canal de cada um. O ensaio achou um defeito nas minhas peças: a recusa por ordem vencida voltava como falha passageira, e a sessão repetiria a conclusão sem fim. Corrigido. O VE-09 registrava o limite do distribuidor do D4; hoje confere a correção.
 
 Na primeira rodada da continuidade, dois casos falharam por erro do próprio teste (tabela simulada e comparação de texto). Corrigi e repeti. A contraprova CO-04 mostra o defeito que a vigia evita.
 
@@ -281,14 +333,15 @@ Na primeira rodada da continuidade, dois casos falharam por erro do próprio tes
 
 ## Pendências
 
-- **D1:** a tela de assinatura da delegação (`claude/d7-assinatura-delegacao`, `f3fc5cf`) chama `…/central/janelas-delegadas/`, e a proposta do D4 cria `…/central/janelas-joana/`. É preciso escolher um nome antes de publicar as duas.
+- **Resolvido:** o nome da rota é `janelas-joana` na tela (`97f9eaa`), no D4 e na função do D1 (`06eb917`).
+- **Tela, sem urgência:** o parecer do D3 pede que `limitar` sem campo reconhecido seja recusado antes de existir botão para isso (L-1). A tela não tem esse botão.
 - **D8:** dar texto próprio ao aviso `d7:esperajanela:*`. Até lá, chega como "Alerta da vigia".
 
 - **D1:** a validade de 2 horas depois do fim da janela, aprovada pelo Renato, já está no conector v31 (`2e536f5`). Este roteiro ainda descreve a regra anterior, que vale enquanto a v31 não for implantada.
 - **D8:** dar texto próprio à ordem reaberta e vencida (`d7:reaberta:*`). Até lá, ela chega uma vez por canal como "Alerta da vigia", que manda ver a lista da Central. Usei chave nova porque o texto dele para `d7:naoiniciada:*` diz "Nada foi feito nela", o que aqui seria falso.
 - **D8:** decidir se um segundo limite na mesma faixa (escritas em 70% depois das leituras) também deve acordar a Joana e o tablet. Hoje os alertas dele juntam os dois num caso só e avisam de novo a 85%. O aviso novo aparece na lista `central_avisos`. A chave por limite, `d7:cota:<hora><1, 2 ou 3>:<70 ou 85>`, já é lida pelo código dele.
 - **D1:** expor os limites em vigor no conector. Isso dispensaria cadastrar os números à mão. O limite da leitura consolidada não é vigiado, nem antes nem agora.
-- **D4:** o distribuidor não deve sugerir de novo a demanda cuja ordem foi cancelada.
+- **D4:** corrigir o R-1 antes de qualquer `ligar.sql`.
 - **Renato:** credencial do D3, que vence em 31/12/2026, às 23h59 da Bahia. A do D1 vence em 12/01/2027, à 1h19.
 - **Confirmado pelo Renato:** D4, D6, D7 e D8 executam; D5 só revisa.
 - **D1:** aceitar as trocas nos arquivos dele; incluir D4 a D8 e os tipos novos nos textos de `pts_central_avisos`; conferir no coordenador o ramo `claude/dN-<ordem>`.

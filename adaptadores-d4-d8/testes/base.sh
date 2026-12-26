@@ -21,10 +21,11 @@ export DENO_DIR=${DENO_DIR:-/tmp/deno-d7}; (cd "$D7_EDGE/supabase/functions/pts-
 $PSQL -q -c "create database d7antes template junto"; ap d7antes "$Q/supabase/prova/prova_eventos_v02.sql" "$Q/protocolo/despertar-joana/sql/despertar_joana_v03.sql"
 grep -q 'D7: dia inteiro' acionamento-d4/sql/d4_acionamento.sql || ap d7antes $D7/operacao/dia_inteiro.sql   # do 71467be em diante a regra já vem no arquivo do D4
 $PSQL -q -c "create database d7base template d7antes"; ap d7base "$D7_SAIDA/cadastro.sql"
-# janelas delegadas do D4 (8c498ab), lidas do git sem alteração, com a passkey conferida no banco (D1 8712f73) e a chave de TESTE:
+# janelas delegadas do D4 (a20218d), lidas do git sem alteração, com a passkey conferida no banco (D1 8712f73) e a chave de TESTE:
 #   d7jd0 = d7antes + passkey (sem a peça)   d7jd = d7base + passkey + peça do D4, LIGADA e sem delegação nenhuma
-SJ=${D7_JANELAS:-8c498ab}; git cat-file -e $SJ^{commit} 2>/dev/null || git fetch -q origin claude/d4-janelas-delegadas
+SJ=${D7_JANELAS:-a20218d}; git cat-file -e $SJ^{commit} 2>/dev/null || git fetch -q origin claude/d4-janelas-delegadas
 export D7_JD=$TMP/jd; mkdir -p "$D7_JD"; git archive $SJ janelas-delegadas-d4 | tar -x -C "$D7_JD"; JQ=$D7_JD/janelas-delegadas-d4/sql
+[ -z "${D7_JANELAS_PATCH:-}" ] || patch -s -d "$D7_JD" -p1 < "$D7_JANELAS_PATCH" || { echo "a proposta não entra nas janelas do D4"; exit 1; }   # ensaio de uma correção proposta, só na cópia
 git archive 8712f73 custodia/sql | tar -x -C "$D7_JD"; node "$D7_JD/custodia/sql/gerar-chave-banco.mjs" "$D4_PECAS/chave-teste.json" > "$D7_JD/chave.sql"; chmod -R a+rX "$D7_JD"
 passkey() { um "$1" "$D7_JD/chave.sql" >/dev/null || true; um "$1" "$D7_JD/custodia/sql/d1_passkey_banco.sql" >/dev/null || true; }   # já presentes no conjunto do D4: a segunda vez é recusada
 $PSQL -q -c "create database d7jd0 template d7antes"; passkey d7jd0; $PSQL -q -c "create database d7jd template d7base"; passkey d7jd
