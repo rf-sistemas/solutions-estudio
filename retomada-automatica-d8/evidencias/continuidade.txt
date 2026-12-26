@@ -1,5 +1,3 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-== coantes: o que já existe; cobase: + coordenação
 ✔ CT-01 D1, janela do Renato: quatro ordens seguidas, aviso em até 4 min de cada conclusão, sem repetir
 ✔ CT-02 D3, janela do Renato: três auditorias seguidas com parecer registrado, sem esperar os 30 min, sem repetir
 ✔ CT-03 D1 entrega, D3 audita, D1 corrige, D3 audita de novo: quatro acionamentos, um por ordem

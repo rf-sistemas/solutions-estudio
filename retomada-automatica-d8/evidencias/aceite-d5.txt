@@ -1,5 +1,3 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-== coantes: o que já existe; cobase: + coordenação
 ✔ D5-01 conclusão comprovada: avisa em até 4 min, sem esperar o intervalo que a Central já dispensou
 ✔ D5-02 conclusão comprovada e a Joana já olhou a fila: nada no fim do intervalo cheio
 ✔ D5-03 conclusão sem prova: continua valendo o intervalo cheio
@@ -10,3 +8,12 @@
 ✔ D5-08 ordem avisada que vence na fila: a tarefa volta a ser avisada, uma vez
 ✔ D5-09 janela delegada: ordem no intervalo sai sozinha, sem aviso e uma vez só, mesmo com a Joana retomando ao mesmo tempo
 aceite.test.mjs: 9 aprovados, 0 reprovados
+✔ RV-01 janela delegada: ChatGPT fora do ar por 75 min depois da conclusão; quando volta, a Joana é avisada
+✔ RV-02 a mesma queda em janela do Renato: volta e avisa
+✔ RV-03 janela delegada: limite do dia usado, a janela fecha; liberado o limite, a Joana é avisada do próximo passo
+✔ RV-04 janela delegada de 1 h: a Joana olhou a fila e parou; o aviso de 30 min parado sai
+✔ RV-05 sem saldo na janela delegada: ordem nova espera, nada é acionado além do limite e nenhum aviso sai
+✔ RV-06 dez ciclos, a rodada do D4 e quatro retomadas ao mesmo tempo: um acionamento por ordem
+✔ RV-07 agente bloqueado, pausado ou delegação revogada: silêncio
+✔ RV-11 ponta a ponta com a janela fechada pelo D4: aviso, ordem nova, o D4 abre outra janela e há um só acionamento
+interrupcao.test.mjs: 8 aprovados, 0 reprovados

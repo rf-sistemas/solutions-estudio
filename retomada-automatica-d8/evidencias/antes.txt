@@ -1,0 +1,52 @@
+# os mesmos testes sobre o SQL da 10912a4, para mostrar o que falhava
+✖ CP-03 no limite de 200 (e no de 100 assinado sob capacidade 200) fica em silêncio; a vaga volta com a janela já fechada e sai um aviso só, com lembrete
+✔ CP-04 ritmo do aviso: 10 min entre avisos cabem em 144 por dia; com entre = 5, só por configuração, cabem os 200
+✖ CP-05 14 dias a 200 por agente no histórico (5.600 ordens), janela aberta e ordem esperando, sem o índice proposto ao D4: o ciclo da retomada continua leve
+✖ CP-06 as ordens que esperam são as mesmas que a fila do D4 classifica como pendente_valida (600 ordens sorteadas)
+✔ CP-07 a fila do D4 com 700 ordens: lenta como está, rápida e com o mesmo resultado com o índice proposto a ele
+✖ FI-01 disparo que falha (503), janela delegada: a Central tenta mais uma vez e impede; quando a ordem vence, um aviso com a tarefa, mesmo com a janela delegada já fechada
+✔ FI-02 disparo que falha (503), janela assinada: a Central tenta mais uma vez e impede; quando a ordem vence, um aviso com a tarefa, mesmo com a janela delegada já fechada
+✖ FI-03 plano sem recurso (429) em janela delegada: enquanto o D4 espera, silêncio; se a ordem vencer sem sair, um aviso
+✖ FI-04 três falhas seguidas pausam o agente: nenhum aviso enquanto pausado; retomado, um aviso
+✖ FI-05 interrupção da sessão (em execução e some), janela delegada: a Central libera o agente e sai um aviso só
+✔ FI-06 interrupção da sessão (em execução e some), janela assinada: a Central libera o agente e sai um aviso só
+✖ FI-07 a ordem interrompida na janela anterior não se perde quando outro trabalho renova a janela delegada
+✔ FI-08 vencimento: delegação encerrada, vencida, desligada ou de outro projeto não gera aviso
+✖ FI-09 tudo parado por 5 h (banco ou agenda): na volta, um aviso, sem acumular os que não saíram
+✖ FI-10 só a retomada parada por 5 h: a Central e o D4 seguem sozinhos; na volta, no máximo um aviso
+✔ FI-11 ao mesmo tempo: 8 ciclos da retomada, 4 rodadas do D4, 4 disparos e a Joana retomando a mesma ordem = um acionamento por ordem e um aviso
+✖ FI-12 sem janela aberta e agente sem prontidão, com o plano recusando (429) ou no limite de 24 h: silêncio até poder abrir a janela
+## CP-04 {} 2,7,10,10,10,10,10,10
+## CP-04 {"entre":5} 2,2,5,5,5,5,5,5
+## CP-07 ms 7118 -> 35
+## FI-03 dev1-claude pendente saídas 3
+capacidade.test.mjs: 6 aprovados, 11 reprovados
+# e sobre o retomada-corrigida.sql do D5 (d164cf6)
+✔ CP-03 no limite de 200 (e no de 100 assinado sob capacidade 200) fica em silêncio; a vaga volta com a janela já fechada e sai um aviso só, com lembrete
+✔ CP-04 ritmo do aviso: 10 min entre avisos cabem em 144 por dia; com entre = 5, só por configuração, cabem os 200
+✖ CP-05 14 dias a 200 por agente no histórico (5.600 ordens), janela aberta e ordem esperando, sem o índice proposto ao D4: o ciclo da retomada continua leve
+✖ CP-06 as ordens que esperam são as mesmas que a fila do D4 classifica como pendente_valida (600 ordens sorteadas)
+✔ CP-07 a fila do D4 com 700 ordens: lenta como está, rápida e com o mesmo resultado com o índice proposto a ele
+✔ FI-01 disparo que falha (503), janela delegada: a Central tenta mais uma vez e impede; quando a ordem vence, um aviso com a tarefa, mesmo com a janela delegada já fechada
+✔ FI-02 disparo que falha (503), janela assinada: a Central tenta mais uma vez e impede; quando a ordem vence, um aviso com a tarefa, mesmo com a janela delegada já fechada
+✔ FI-03 plano sem recurso (429) em janela delegada: enquanto o D4 espera, silêncio; se a ordem vencer sem sair, um aviso
+✔ FI-04 três falhas seguidas pausam o agente: nenhum aviso enquanto pausado; retomado, um aviso
+✔ FI-05 interrupção da sessão (em execução e some), janela delegada: a Central libera o agente e sai um aviso só
+✔ FI-06 interrupção da sessão (em execução e some), janela assinada: a Central libera o agente e sai um aviso só
+✖ FI-07 a ordem interrompida na janela anterior não se perde quando outro trabalho renova a janela delegada
+✖ FI-08 vencimento: delegação encerrada, vencida, desligada ou de outro projeto não gera aviso
+✔ FI-09 tudo parado por 5 h (banco ou agenda): na volta, um aviso, sem acumular os que não saíram
+✔ FI-10 só a retomada parada por 5 h: a Central e o D4 seguem sozinhos; na volta, no máximo um aviso
+✔ FI-11 ao mesmo tempo: 8 ciclos da retomada, 4 rodadas do D4, 4 disparos e a Joana retomando a mesma ordem = um acionamento por ordem e um aviso
+✖ FI-12 sem janela aberta e agente sem prontidão, com o plano recusando (429) ou no limite de 24 h: silêncio até poder abrir a janela
+## CP-04 {} 2,7,10,10,10,10,10,10
+## CP-04 {"entre":5} 2,2,5,5,5,5,5,5
+## CP-07 ms 6834 -> 35
+## FI-03 dev1-claude pendente saídas 3
+## FI-03 desenvolvedor-3 impedida saídas 1
+capacidade.test.mjs: 12 aprovados, 5 reprovados
+✖ RT8-01 ciclo inteiro sem o ChatGPT (D1, D3 corrige, D1, D3 aprova) com a retomada ligada em cima: mesmas ordens, um disparo cada, nenhuma por outra via, nenhum aviso
+✖ RT8-02 o ciclo nativo parado no titular (impedimento) também não vira aviso para o ChatGPT
+✖ RT8-03 com o retorno nativo desligado, ou para conclusão anterior à ativação, a tarefa volta a ser oferecida: ninguém fica sem saída
+✔ RT8-04 com as janelas delegadas e a retomada nativa do D4, o pedido que ainda espera a vez não é oferecido ao ChatGPT; sem ela, é
+retorno nativo: 1 aprovados, 3 reprovados

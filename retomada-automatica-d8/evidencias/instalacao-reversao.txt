@@ -1,5 +1,3 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-== coantes: o que já existe; cobase: + coordenação
 ✔ IR-01 sem o despertar do D1, não instala
 ✔ IR-02 ligar sem instalar é recusado
 ✔ IR-03 instala desligada: sem agenda e o ciclo não faz nada
@@ -15,6 +13,7 @@
 ✔ IR-13 encaixa também sobre a versão com o evento da vigia
 ✔ IR-14 os dois núcleos passam na checagem do Deno
 ✔ IR-16 pedidos da Joana nativa com estrutura diferente da r9.1: não instala
+✔ IR-17 com as janelas delegadas ligadas: desligar e remover devolve o banco idêntico
 ✔ IR-15 nada fora desta pasta mudou
 ✔ RT-01 a parada de 26/12: o intervalo do D3 termina e a Joana é acordada uma vez, com os dois liberados; nada se repete em 3 h
 ✔ RT-02 contraprova: sem a retomada ligada, a mesma noite termina sem nenhum evento

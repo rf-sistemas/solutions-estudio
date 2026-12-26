@@ -1,0 +1,16 @@
+// D5 · segunda revisão (10912a4): a retomada e a Joana nativa r9.1 REAL (919bde4) sobre o mesmo pedido
+import { test } from "node:test"; import assert from "node:assert/strict";
+const { A, D1, PEDIDO, OK, sql, js, banco, abrir, pedido, modelo, conversar, intencao, conta, dep } = await import(process.env.A183), eq = assert.deepEqual;
+const novo = async () => { const b = await banco({ molde: "nr", janela: null }); b.run("update joana_memoria.config set valor = 'true' where chave = 'encaminhar'"); b.run("insert into cron.job (jobname, schedule, command) values ('pts-hml-janelas-retomada', '* * * * *', 'x')"); return b; };
+const sit = (b) => js(b, `select jsonb_build_object('motivo', motivo, 'ordens', ordens, 'tarefas', tarefas) from retomada_d8.situacao() where agente = '${D1}'`);
+const parado = async () => { const b = await novo(), p = pedido(b); await conversar(b, p, PEDIDO); await abrir(b, { [D1]: 3 }, [intencao(b, p).tarefa]); return { b, p, i: intencao(b, p) }; };
+const nativa = (b) => dep(b, modelo(OK)).encaminhar.retomar();
+const lista = (b, t) => js(b, `select coalesce(jsonb_agg(jsonb_build_object('estado', o.estado, 'emissor', o.origem, 'texto', left(o.texto, 48), 'fires', (select count(*) from pts_hml.acionamentos_central a where a.ordem = o.id)) order by o.id), '[]') from pts_hml.ordens o where o.tarefa = '${t}' and o.tipo <> 'controle'`);
+// a Joana do ChatGPT segue o aviso e dá o "próximo passo" da tarefa, pelo caminho oficial da Central
+const chatgpt = (b, t) => { const ord = { v: "ORD/1", ordem_id: "ORD-20261226-CHATGPT1", para: D1, tarefa: t, tipo: "executar", classe: "comum", texto: "[finalidade: desenvolvimento] Filtro por data na tela de demandas.", emissor: "joana", expira_em: new Date(Date.now() + 5 * 36e5).toISOString() };
+  const r = js(b, `select public.pts_central_d4('emitir_unico', $j$${JSON.stringify({ ord, assinatura: { a: "x" }, conferida: "true", origem: "joana_mcp", humano: "joana" })}$j$::jsonb)`); const c = r.acionar ? js(b, `select public.pts_central_d4('acionar_seguro', '{"id": ${r.id}}')`) : null; return { status: r.status, acionar: c?.acionar }; };
+const concluir = (b) => b.run("set session_replication_role = replica; update pts_hml.ordens set estado = 'concluida', atualizada_em = now() where estado in ('acionada', 'recebida', 'em_execucao'); update pts_hml.acionamentos_central set em = em - interval '40 minutes', resultado = 'aceito', status_http = 200");
+
+test("RV-08 pedido do titular que a nativa ainda vai emitir não é oferecido à Joana do ChatGPT", async () => { const { b, i } = await parado(); eq([i.estado, i.ordem_id, i.suspensa_em], ["aguardando", null, null]); eq(sit(b).tarefas, []); });
+test("RV-09 consequência: um pedido só, seguido pelos dois lados, gera uma ordem só", async () => { const { b, p, i } = await parado(); if (sit(b).tarefas.includes(i.tarefa)) { const r = chatgpt(b, i.tarefa); console.log("ChatGPT:", JSON.stringify(r)); concluir(b); } await nativa(b); const l = lista(b, i.tarefa); console.log("ordens:", JSON.stringify(l)); eq(l.length, 1); });
+test("RV-10 depois que a nativa emitiu e o D1 concluiu, a tarefa volta a ser oferecida para o próximo passo", async () => { const { b, p, i } = await parado(); await nativa(b); eq(lista(b, i.tarefa).length, 1); concluir(b); eq(sit(b).tarefas, [i.tarefa]); });

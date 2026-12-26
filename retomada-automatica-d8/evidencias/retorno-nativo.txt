@@ -1,0 +1,9 @@
+✔ RT8-01 ciclo inteiro sem o ChatGPT (D1, D3 corrige, D1, D3 aprova) com a retomada ligada em cima: mesmas ordens, um disparo cada, nenhuma por outra via, nenhum aviso
+✔ RT8-02 o ciclo nativo parado no titular (impedimento) também não vira aviso para o ChatGPT
+✔ RT8-03 com o retorno nativo desligado, ou para conclusão anterior à ativação, a tarefa volta a ser oferecida: ninguém fica sem saída
+✔ RT8-04 com as janelas delegadas e a retomada nativa do D4, o pedido que ainda espera a vez não é oferecido ao ChatGPT; sem ela, é
+retorno nativo: 4 aprovados, 0 reprovados
+✔ defeito pego por RT8-01: C-8: oferece a tarefa que o retorno nativo está conduzindo
+✔ defeito pego por RT8-02: C-8: oferece a tarefa que o ciclo nativo parou no titular
+✔ defeito pego por RT8-03: C-8: conclusão anterior à ativação fica sem saída
+✔ defeito pego por RT8-04: C-8: oferece o pedido que a retomada nativa do D4 emite

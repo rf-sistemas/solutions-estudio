@@ -1,218 +1,296 @@
 [
-{
-"caso": "RT-01",
-"nome": "ignora o intervalo",
-"de": "when g.ult > now() - make_interval(mins => g.intervalo_min) and not g.enc then 'intervalo' end motivo",
-"para": "end motivo"
-},
-{
-"caso": "RT-01",
-"nome": "não guarda que já avisou desta situação",
-"de": "     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.chave and c.agente = s.agente and c.marca = s.marca)\n",
-"para": ""
-},
-{
-"caso": "RT-02",
-"nome": "interruptor ignorado",
-"de": "  if not retomada_d8.ligado() then return jsonb_build_object('ligado', false); end if;",
-"para": ""
-},
-{
-"caso": "RT-03",
-"nome": "janela perto do fim ainda acorda",
-"de": "when g.fim <= now() + make_interval(mins => retomada_d8.prazo('folga')) then 'janela_no_fim'\n",
-"para": "when false then ''\n"
-},
-{
-"caso": "RT-03",
-"nome": "canal desligado ignorado",
-"de": "when not g.ativo then 'canal_desligado'",
-"para": "when false then ''"
-},
-{
-"caso": "RT-03",
-"nome": "credencial vencida ignorada",
-"de": "and (e.expira_em is null or e.expira_em > now())) then 'credencial'",
-"para": ") then 'credencial'"
-},
-{
-"caso": "RT-03",
-"nome": "tarefa bloqueada conta como trabalho",
-"de": " and t.bloqueio is null",
-"para": ""
-},
-{
-"caso": "RT-03",
-"nome": "decisão do Renato em aberto ignorada",
-"de": "(d.motivo in ('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor') or",
-"para": "(false or"
-},
-{
-"caso": "RT-03",
-"nome": "aviso do motor tratado como decisão",
-"de": "('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor')",
-"para": "('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor', 'agente_parado')"
-},
-{
-"caso": "RT-04",
-"nome": "saldo e teto ignorados",
-"de": "when not coalesce((g.s->>'pode')::boolean, false) then coalesce(g.s->>'motivo', 'saldo')",
-"para": "when false then ''"
-},
-{
-"caso": "RT-05",
-"nome": "tarefa com ordem viva é oferecida",
-"de": "(o.estado in ('acionada', 'recebida', 'em_execucao') or (o.estado in ('pendente', 'impedida') and",
-"para": "(false or (o.estado in ('pendente') and"
-},
-{
-"caso": "RT-06",
-"nome": "sugere tarefa nova com ordem esperando",
-"de": "       and not exists (select 1 from pts_hml.ordens o where o.para = p.agente and o.tipo <> 'controle' and o.estado = 'pendente' and coalesce(o.expira_em, 'infinity') > now())\n     group by 1)",
-"para": "     group by 1)"
-},
-{
-"caso": "RT-08",
-"nome": "sem a trava de ciclo e sem a chave de aviso único",
-"de": "  if not pg_try_advisory_xact_lock(hashtext('d8-retomada')) then return jsonb_build_object('ocupado', true); end if;",
-"para": ""
-},
-{
-"caso": "RT-09",
-"nome": "lembrete sem fim",
-"de": "elsif e.lembrado then if w.criado_em < now() - interval '1 hour' then perform retomada_d8.encerrar(w.id, 'sem confirmação depois do lembrete'); end if;\n    elsif retomada_d8.joana_em(false) > e.primeira then perform retomada_d8.encerrar(w.id, 'a Joana já olhou a fila depois do aviso');\n    elsif e.primeira < now() - make_interval(mins => retomada_d8.prazo('lembrete')) then n := n + retomada_d8.enviar(w.id, 1)",
-"para": "elsif retomada_d8.joana_em(false) > e.primeira then perform retomada_d8.encerrar(w.id, 'a Joana já olhou a fila depois do aviso');\n    elsif e.primeira < now() - make_interval(mins => retomada_d8.prazo('lembrete')) then n := n + retomada_d8.enviar(w.id, e.lemb + 1)",
-"mais": [
-[
-" check (lembrete in (0, 1))",
-""
-]
-]
-},
-{
-"caso": "RT-09",
-"nome": "lembra quem já olhou a fila",
-"de": "elsif retomada_d8.joana_em(false) > e.primeira then",
-"para": "elsif false then"
-},
-{
-"caso": "RT-10",
-"nome": "não espera o evento do D1",
-"de": "when exists (select 1 from prova_eventos.dev_fila q where q.tratada_em is null and",
-"para": "when exists (select 1 from prova_eventos.dev_fila q where false and"
-},
-{
-"caso": "RT-10",
-"nome": "interrompe a Joana em atividade",
-"de": "when retomada_d8.joana_em(true) > now()",
-"para": "when false and retomada_d8.joana_em(true) > now()"
-},
-{
-"caso": "RT-11",
-"nome": "avisa parado com alguém trabalhando",
-"de": "and (j.agentes ? o.para or j.escopo ? o.tarefa)) end",
-"para": "and false) end"
-},
-{
-"caso": "RT-12",
-"nome": "sem distância mínima entre avisos",
-"de": "when exists (select 1 from retomada_d8.avisos where criado_em > now()",
-"para": "when exists (select 1 from retomada_d8.avisos where false and criado_em > now()"
-},
-{
-"caso": "RT-13",
-"nome": "repete junto com o D1",
-"de": "if m.tentativas > 0 or m.pedido_em > clock_timestamp() - interval '3 minutes' then return 0; end if;",
-"para": ""
-},
-{
-"caso": "RT-14",
-"nome": "entrega aviso que já não vale",
-"de": "elsif not retomada_d8.vale(w.id) then",
-"para": "elsif false then"
-},
-{
-"caso": "RT-15",
-"nome": "marca como avisado sem assinatura",
-"de": "and s.refresh_before > now()) then 'Joana sem assinatura' end;",
-"para": "and s.refresh_before > now()) and false then 'x' end;"
-},
-{
-"caso": "RT-16",
-"nome": "endereço esgotado nunca mais é tentado",
-"de": "    if not found then return 0; end if;\n    update prova",
-"para": "    return 0;\n    update prova"
-},
-{
-"caso": "RT-18",
-"nome": "texto livre entra no evento",
-"de": "case when j.ordem_id ~ '^ORD-\\d{8}-[0-9A-Z]{8}$' then j.ordem_id end",
-"para": "j.ordem_id"
-},
-{
-"caso": "RT-20",
-"nome": "oferece ordem de outro emissor",
-"de": " and o.emissor_ord = 'joana'",
-"para": ""
-},
-{
-"caso": "D5-01",
-"nome": "I-1: espera o intervalo cheio mesmo com conclusão comprovada",
-"de": " and not g.enc then 'intervalo'",
-"para": " then 'intervalo'"
-},
-{
-"caso": "D5-02",
-"nome": "I-1: acorda no fim do intervalo que já estava dispensado",
-"de": "case when not g.enc then g.ult + make_interval(mins => g.intervalo_min) end",
-"para": "g.ult + make_interval(mins => g.intervalo_min)"
-},
-{
-"caso": "D5-03",
-"nome": "I-1: dispensa o intervalo sem prova",
-"de": "into r using p_agente; return coalesce(r, false); end $$;",
-"para": "into r using p_agente; return true; end $$;"
-},
-{
-"caso": "D5-04",
-"nome": "I-2: oferece ordem de pedido suspenso",
-"de": "and not retomada_d8.suspensa(o.ordem_id)",
-"para": ""
-},
-{
-"caso": "CT-08",
-"nome": "I-2: oferece a tarefa de pedido suspenso ou cancelado",
-"de": " and not retomada_d8.tarefa_suspensa(t.id)",
-"para": ""
-},
-{
-"caso": "D5-05",
-"nome": "I-3: janela delegada sem lista não enxerga o próximo passo",
-"de": "or (p.escopo is null and p.deleg is not null and",
-"para": "or (false and"
-},
-{
-"caso": "D5-06",
-"nome": "I-4: manda retomar o que a janela delegada recusa",
-"de": " and not retomada_d8.recusada(p.agente, o.tarefa)",
-"para": ""
-},
-{
-"caso": "D5-07",
-"nome": "I-5: cada renovação de janela repete o aviso",
-"de": "coalesce(-p.deleg, p.janela)",
-"para": "p.janela",
-"mais": [
-[
-" and not retomada_d8.recusada(p.agente, o.tarefa)",
-""
-]
-]
-},
-{
-"caso": "D5-08",
-"nome": "I-6: silêncio depois de ordem vencida",
-"de": "o.estado = 'pendente' and o.expira_em <= now())",
-"para": "false)"
-}
+ {
+  "caso": "RT-01",
+  "nome": "ignora o intervalo",
+  "de": "when g.ult > now() - make_interval(mins => g.intervalo_min) and not g.enc then 'intervalo' end motivo",
+  "para": "end motivo"
+ },
+ {
+  "caso": "RT-01",
+  "nome": "não guarda que já avisou desta situação",
+  "de": "     and not exists (select 1 from retomada_d8.chaves c where c.janela = s.chave and c.agente = s.agente and c.marca = s.marca)\n",
+  "para": ""
+ },
+ {
+  "caso": "RT-02",
+  "nome": "interruptor ignorado",
+  "de": "  if not retomada_d8.ligado() then return jsonb_build_object('ligado', false); end if;",
+  "para": ""
+ },
+ {
+  "caso": "RT-03",
+  "nome": "janela perto do fim ainda acorda",
+  "de": "when g.fim <= now() + make_interval(mins => retomada_d8.prazo('folga')) then 'janela_no_fim'\n",
+  "para": "when false then ''\n"
+ },
+ {
+  "caso": "RT-03",
+  "nome": "canal desligado ignorado",
+  "de": "when not g.ativo then 'canal_desligado'",
+  "para": "when false then ''"
+ },
+ {
+  "caso": "RT-03",
+  "nome": "credencial vencida ignorada",
+  "de": "and (e.expira_em is null or e.expira_em > now())) then 'credencial'",
+  "para": ") then 'credencial'"
+ },
+ {
+  "caso": "RT-03",
+  "nome": "tarefa bloqueada conta como trabalho",
+  "de": " and t.bloqueio is null",
+  "para": ""
+ },
+ {
+  "caso": "RT-03",
+  "nome": "decisão do Renato em aberto ignorada",
+  "de": "(d.motivo in ('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor') or",
+  "para": "(false or"
+ },
+ {
+  "caso": "RT-03",
+  "nome": "aviso do motor tratado como decisão",
+  "de": "('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor')",
+  "para": "('aprovacao', 'limite_tentativas', 'limite_custo', 'sem_revisor', 'agente_parado')"
+ },
+ {
+  "caso": "RT-04",
+  "nome": "saldo e teto ignorados",
+  "de": "when not coalesce((g.s->>'pode')::boolean, false) then coalesce(g.s->>'motivo', 'saldo')",
+  "para": "when false then ''"
+ },
+ {
+  "caso": "RT-05",
+  "nome": "tarefa com ordem viva é oferecida",
+  "de": "(o.estado in ('acionada', 'recebida', 'em_execucao') or (o.estado in ('pendente', 'impedida') and",
+  "para": "(false or (o.estado in ('pendente') and"
+ },
+ {
+  "caso": "RT-06",
+  "nome": "sugere tarefa nova com ordem esperando",
+  "de": "       and not exists (select 1 from pts_hml.ordens o where o.para = p.agente and o.tipo <> 'controle' and o.estado = 'pendente' and coalesce(o.expira_em, 'infinity') > now())\n     group by 1)",
+  "para": "     group by 1)"
+ },
+ {
+  "caso": "RT-08",
+  "nome": "sem a trava de ciclo e sem a chave de aviso único",
+  "de": "  if not pg_try_advisory_xact_lock(hashtext('d8-retomada')) then return jsonb_build_object('ocupado', true); end if;",
+  "para": ""
+ },
+ {
+  "caso": "RT-09",
+  "nome": "lembrete sem fim",
+  "de": "elsif e.lembrado then if w.criado_em < now() - interval '1 hour' then perform retomada_d8.encerrar(w.id, 'sem confirmação depois do lembrete'); end if;\n    elsif retomada_d8.joana_em(false) > e.primeira then perform retomada_d8.encerrar(w.id, 'a Joana já olhou a fila depois do aviso');\n    elsif e.primeira < now() - make_interval(mins => retomada_d8.prazo('lembrete')) then n := n + retomada_d8.enviar(w.id, 1)",
+  "para": "elsif retomada_d8.joana_em(false) > e.primeira then perform retomada_d8.encerrar(w.id, 'a Joana já olhou a fila depois do aviso');\n    elsif e.primeira < now() - make_interval(mins => retomada_d8.prazo('lembrete')) then n := n + retomada_d8.enviar(w.id, e.lemb + 1)",
+  "mais": [
+   [
+    " check (lembrete in (0, 1))",
+    ""
+   ]
+  ]
+ },
+ {
+  "caso": "RT-09",
+  "nome": "lembra quem já olhou a fila",
+  "de": "elsif retomada_d8.joana_em(false) > e.primeira then",
+  "para": "elsif false then"
+ },
+ {
+  "caso": "RT-10",
+  "nome": "não espera o evento do D1",
+  "de": "when exists (select 1 from prova_eventos.dev_fila q where q.tratada_em is null and",
+  "para": "when exists (select 1 from prova_eventos.dev_fila q where false and"
+ },
+ {
+  "caso": "RT-10",
+  "nome": "interrompe a Joana em atividade",
+  "de": "when retomada_d8.joana_em(true) > now()",
+  "para": "when false and retomada_d8.joana_em(true) > now()"
+ },
+ {
+  "caso": "RT-11",
+  "nome": "avisa parado com alguém trabalhando",
+  "de": "and (j.agentes ? o.para or j.escopo ? o.tarefa)) end",
+  "para": "and false) end"
+ },
+ {
+  "caso": "RT-12",
+  "nome": "sem distância mínima entre avisos",
+  "de": "when exists (select 1 from retomada_d8.avisos where criado_em > now()",
+  "para": "when exists (select 1 from retomada_d8.avisos where false and criado_em > now()"
+ },
+ {
+  "caso": "RT-13",
+  "nome": "repete junto com o D1",
+  "de": "if m.tentativas > 0 or m.pedido_em > clock_timestamp() - interval '3 minutes' then return 0; end if;",
+  "para": ""
+ },
+ {
+  "caso": "RT-14",
+  "nome": "entrega aviso que já não vale",
+  "de": "elsif not retomada_d8.vale(w.id) then",
+  "para": "elsif false then"
+ },
+ {
+  "caso": "RT-15",
+  "nome": "marca como avisado sem assinatura",
+  "de": "and s.refresh_before > now()) then 'Joana sem assinatura' end;",
+  "para": "and s.refresh_before > now()) and false then 'x' end;"
+ },
+ {
+  "caso": "RT-16",
+  "nome": "endereço esgotado nunca mais é tentado",
+  "de": "    if not found then return 0; end if;\n    update prova",
+  "para": "    return 0;\n    update prova"
+ },
+ {
+  "caso": "RT-18",
+  "nome": "texto livre entra no evento",
+  "de": "case when j.ordem_id ~ '^ORD-\\d{8}-[0-9A-Z]{8}$' then j.ordem_id end",
+  "para": "j.ordem_id"
+ },
+ {
+  "caso": "RT-20",
+  "nome": "oferece ordem de outro emissor",
+  "de": " and o.emissor_ord = 'joana'",
+  "para": ""
+ },
+ {
+  "caso": "D5-01",
+  "nome": "I-1: espera o intervalo cheio mesmo com conclusão comprovada",
+  "de": " and not g.enc then 'intervalo'",
+  "para": " then 'intervalo'"
+ },
+ {
+  "caso": "D5-02",
+  "nome": "I-1: acorda no fim do intervalo que já estava dispensado",
+  "de": "case when not g.enc then g.ult + make_interval(mins => g.intervalo_min) end",
+  "para": "g.ult + make_interval(mins => g.intervalo_min)"
+ },
+ {
+  "caso": "D5-03",
+  "nome": "I-1: dispensa o intervalo sem prova",
+  "de": "into r using p_agente; return coalesce(r, false); end $$;",
+  "para": "into r using p_agente; return true; end $$;"
+ },
+ {
+  "caso": "D5-04",
+  "nome": "I-2: oferece ordem de pedido suspenso",
+  "de": "and not retomada_d8.suspensa(o.ordem_id)",
+  "para": ""
+ },
+ {
+  "caso": "CT-08",
+  "nome": "I-2: oferece a tarefa de pedido suspenso ou cancelado",
+  "de": " and not retomada_d8.tarefa_suspensa(t.id)",
+  "para": ""
+ },
+ {
+  "caso": "D5-05",
+  "nome": "I-3: janela delegada sem lista não enxerga o próximo passo",
+  "de": "or (p.escopo is null and p.deleg is not null and",
+  "para": "or (false and"
+ },
+ {
+  "caso": "D5-06",
+  "nome": "I-4: manda retomar o que a janela delegada recusa",
+  "de": " and not retomada_d8.recusada(p.agente, o.tarefa)",
+  "para": ""
+ },
+ {
+  "caso": "D5-07",
+  "nome": "I-5: cada renovação de janela repete o aviso",
+  "de": "coalesce(-p.deleg, p.janela)",
+  "para": "p.janela",
+  "mais": [
+   [
+    " and not retomada_d8.recusada(p.agente, o.tarefa)",
+    ""
+   ]
+  ]
+ },
+ {
+  "caso": "D5-08",
+  "nome": "I-6: silêncio depois de ordem vencida",
+  "de": "o.estado in ('pendente', 'impedida') and o.expira_em <= now())",
+  "para": "false)"
+ },
+ {
+  "caso": "FI-01",
+  "nome": "C-7: janela delegada fechada esconde a tarefa interrompida",
+  "de": "if to_regclass('pts_hml.jd_delegacoes') is null or",
+  "para": "if true or"
+ },
+ {
+  "caso": "FI-04",
+  "nome": "C-7: avisa com o agente pausado",
+  "de": "case when exists (select 1 from pts_hml.jd_agentes g where g.agente = c.agente and g.pausado_em is not null) then",
+  "para": "case when false then"
+ },
+ {
+  "caso": "FI-08",
+  "nome": "C-7: tarefa de projeto fora da delegação",
+  "de": " and (p.projetos is null or p.projetos ? t.projeto)",
+  "para": ""
+ },
+ {
+  "caso": "FI-08",
+  "nome": "C-7: delegação desligada ainda conta",
+  "de": "jd_delegacoes') is null or pts_hml.cfg('jd_delegacao')->'ligado' is distinct from 'true'::jsonb then return",
+  "para": "jd_delegacoes') is null then return"
+ },
+ {
+  "caso": "FI-08",
+  "nome": "C-7: delegação no fim, sem tempo para janela",
+  "de": "when d.ate < now() + make_interval(mins => pts_hml._jd_num('antecedencia_min', 30, 26, 180)) then",
+  "para": "when false then"
+ },
+ {
+  "caso": "FI-12",
+  "nome": "C-7: avisa no limite de 24 h (sem a trava nem a previsão da vaga)",
+  "de": "when (l.x->>'cabe')::int < 1 then",
+  "para": "when false then",
+  "mais": [
+   [
+    "offset greatest(coalesce((g.s->>'teto_24h')::int, 1), 1) - 1 limit 1",
+    "offset greatest(coalesce((g.s->>'teto_24h')::int, 1), 1) - 1 limit 0"
+   ]
+  ]
+ },
+ {
+  "caso": "FI-12",
+  "nome": "C-7: avisa com o plano recusando",
+  "de": "when pts_hml._jd_recurso_ate(c.agente) > now() then",
+  "para": "when false then"
+ },
+ {
+  "caso": "FI-12",
+  "nome": "C-7: avisa agente sem prontidão",
+  "de": "when pts_hml._jd_impedido(c.agente) is not null then",
+  "para": "when false then"
+ },
+ {
+  "caso": "FI-07",
+  "nome": "C-7: janela renovada perde a tarefa interrompida",
+  "de": "case when w.estado in ('pendente', 'impedida') then least(w.expira_em, now()) end",
+  "para": "null::timestamptz"
+ },
+ {
+  "caso": "FI-07",
+  "nome": "C-7: impedida que vence não é situação nova",
+  "de": "o.estado in ('pendente', 'impedida') and o.expira_em <= now())",
+  "para": "o.estado = 'pendente' and o.expira_em <= now())"
+ },
+ {
+  "caso": "CP-06",
+  "nome": "C-9: ordem já superada volta a ser oferecida",
+  "de": "c.estado = 'concluida' and c.tipo",
+  "para": "false and c.tipo"
+ },
+ {
+  "caso": "CP-06",
+  "nome": "C-9: duplicada na mesma chave",
+  "de": "where y.id > o.id and",
+  "para": "where false and"
+ }
 ]

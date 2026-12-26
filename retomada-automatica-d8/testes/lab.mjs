@@ -3,8 +3,15 @@
 import crypto from "node:crypto"; import fs from "node:fs"; import { spawn } from "node:child_process";
 const { tratar, despachar, chaveDoSegredo } = await import(process.env.D8_NUCLEO);
 const J = JSON.stringify, lit = (o) => `$d8l$${J(o)}$d8l$::jsonb`; export const JOANA = "a0000000-0000-4000-8000-0000000000cc", D1 = "dev1-claude", D3 = "desenvolvedor-3", T = (n) => `TSK-20261226-LAB00${n}`, EV = "solutions.estudio.retomada";
-export const psql = (db, q) => new Promise((ok, ko) => { const [c, ...a] = process.env.D4_PSQL.split(" "), p = spawn(c, [...a, "-d", db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"]); let o = "", e = ""; p.stdout.on("data", (d) => (o += d)); p.stderr.on("data", (d) => (e += d));
+const avulso = (db, q) => new Promise((ok, ko) => { const [c, ...a] = process.env.D4_PSQL.split(" "), p = spawn(c, [...a, "-d", db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"]); let o = "", e = ""; p.stdout.on("data", (d) => (o += d)); p.stderr.on("data", (d) => (e += d));
   p.on("close", (s) => (s === 0 ? ok(o.trim()) : ko(new Error(e.match(/ERROR:\s+(.*)/)?.[1] ?? e)))); p.stdin.end(q); });
+// D8_SESSAO=1: uma sessão por banco, reaproveitada e limpa a cada pedido (discard all), para percorrer milhares de minutos virtuais. Sem ela, um processo por pedido
+const ses = new Map(), FIM = "--d8-fim--";
+function sessao(db) { const [c, ...a] = process.env.D4_PSQL.split(" "), p = spawn(c, [...a, "-d", db, "-At", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"]), s = { p, o: "", e: "", fila: Promise.resolve(), vez: null };
+  p.stdout.on("data", (d) => { s.o += d; if (s.vez && s.o.endsWith(FIM + "\n")) { const v = s.vez, t = s.o.slice(0, -FIM.length - 1).trim(); s.vez = null; s.o = s.e = ""; v.ok(t); } }); p.stderr.on("data", (d) => (s.e += d)); p.stdin.on("error", () => {});
+  p.on("close", () => { ses.delete(db); s.vez?.ko(new Error(s.e.match(/ERROR:\s+(.*)/)?.[1] ?? (s.e || "sessão encerrada"))); s.vez = null; }); return s; }
+const reaproveitado = (db, q) => { const s0 = ses.get(db) ?? sessao(db); ses.set(db, s0); const r = s0.fila.then(() => new Promise((ok, ko) => { const s = ses.get(db) ?? sessao(db); ses.set(db, s); s.vez = { ok, ko }; s.p.stdin.write(q + "\n;\n\\echo " + FIM + "\ndiscard all;\n"); })); s0.fila = r.catch(() => {}); return r; };
+export const psql = (db, q) => (process.env.D8_SESSAO && db !== "postgres" ? reaproveitado : avulso)(db, q), psqlAvulso = avulso;
 let nb = 0, no = 0;
 export async function novo({ ligar = true, assinar = true } = {}) {
   const db = `d8r_${process.pid}_${++nb}`; await psql("postgres", `create database ${db} template ${process.env.MOLDE ?? "d8base"}`); const run = (q) => psql(db, q), json = async (q) => JSON.parse(await run(q)), cru = (q) => run("set session_replication_role = replica; " + q);
@@ -17,7 +24,7 @@ export async function novo({ ligar = true, assinar = true } = {}) {
   // ordem pelo caminho oficial: emitir_unico e, se couber, a cancela. Devolve o que a Central respondeu
   l.emitir = async (para, tarefa, fin, { min = 300, tipo = para === D3 ? "auditar" : "executar" } = {}) => { const cod = "ORD-20261226-LB" + String(++no).padStart(6, "0"), ord = { v: "ORD/1", ordem_id: cod, para, tarefa, tipo, classe: "comum", texto: `[finalidade: ${fin}] trabalho de laboratório @${"a".repeat(40)}`, emissor: "joana", expira_em: new Date(Date.now() + min * 6e4).toISOString() };
     const r = await json(`select public.pts_central_d4('emitir_unico', ${lit({ ord, assinatura: { a: "x" }, conferida: "true", origem: "joana_mcp", humano: "joana" })})`); await l.usou("ordem_emitir", r.status === 201);
-    if (r.acionar) r.cancela = await json(`select public.pts_central_d4('acionar_seguro', '{"id": ${r.id}}')`); return { ...r, cod }; };
+    if (r.acionar) r.cancela = (await l.avaliar?.(r.id)) ?? await json(`select public.pts_central_d4('acionar_seguro', '{"id": ${r.id}}')`); return { ...r, cod }; };
   l.retomar = async (cod) => { await l.usou("ordem_retomar_pendente"); return json(`select public.pts_central_d4('acionar_retomada', jsonb_build_object('id', id, 'quem', 'joana')) from pts_hml.ordens where ordem_id = '${cod}'`); };
   // o que já aconteceu antes: ordem acionada há "ha" minutos e, se "fim" for dado, terminada há "fim" minutos
   l.passada = async (para, tarefa, ha, fim, estado = "concluida") => Number(await cru(`with o as (insert into pts_hml.ordens (ordem_id, codigo, para, tarefa, tipo, texto, origem, humano, selo, ord, assinatura, emissor_ord, classe, estado, criada_em, atualizada_em, expira_em)

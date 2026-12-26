@@ -1,0 +1,21 @@
+// D8 · quem conduz a tarefa sem o ChatGPT é o retorno nativo do D1; a retomada não oferece a mesma tarefa por outra via. Rodar: bash retomada-automatica-d8/testes/retorno-nativo.sh
+import { test } from "node:test"; import assert from "node:assert/strict";
+const { N, D1, D3, sql, js, banco, drenar, agenda, entrega, parecer, pedir, d1, d3, ordens, fins, ret, sit: evento, passar } = await import(process.env.RNT), eq = assert.deepEqual, NAT = "joana-nativa-desenvolvimento:1";
+// o ciclo de verdade, ligado e com a Joana do ChatGPT assinada, roda a cada passo; "oferece" é o que ele diria
+const ligar = (b) => b.run(`insert into pts_hml.config (chave, valor) values ('d8_retomada', '{"ligado": true, "funcoes": "http://local", "prazos": {"carencia": 0, "ativa": 0, "entre": 1, "evento_aberto": 0, "parada": 1}}') on conflict (chave) do update set valor = excluded.valor;
+  insert into prova_eventos.assinaturas (id, user_id, nome, url, host, segredo, verificada_em, refresh_before) select 'sub_d8', id, 'solutions.estudio.retomada', 'https://x.y', 'x.y', 's', now(), now() + interval '2 days' from auth.users limit 1`);
+const oferece = (b) => { sql(b, "select retomada_d8.ciclo()"); return js(b, "select coalesce(jsonb_agg(distinct t), '[]') from retomada_d8.situacao() s, jsonb_array_elements_text(s.ordens || s.tarefas) t where s.motivo is null"); }, avisos = (b) => Number(sql(b, "select count(*) from retomada_d8.avisos"));
+const novo = async (o = {}) => { const b = await banco({ molde: "rr", ...o }); ligar(b); return b; };
+
+test("RT8-01 ciclo inteiro sem o ChatGPT (D1, D3 corrige, D1, D3 aprova) com a retomada ligada em cima: mesmas ordens, um disparo cada, nenhuma por outra via, nenhum aviso", async () => {
+  const b = await novo(), x = await pedir(b), passo = async () => { eq(oferece(b), []); await drenar(b); eq(oferece(b), []); passar(b, 31); await agenda(b); eq(oferece(b), []); };
+  await d1(b, x.ord); await passo(); const aud = ordens(b, x.tarefa).at(-1).codigo; await d3(b, aud, parecer("CORRIGIR", aud)); await passo(); const c = ordens(b, x.tarefa).at(-1); eq([c.para, c.fin], [D1, "correcao-1"]);
+  await d1(b, c.codigo, entrega(c.codigo, "b")); await passo(); const a2 = ordens(b, x.tarefa).at(-1); await d3(b, a2.codigo, parecer("APROVADO", a2.codigo, "b")); await passo();
+  eq(fins(b, x.tarefa), [NAT, "auditoria-1:1", "correcao-1:1", "auditoria-2:1"]); eq(evento(b, a2.codigo), ["encerrado", "concluir", "apto"]); eq(sql(b, "select count(*) from joana_memoria.retornos where codigo = 'outra_via'"), "0"); eq(avisos(b), 0); });
+test("RT8-02 o ciclo nativo parado no titular (impedimento) também não vira aviso para o ChatGPT", async () => { const b = await novo(), x = await pedir(b); await d1(b, x.ord, "falta acesso", "impedimento"); await drenar(b); await agenda(b); eq(evento(b, x.ord).slice(0, 2), ["encerrado", "titular"]); b.run("set session_replication_role = replica; update pts_hml.ordens set expira_em = now() - interval '1 minute'"); passar(b, 31); eq(oferece(b), []); eq(avisos(b), 0); });
+test("RT8-03 com o retorno nativo desligado, ou para conclusão anterior à ativação, a tarefa volta a ser oferecida: ninguém fica sem saída", async () => {
+  const b = await novo({ ligado: false }), x = await pedir(b); await d1(b, x.ord); passar(b, 31); eq(oferece(b), [x.tarefa]); eq(avisos(b), 1);
+  const c = await novo(), y = await pedir(c); await d1(c, y.ord); passar(c, 31); eq(oferece(c), []); c.run("update joana_memoria.config set valor = to_jsonb((select max(id) from pts_hml.ordem_atividade)) where chave = 'retorno_desde'; set session_replication_role = replica; delete from joana_memoria.retorno_passos; delete from joana_memoria.retornos"); eq(oferece(c), [y.tarefa]); });
+test("RT8-04 com as janelas delegadas e a retomada nativa do D4, o pedido que ainda espera a vez não é oferecido ao ChatGPT; sem ela, é", async () => {
+  const b = await novo({ molde: "rj", janela: null, ligado: false }), p = N.pedido(b); await N.conversar(b, p, N.PEDIDO); const i = N.intencao(b, p); eq([i.estado, i.ordem_id], ["aguardando", null]); await N.abrir(b, { [D1]: 3 }, [i.tarefa]);
+  eq(oferece(b), []); b.run("select cron.unschedule('pts-hml-janelas-retomada')"); eq(oferece(b), [i.tarefa]); });

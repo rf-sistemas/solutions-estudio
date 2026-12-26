@@ -8,6 +8,6 @@ d8fim=$(trap -p EXIT | sed "s/^trap -- '//; s/' EXIT$//"); trap "$d8fim"'; git -
 git -C "$D8R" show e085645:protocolo/despertar-joana/sql/despertar_joana_v03.sql > "$X/v03.sql"; cp "$SQLR" "$X/retomada.sql"; chmod a+r "$X"/*.sql
 $PSQL -q -c "create database nr template jn183"; ap2 nr "$X/v03.sql"; ap2 nr "$X/retomada.sql"
 export A183="$D8W/protocolo/joana-integral/v183/testes/apoio183.mjs"
-node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec "$D8D/nativa.test.mjs" > "$X/s" 2>&1
-sed '/failing tests/,$d' "$X/s" | grep -E '^(✔|✖) NR-' | sed 's/ ([0-9.]*ms)//' | tee "$X/r"; echo "nativa r9.1: $(grep -c '^✔' "$X/r") aprovados, $(grep -c '^✖' "$X/r") reprovados"
+node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec "$D8D/nativa.test.mjs" "$D8D/d5/nativa-dup.test.mjs" > "$X/s" 2>&1
+sed '/failing tests/,$d' "$X/s" | grep -E '^(✔|✖) (NR|RV)-' | sed 's/ ([0-9.]*ms)//' | tee "$X/r"; echo "nativa r9.1: $(grep -c '^✔' "$X/r") aprovados, $(grep -c '^✖' "$X/r") reprovados"
 [ -s "$X/r" ] && ! grep -q '^✖' "$X/r" || { sed -n '/failing tests/,$p' "$X/s" | grep -v node: | head -${LINHAS:-60}; [ -s "$X/r" ] || head -20 "$X/s"; exit 1; }

@@ -1,0 +1,112 @@
+--- 10912a4
++++ atual
+@@ -11,7 +11,7 @@
+   if to_regnamespace('retomada_d8') is not null then raise exception 'PARAR: retomada automática já instalada'; end if;
+   if to_regclass('prova_eventos.dev_fila') is null then raise exception 'PARAR: falta o despertar da Joana v0.3'; end if;
+   if to_regclass('public.mcp_log') is null then raise exception 'PARAR: falta public.mcp_log (registro do conector da Joana)'; end if;
+-  foreach f in array array['pts_hml._central_saldo(text)', 'pts_hml.d4_fila_classificada(timestamptz)', 'pts_hml._d3_despertar_recusa(bigint)'] loop
++  foreach f in array array['pts_hml._central_saldo(text)', 'pts_hml.d4_finalidade(text,text)', 'pts_hml._d3_despertar_recusa(bigint)'] loop
+     if to_regprocedure(f) is null then raise exception 'PARAR: falta %', f; end if; end loop;
+   -- a guarda dos pedidos suspensos lê estas colunas: com outra estrutura ela se calaria sem avisar
+   foreach f in array array['estado', 'tarefa', 'ordem_id', 'suspensa_em'] loop
+@@ -66,20 +66,58 @@
+   if to_regclass('pts_hml.jd_janelas') is null then return null; end if;
+   execute 'select delegacao from pts_hml.jd_janelas where janela = $1' into r using p_janela; return r; end $$;
+ 
+--- RETRATO: uma linha por desenvolvedor listado numa janela aberta. Só leitura. "motivo" nulo = pode ser acionado agora.
++-- C-7 (R-1 do D5 sobre 10912a4; 200 em 24 h): na delegação do D4 a janela fecha sozinha, por ociosidade ou limite usado, e abre de novo quando há ordem. Sem janela aberta, o agente
++-- delegado continua disponível: o trabalho interrompido dele não some do retrato. Ordem válida à espera não entra aqui: a rodada do D4 abre a janela e a solta
++create function retomada_d8.sem_janela() returns table (deleg bigint, agente text, inicio timestamptz, ate timestamptz, projetos jsonb, s jsonb) language plpgsql stable set search_path = pg_catalog, pg_temp as $$ begin
++  if to_regclass('pts_hml.jd_delegacoes') is null or pts_hml.cfg('jd_delegacao')->'ligado' is distinct from 'true'::jsonb then return; end if;
++  return query execute $q$ select d.id, c.agente, coalesce((select max(x.em) from pts_hml.jd_janelas x where x.delegacao = d.id and x.agente = c.agente), d.registrada_em), d.ate,
++      case when jsonb_typeof(d.corpo->'projetos') = 'array' then d.corpo->'projetos' end, jsonb_build_object('pode', m.motivo is null, 'motivo', m.motivo, 'saldo', (l.x->>'cabe')::int, 'teto_24h', (l.x->>'dia')::int)
++    from pts_hml.jd_delegacoes d join pts_hml.canais c on d.corpo->'agentes' ? c.agente
++      cross join lateral (select pts_hml._jd_limites(c.agente, d.corpo->'agentes'->c.agente) x) l
++      cross join lateral (select case when exists (select 1 from pts_hml.jd_agentes g where g.agente = c.agente and g.pausado_em is not null) then 'pausado'
++          when d.ate < now() + make_interval(mins => pts_hml._jd_num('antecedencia_min', 30, 26, 180)) then 'delegacao_no_fim' when (l.x->>'cabe')::int < 1 then 'teto_24h'
++          when pts_hml._jd_recurso_ate(c.agente) > now() then 'plano_sem_recurso' when pts_hml._jd_impedido(c.agente) is not null then 'prontidao' end motivo) m
++    where d.encerrada_em is null and d.ate > now() and not exists (select 1 from pts_hml.janelas j where j.encerrada_em is null and j.fim > now() and j.agentes ? c.agente) $q$; end $$;
++-- C-8 (R-2 do D5 e retorno nativo do D1): a Joana nativa já conduz esta tarefa sem o ChatGPT? Então o evento não a oferece: duas vias na mesma tarefa param o ciclo nativo
++--   (a) retorno nativo do D1 ligado: conclusão ou impedimento depois da ativação, sem ordem mais nova, ou evento dele ainda em curso; (b) pedido do titular que a retomada nativa do D4 emite sozinha
++create function retomada_d8.nativa_cuida(p_tarefa text) returns boolean language plpgsql stable set search_path = pg_catalog, pg_temp as $$ declare r boolean := false; begin
++  if to_regclass('joana_memoria.intencoes') is null then return false; end if;
++  if to_regprocedure('joana_memoria._ret_ligado()') is not null then
++    execute $q$select joana_memoria._ret_ligado() and exists (select 1 from joana_memoria.intencoes i where i.tarefa = $1) and (
++        exists (select 1 from joana_memoria.retornos y join joana_memoria.intencoes i on i.id = y.intencao where i.tarefa = $1 and y.estado not in ('feito', 'encerrado'))
++        or exists (select 1 from pts_hml.ordem_atividade a where a.ordem = (select max(o.id) from pts_hml.ordens o where o.tarefa = $1 and o.tipo <> 'controle') and a.fase in ('conclusao', 'impedimento') and a.id > coalesce(joana_memoria._ret_cfg('retorno_desde')::bigint, 0)))$q$ into r using p_tarefa;
++    if r then return true; end if; end if;
++  if to_regclass('cron.job') is not null and to_regclass('joana_memoria.config') is not null and pts_hml.cfg('jd_delegacao')->'ligado' is distinct from 'false'::jsonb then   -- R-2 do D5
++    execute $q$select exists (select 1 from cron.job where jobname = 'pts-hml-janelas-retomada') and exists (select 1 from joana_memoria.config where chave = 'encaminhar' and valor = 'true'::jsonb)
++      and exists (select 1 from joana_memoria.intencoes i where i.tarefa = $1 and i.estado in ('registrada', 'aguardando', 'emitindo') and i.em > now() - interval '72 hours')$q$ into r using p_tarefa; end if;
++  return coalesce(r, false); end $$;
++
++-- C-9 (200 em 24 h): as ordens pendentes que a fila do D4 chama de "pendente_valida", pela mesma regra e só para as que esperam. d4_fila_classificada classifica todo o
++-- histórico e o custo cresce com o quadrado dele (1,6 s com 236 ordens no HML): não pode rodar a cada minuto. Ordem com sessão em curso na mesma chave não é olhada aqui: nesse caso o
++-- desenvolvedor já está "ocupado". O teste CP-06 compara as duas
++create function retomada_d8.fila() returns table (id bigint) language sql stable set search_path = pg_catalog, pg_temp as $$
++  with o as materialized (select x.id, x.para, x.tarefa, pts_hml.d4_finalidade(x.texto, x.tipo) fin from pts_hml.ordens x
++      where x.estado = 'pendente' and x.tipo <> 'controle' and coalesce(x.classe, '') not in ('reabrir', 'cancelar') and x.expira_em > now())
++  select o.id from o where not exists (select 1 from o y where y.id > o.id and y.para is not distinct from o.para and y.tarefa is not distinct from o.tarefa and y.fin = o.fin)
++    and not exists (select 1 from pts_hml.ordens c where c.tarefa is not distinct from o.tarefa and c.para is not distinct from o.para and c.id > o.id and c.estado = 'concluida' and c.tipo <> 'controle' and pts_hml.d4_finalidade(c.texto, c.tipo) = o.fin) $$;
++
++-- RETRATO: uma linha por desenvolvedor listado numa janela aberta, ou delegado e sem janela no momento (janela nula). Só leitura. "motivo" nulo = pode ser acionado agora.
+ create function retomada_d8.situacao() returns table (janela bigint, agente text, motivo text, liberado_em timestamptz, saldo int, ordens jsonb, tarefas jsonb, marca text, chave bigint)
+ language sql stable set search_path = pg_catalog, pg_temp as $$
+   with ag as (
+-    select distinct on (c.agente) j.id janela, j.inicio, j.fim, j.escopo, c.agente, c.ativo, c.intervalo_min, c.limite_dia, c.emissor, pts_hml._central_saldo(c.agente) s,
+-        (select max(a.em) from pts_hml.acionamentos_central a where a.agente = c.agente) ult, retomada_d8.encerrada(c.agente) enc, retomada_d8.delegacao(j.id) deleg
++    select * from (select distinct on (c.agente) j.id janela, j.inicio, j.fim, j.escopo, c.agente, c.ativo, c.intervalo_min, c.limite_dia, c.emissor, pts_hml._central_saldo(c.agente) s,
++        (select max(a.em) from pts_hml.acionamentos_central a where a.agente = c.agente) ult, retomada_d8.encerrada(c.agente) enc, retomada_d8.delegacao(j.id) deleg, null::jsonb projetos
+       from pts_hml.janelas j join pts_hml.canais c on j.agentes ? c.agente
+      where j.encerrada_em is null and j.fim > now() and coalesce(retomada_d8.cfg('agentes'), '["dev1-claude", "desenvolvedor-3"]') ? c.agente
+-     order by c.agente, j.id desc
++     order by c.agente, j.id desc) w
++    union all
++    select null, v.inicio, v.ate, null, v.agente, true, c.intervalo_min, c.limite_dia, c.emissor, v.s, (select max(a.em) from pts_hml.acionamentos_central a where a.agente = v.agente), retomada_d8.encerrada(v.agente), v.deleg, v.projetos
++      from retomada_d8.sem_janela() v join pts_hml.canais c on c.agente = v.agente where coalesce(retomada_d8.cfg('agentes'), '["dev1-claude", "desenvolvedor-3"]') ? v.agente
+   ), pode as (
+     select g.*, case
+         when g.fim <= now() + make_interval(mins => retomada_d8.prazo('folga')) then 'janela_no_fim'
+         when not coalesce((g.s->>'pode')::boolean, false) then coalesce(g.s->>'motivo', 'saldo')
+-        when (select count(*) from pts_hml.acionamentos_central a where a.agente = g.agente and a.em >= g.inicio) >= g.limite_dia then 'limite_do_canal'
++        when g.janela is not null and (select count(*) from pts_hml.acionamentos_central a where a.agente = g.agente and a.em >= g.inicio) >= g.limite_dia then 'limite_do_canal'
+         when not g.ativo then 'canal_desligado'
+         when not exists (select 1 from pts_hml.emissores e where e.id = g.emissor and e.ativo and (e.expira_em is null or e.expira_em > now())) then 'credencial'
+         when exists (select 1 from pts_hml.ordens o where o.para = g.agente and o.tipo <> 'controle' and o.estado in ('acionada', 'recebida', 'em_execucao')) then 'ocupado'
+@@ -92,20 +130,22 @@
+         (select a.em + interval '24 hours' from pts_hml.acionamentos_central a where a.agente = g.agente and a.em > now() - interval '48 hours' and pts_hml._janela_consome(a)
+           order by a.em desc offset greatest(coalesce((g.s->>'teto_24h')::int, 1), 1) - 1 limit 1)) livre_em
+       from ag g
+-  ), fila as materialized (select f.id, f.categoria from pts_hml.d4_fila_classificada(now()) f where f.categoria = 'pendente_valida'),
++  ), 
+   -- (a) ordem que a Joana já assinou, válida, dentro da janela, que ninguém aciona sozinho: retomar a MESMA
+   ord as (
+-    select p.agente, jsonb_agg(o.ordem_id order by o.id) lista, min(o.criada_em) desde from pode p join pts_hml.ordens o on o.para = p.agente join fila f on f.id = o.id
+-     where o.ord is not null and not o.reacionar and o.emissor_ord = 'joana' and o.tipo <> 'controle' and (p.escopo is null or p.escopo ? o.tarefa)
++    select p.agente, jsonb_agg(o.ordem_id order by o.id) lista, min(o.criada_em) desde from pode p join pts_hml.ordens o on o.para = p.agente join retomada_d8.fila() f on f.id = o.id
++     where p.janela is not null and o.ord is not null and not o.reacionar and o.emissor_ord = 'joana' and o.tipo <> 'controle' and (p.escopo is null or p.escopo ? o.tarefa)
+        and o.expira_em >= now() + make_interval(mins => coalesce(pts_hml.cfg('central_validade_min_min')::text::int, 25))
+        and (p.agente <> 'desenvolvedor-3' or pts_hml._d3_despertar_recusa(o.id) is null)
+        and not retomada_d8.suspensa(o.ordem_id) and not retomada_d8.tarefa_suspensa(o.tarefa) and not retomada_d8.recusada(p.agente, o.tarefa) group by 1
+   -- (b) tarefa que o Renato assinou no escopo desta janela, aberta e sem nenhuma ordem viva: decidir o próximo passo. Escopo "*" não identifica trabalho: não conta
+   ), tar as (
+     select p.agente, jsonb_agg(t.id order by t.id) lista, min(greatest(t.criado_em, u.fim)) desde
+-      from pode p join pts_hml.tarefas t on p.escopo ? t.id or (p.escopo is null and p.deleg is not null and exists (select 1 from pts_hml.ordens w where w.tarefa = t.id and w.para = p.agente and w.tipo <> 'controle' and w.emissor_ord = 'joana' and w.atualizada_em >= p.inicio))
++      from pode p join pts_hml.tarefas t on p.escopo ? t.id or (p.escopo is null and p.deleg is not null and exists (select 1 from pts_hml.ordens w where w.tarefa = t.id and w.para = p.agente and w.tipo <> 'controle' and w.emissor_ord = 'joana'
++            -- a ordem interrompida conta até vencer: a janela delegada pode ter sido renovada ou fechada nesse meio tempo
++            and greatest(w.atualizada_em, case when w.estado in ('pendente', 'impedida') then least(w.expira_em, now()) end) >= p.inicio) and (p.projetos is null or p.projetos ? t.projeto))
+       left join lateral (select max(o.atualizada_em) fim, max(o.criada_em) nova from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle') u on true
+-     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null and not retomada_d8.tarefa_suspensa(t.id) and not retomada_d8.recusada(p.agente, t.id)
++     where t.ambiente = 'homologacao' and t.estado in ('atribuida', 'em_execucao', 'executada', 'em_teste') and t.bloqueio is null and not retomada_d8.tarefa_suspensa(t.id) and not retomada_d8.nativa_cuida(t.id) and not retomada_d8.recusada(p.agente, t.id)
+        and not exists (select 1 from pts_hml.ordens o where o.tarefa = t.id and o.tipo <> 'controle'
+              and (o.estado in ('acionada', 'recebida', 'em_execucao') or (o.estado in ('pendente', 'impedida') and coalesce(o.expira_em, 'infinity') > now())))
+        -- decisão do Renato em aberto segura a tarefa. A de impedimento anterior à última ordem já foi superada; "agente parado" é aviso do motor, não decisão
+@@ -118,7 +158,7 @@
+   select p.janela, p.agente, p.motivo, greatest(p.livre_em, least(ord.desde, tar.desde)), (p.s->>'saldo')::int, coalesce(ord.lista, '[]'), coalesce(tar.lista, '[]'),
+       (select coalesce(max(o.id), 0) || '.' || coalesce(max(a.id), 0) from pts_hml.ordens o left join pts_hml.ordem_atividade a on a.ordem = o.id and a.fase in ('conclusao', 'impedimento')
+         where o.para = p.agente or p.escopo ? o.tarefa)
+-      || '.' || (select coalesce(max(o.id), 0) from pts_hml.ordens o where o.para = p.agente and o.tipo <> 'controle' and o.estado = 'pendente' and o.expira_em <= now()), coalesce(-p.deleg, p.janela)
++      || '.' || (select coalesce(max(o.id), 0) from pts_hml.ordens o where o.para = p.agente and o.tipo <> 'controle' and o.estado in ('pendente', 'impedida') and o.expira_em <= now()), coalesce(-p.deleg, p.janela)
+     from pode p left join ord using (agente) left join tar using (agente) $$;
+ 
+ -- a última vez em que a Joana viu ou mexeu na fila (p_tudo = false), ou usou o conector para qualquer coisa (true)

@@ -1,5 +1,8 @@
+✔ RV-08 pedido do titular que a nativa ainda vai emitir não é oferecido à Joana do ChatGPT
+✔ RV-09 consequência: um pedido só, seguido pelos dois lados, gera uma ordem só
+✔ RV-10 depois que a nativa emitiu e o D1 concluiu, a tarefa volta a ser oferecida para o próximo passo
 ✔ NR-01 a estrutura do laboratório é a do HML: colunas de intencoes e funções do encaminhamento
 ✔ NR-02 "Não encaminhe esse pedido ainda", antes de haver ordem: a tarefa não é oferecida. Sem a suspensão, seria
 ✔ NR-03 "Cancele esse pedido": a tarefa não é oferecida
 ✔ NR-04 pedido com ordem pendente na Central: suspenso, nem a ordem nem a tarefa são oferecidas, também depois de a ordem vencer
-nativa r9.1: 4 aprovados, 0 reprovados
+nativa r9.1: 7 aprovados, 0 reprovados

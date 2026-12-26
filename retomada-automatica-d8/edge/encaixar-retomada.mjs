@@ -14,7 +14,7 @@ trocar(/const LER_DEV = \{/, () => `const DEF_RETOMADA = { name: EVENTO_RETOMADA
   payloadSchema: { type: "object", required: ["aviso", "porque", "texto", "desenvolvedores", "lembrete"], additionalProperties: false,
     properties: { aviso: { type: "integer" }, porque: { type: "string", enum: ["liberado", "parado"] }, texto: { type: "string" }, lembrete: { type: "integer", minimum: 0, maximum: 1 },
       desenvolvedores: { type: "array", items: { type: "object", required: ["agente", "saldo", "liberado_em", "janela", "janela_ate", "ordens", "tarefas"], additionalProperties: false,
-        properties: { agente: { type: "string" }, saldo: { type: "integer" }, liberado_em: { type: "string" }, janela: { type: ["string", "null"] }, janela_ate: { type: "string" },
+        properties: { agente: { type: "string" }, saldo: { type: "integer" }, liberado_em: { type: "string" }, janela: { type: ["string", "null"] }, janela_ate: { type: ["string", "null"] },
           ordens: { type: "array", items: { type: "string" } }, tarefas: { type: "array", items: { type: "string" } } } } } } } };
 const LER_DEV = {`);
 trocar(/events: \[(DEF_[A-Z_, ]+)\]/, (_, l) => `events: [${l}, DEF_RETOMADA]`);

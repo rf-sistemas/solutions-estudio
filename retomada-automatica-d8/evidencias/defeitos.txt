@@ -1,5 +1,3 @@
-== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
-== coantes: o que já existe; cobase: + coordenação
 ✔ defeito 1 pego por RT-01: ignora o intervalo
 ✔ defeito 2 pego por RT-01: não guarda que já avisou desta situação
 ✔ defeito 3 pego por RT-02: interruptor ignorado
@@ -34,4 +32,16 @@
 ✔ defeito 32 pego por D5-06: I-4: manda retomar o que a janela delegada recusa
 ✔ defeito 33 pego por D5-07: I-5: cada renovação de janela repete o aviso
 ✔ defeito 34 pego por D5-08: I-6: silêncio depois de ordem vencida
-defeitos: 34 pegos de 34
+✔ defeito 35 pego por FI-01: C-7: janela delegada fechada esconde a tarefa interrompida
+✔ defeito 36 pego por FI-04: C-7: avisa com o agente pausado
+✔ defeito 37 pego por FI-08: C-7: tarefa de projeto fora da delegação
+✔ defeito 38 pego por FI-08: C-7: delegação desligada ainda conta
+✔ defeito 39 pego por FI-08: C-7: delegação no fim, sem tempo para janela
+✔ defeito 40 pego por FI-12: C-7: avisa no limite de 24 h (sem a trava nem a previsão da vaga)
+✔ defeito 41 pego por FI-12: C-7: avisa com o plano recusando
+✔ defeito 42 pego por FI-12: C-7: avisa agente sem prontidão
+✔ defeito 43 pego por FI-07: C-7: janela renovada perde a tarefa interrompida
+✔ defeito 44 pego por FI-07: C-7: impedida que vence não é situação nova
+✔ defeito 45 pego por CP-06: C-9: ordem já superada volta a ser oferecida
+✔ defeito 46 pego por CP-06: C-9: duplicada na mesma chave
+defeitos: 46 pegos de 46
