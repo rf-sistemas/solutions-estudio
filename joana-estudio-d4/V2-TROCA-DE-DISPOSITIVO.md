@@ -25,9 +25,9 @@ Sem conversa lembrada no aparelho, o adaptador pergunta ao servidor (`meus_pedid
 Banco, rota, página e encaixe não mudam. A volta é o arquivo anterior.
 
 ## Alinhamento com o D1
-1. **Fica com o D1:** `joana_memoria._ret_veto` aceitar "prossiga com o pedido da mensagem N" vindo de outra conversa do mesmo titular e do mesmo projeto, só com o número certo (V-2 de banco no parecer). Continua necessário para conversas que já foram separadas e para quem toca "+ Nova".
-2. **Aplicar da sugestão do D3 só a parte de banco e de função.** O trecho `D-1` do `sugestao/aplicar.mjs`, do adaptador, é substituído por esta entrega e não encontra mais a âncora.
-3. **As duas partes são independentes.** Qualquer uma pode entrar primeiro. Juntas, os cinco casos IV-4 do D3 passam.
+1. **A parte de banco já foi entregue pelo D1** em `bb3aecb` (`sql/retorno_vetos.sql`): "prossiga com o pedido da mensagem N" vindo de outra conversa solta o ciclo só com o mesmo titular, o mesmo projeto e o número certo. Continua necessária para conversas que já foram separadas e para quem toca "+ Nova".
+2. **Testado junto.** `bb3aecb` com esta entrega: junção sem conflito, 34 de 34 na suíte do D1 (com os IV-4 e a RA-5), 17 de 17 no adaptador e 2 de 2 nos dois navegadores. Nenhum arquivo é tocado pelos dois.
+3. **Não aplicar a âncora do adaptador citada no LEIA-ME do D1** (trecho `D-1` do `sugestao/aplicar.mjs`): esta entrega a substitui. As duas partes são independentes e qualquer uma pode entrar primeiro.
 4. **Teste C-06 de `testes/joana/consolidada.test.mjs`** supõe que página nova abre conversa nova. Proposta de uma linha, antes do envio dele: `await p.click("#btNova"); await p.waitForTimeout(20);`. O arquivo é do D1 e não foi alterado aqui.
 
 ## Para o D7
