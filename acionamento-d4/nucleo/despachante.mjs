@@ -3,6 +3,7 @@
 // Portas injetadas: rpc (banco), assinar (chave do emissor), disparar (canal do agente). Em produção as três ficam na Edge.
 import { randomUUID } from "node:crypto";
 import { distribuir, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao, salvarEstado, carregarEstado, DESENVOLVEDORES, ESPECIALIDADES, Registro, escopo } from "./pecas.mjs";
+import { encerradas, semGasto } from "./encerradas.mjs";
 const D4D8 = /^desenvolvedor-[4-8]$/;
 
 /**
@@ -40,7 +41,7 @@ export async function rodada(portas, opc) {
     // 1. recuperação: sessão sem sinal (D4) e acionamento sem recebimento (ciclo oficial da Central, 1 reacionamento)
     const recuperacao = await ac("vigiar");
     // 2. retrato e distribuição
-    const [painel, sit, d2, dems, lido, conc] = [await rpc("pts_central", "painel", { dias: 7 }), await rpc("pts_central_janela", "situacao"), await ac("disponibilidade"), await ac("demandas"), await ac("estado_ler"), [...await ac("conclusoes"), ...(fx ? await fx.conclusoes() : [])]];
+    const [painel, sit, d2, dems, lido, conc, acomp] = [await rpc("pts_central", "painel", { dias: 7 }), await rpc("pts_central_janela", "situacao"), await ac("disponibilidade"), await ac("demandas"), await ac("estado_ler"), [...await ac("conclusoes"), ...(fx ? await fx.conclusoes() : [])], await ac("acompanhar")];
     const centrais = fx ? await fx.livres() : {};
     const para = new Map([...painel.ordens.map((o) => [o.codigo, o.para]), ...conc.map((c) => [c.ordem, c.para])]);
     const livre = Object.fromEntries(DESENVOLVEDORES.map(({ id }) => [id, D4D8.test(id) ? ["livre", "ocupado"].includes(d2.agentes[id]?.situacao) : centrais[id] === true]));   // sem fluxo, D1–D3 não são acionados por aqui
@@ -48,10 +49,14 @@ export async function rodada(portas, opc) {
     const estado = lido.texto ? carregarEstado(lido.texto) : null;
     const presas = fx ? await fx.presas([...new Set([...(estado?.demandas ?? []).filter((x) => x.situacao === "pendente").map((x) => x.id), ...abertas.map((x) => x.dados.id)])]) : {};
     const segura = (l) => l.map((x) => (x.id in presas && (x.situacao ?? "pendente") === "pendente" ? { ...x, situacao: "em_espera" } : x));
-    if (estado) estado.demandas = segura(estado.demandas);
-    const plano = distribuir({ lido_em: d2.lido_em, painel, janelaCentral: sit.aberta, janela: livre, registro: opc.registro, desenvolvedores: DESENVOLVEDORES, especialidades: fx?.especialidades ?? ESPECIALIDADES,
-      escopo, demandas: segura(abertas.map((x) => x.dados)), conclusoes: conc, estado },
+    // demanda com ordem cancelada (ou fora do alcance do painel) não é sugerida e não toma a vez de outra
+    const enc = encerradas(abertas, acomp.execucoes, new Set(painel.ordens.map((o) => o.codigo))), salvas = new Set((estado?.demandas ?? []).map((x) => x.id));
+    const novasNoEstado = abertas.map((x) => x.dados).filter((x) => !salvas.has(x.id)), todas = [...(estado?.demandas ?? []), ...novasNoEstado];
+    if (estado) estado.demandas = enc.marcar(segura(estado.demandas), todas);
+    const plano = distribuir({ lido_em: d2.lido_em, painel: semGasto(painel, acomp.execucoes), janelaCentral: sit.aberta, janela: livre, registro: opc.registro, desenvolvedores: DESENVOLVEDORES, especialidades: fx?.especialidades ?? ESPECIALIDADES,
+      escopo, demandas: enc.marcar(segura(novasNoEstado), todas), conclusoes: conc, estado },
       { avaliarAcionamento: Registro.avaliarAcionamento, classificarFila, conferirDuplicidade, lerEntrega, lerParecerVinculado, conferirConclusao: conferirEntregaDe(opc.registro, (c) => para.get(c)) }, new Date(Math.max(agora().getTime(), Date.parse(d2.lido_em))));
+    enc.desfazer(plano.demandas); plano.aguardando.push(...enc.motivos());
     for (const x of new Set([...plano.demandas, ...plano.estado.demandas])) if (x.situacao === "em_espera") x.situacao = "pendente";   // a espera é só desta rodada
     const g = await ac("estado_gravar", { dono, lida: lido.versao, texto: salvarEstado(plano.estado) });
     if (g.status !== 201) return { executou: false, motivo: "estado da distribuição: " + g.erro };

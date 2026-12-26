@@ -47,7 +47,6 @@ b1dad4d1a6b75549773772a41a53b1564533c6e6ca842e324e3b8b33c57e64e6  ./sql/d4_canal
 7973c114640b6972a1ce2f63078a73851369e04e72f92ddb79ea0e9983b79db3  ./sql/d4_canal_varias_tarefas_volta.sql
 17ad1ae15f6329bae744b8c92349eaffdaa3e2a53ed713421b2744392747c877  ./sql/d4_coordenacao.sql
 6e03eba2160ec2b453b2920db35bdfa05a7b562fbf76cf800fda8e81a79530af  ./sql/d4_coordenacao_volta.sql
-5042d2851660c2b0a486b037069563a3520cb949d3626baeafbfce04b09a7d39  ./testes/apoio/d3-direto/SHA256SUMS
 e1f94fc9ddcc4695d1ff5deda7007abb52e7e8453f23970eb19683d3787d53cd  ./testes/apoio/d3-direto/d3-direto-edge.sql
 625e302c00a3882bbb2661ddd8a68b1aa24bcc0b97d07fa09ff0dfdd700fa218  ./testes/apoio/d3-direto/d3-direto-tabelas.sql
 bcceb8b8befa406d9cbab50e100e0e1f8d7e48d777baea3ec82cf91c046f125d  ./testes/base.sh
@@ -55,7 +54,7 @@ bcceb8b8befa406d9cbab50e100e0e1f8d7e48d777baea3ec82cf91c046f125d  ./testes/base.
 183217c75b312b82bb67a61bb70e40e8c8375c704ac9c54c0117c412e3cad2dd  ./testes/conjunto/conjunto.test.mjs
 8b073e82a044aef4f38aee50e29485af4b2fe949edc2edf9085e7e2806c21932  ./testes/conjunto/mutacoes.sh
 5ca6b428881259b169e18f4a6384c1c0a41dc2f29792b91ca21fba5809192145  ./testes/conjunto/rodar.sh
-0845b9326edac75ee4eb1d227732c99277ae379f747d8418b738a8bb03894e4e  ./testes/coordenacao.test.mjs
+31c5c095f38e3f27ead82ee1d758a9ca59b500f82b1a95647b81c2bcd1495b4e  ./testes/coordenacao.test.mjs
 acb5644ffc6c56796a3b91843f537c894b7e3203f8e9809c1664880a3dfd1472  ./testes/credencial/coordenador-d1/retomada.mjs
 b5d5dae12d1642e50ab96080280ac9f93a037b2511aca1580899d2521e20ab56  ./testes/credencial/credencial.test.mjs
 4b0a7ebc2989e6bc0ac7938d9aefdc67e5811f57b7027256169c2cb6829fd3df  ./testes/credencial/rodar.sh

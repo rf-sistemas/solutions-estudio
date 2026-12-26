@@ -1,7 +1,7 @@
 // D4 · coordenação pela Joana — fluxo inteiro no PG16 descartável, com as peças reais: canal, Central, acionamento, distribuidor (D1),
 // Registro (D7), núcleo da Joana integral (D1, com o patch proposto) e a rota do canal. Rodar: bash coordenacao-d4/testes/rodar.sh
 import test from "node:test"; import assert from "node:assert/strict"; import crypto from "node:crypto";
-import { novo, item, D, ANA, BRUNO, LOGIN, Joana, sha, assinarPasskey, outraChave } from "./lab.mjs";
+import { novo, item, D, ANA, BRUNO, LOGIN, Joana, sha, sha1, assinarPasskey, outraChave } from "./lab.mjs";
 import { registroReal } from "../../acionamento-d4/nucleo/pecas.mjs"; import { rodada } from "../../acionamento-d4/nucleo/despachante.mjs"; import { montarAutorizacao, montarComplemento } from "../cliente/coordenacao-cliente.mjs";
 import { montarInterrupcao } from "../cliente/interrupcao-cliente.mjs"; import { Ordens } from "../../acionamento-d4/nucleo/pecas.mjs";
 import { textoProposta, conferirProposta, conferirOrdem, invisivel, sha256 } from "../nucleo/conferencia.mjs"; import { agente } from "../../acionamento-d4/laboratorio/lab.mjs";
@@ -443,3 +443,9 @@ caso("CO-55 IMP-1 (D1) e IA-1 (D3): sem a autorização, a ordem continua na cus
   await admin(l, `update pts_hml.ordens set tipo = 'controle' where ordem_id = '${o.codigo}'`); await acusada("IMP-1: tipo trocado");
   await admin(l, "delete from pts_hml.d4_co_ordens"); await acusada("sem o vínculo, pela fila");
   await admin(l, `update pts_hml.ordens set texto = replace(texto, 'Proposta PRP-', 'Proposta X') where ordem_id = '${o.codigo}'`); await acusada("sem a marca no texto, pela fila"); });
+
+caso("CO-56 fila com canceladas, D1, D3 e D6 juntos: o item seguinte de cada um sai na rodada seguinte, sem recusa repetida, e a auditoria cancelada não segura a do outro item", async (novo) => {
+  const l = await novo(), c = await l.pronto([item(1), item(1, "Segundo do D1"), item(6, "Primeiro do D6"), item(6, "Segundo do D6")]), de = (os, n) => os.find((x) => x.demanda === `${c.prp}-${n}`); await l.rodar(); await l.janela(c.prp); await l.rodar(); let os = await l.ordens(c.prp); assert.ok(de(os, 1) && de(os, 3) && !de(os, 2) && !de(os, 4), J(os.map((x) => x.demanda)));
+  for (const n of [1, 3]) assert.equal((await interr(l, c, await envInt(l, c, de(os, n).codigo))).status, 201); await l.passar(31); let r = await l.rodar(); assert.deepEqual(r.emitidas.map((x) => x.demanda).sort(), [`${c.prp}-2`, `${c.prp}-4`]); assert.equal(r.recusadas.length, 0, J(r.recusadas)); assert.equal(r.acionadas.length, 2, J(r.esperando));
+  os = await l.ordens(c.prp); await l.entrega(l.rot.recebidos.find((x) => x.codigo === de(os, 4).codigo)); const d1 = de(os, 2).codigo; await l.fase(d1, "dev1-claude", "ok", "recebida"); await l.fase(d1, "dev1-claude", `Feito.\nENTREGA: repo=rf-sistemas/solutions-estudio ramo=entrega/${d1.toLowerCase()} commit=${sha1(d1)}`); r = await l.rodar(); assert.equal(r.emitidas.length, 1, J(r.recusadas)); const [aud] = r.emitidas, outra = aud.demanda.includes("-2-") ? "-4-AUD1" : "-2-AUD1";
+  assert.equal((await interr(l, c, await envInt(l, c, aud.codigo))).status, 201); await l.passar(31); r = await l.rodar(); assert.deepEqual(r.emitidas.map((x) => x.demanda), [c.prp + outra], J(r.motivos)); assert.equal(r.recusadas.length, 0); });

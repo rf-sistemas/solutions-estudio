@@ -1,0 +1,128 @@
+Correção da fila presa por demandas canceladas (D4, 26/12/2026). Só laboratório: bancos PostgreSQL 16 descartáveis, chaves e rotinas de teste.
+
+== Com a correção: fila.sh
+✔ FC-01 cancelada não volta a ser sugerida nem recusada, em seis rodadas, e a próxima do mesmo agente sai já na primeira
+✔ FC-02 três canceladas na frente, mais antigas e com prioridade maior: as válidas saem uma a uma, na ordem de prioridade
+✔ FC-03 independência: D4 com cancelada, D6 trabalhando, D8 com impedida; cada um segue só pela própria fila
+✔ FC-04 todos com cancelada ao mesmo tempo: todos retomam na mesma rodada
+✔ FC-05 demanda nova com a MESMA tarefa e finalidade da cancelada: sai, e a conclusão e a auditoria são dela, não da antiga
+✔ FC-06 continuação pela rota da Joana, sem demanda nova: continua valendo para a demanda original, como antes
+✔ FC-07 quem depende da cancelada não é liberado; o motivo diz por quê, e as outras não esperam por ele
+✔ FC-08 válidas preservadas: vencida na fila é trocada, impedida continua reservada, em curso e concluída não repetem
+✔ FC-09 ordem antiga demais para o painel (7 dias): a cancelada não volta, e a impedida continua reservada sem tomar a vez
+✔ FC-10 cancelada em cada momento (na fila, acionada, recebida, em execução): nenhuma volta
+✔ FC-11 cancelar no meio de rodadas simultâneas: uma ordem por demanda, e a seguinte sai
+✔ FC-12 registrar de novo a mesma demanda não a ressuscita, nem com o estado da distribuição perdido
+✔ FC-13 reversão no meio do caminho: a versão anterior lê o estado salvo por esta (o defeito volta, nada se perde), e esta o retoma
+✔ FC-14 cancelar não gasta o dia do agente: seis canceladas antes de sair não param o D4; o teto real de acionamentos continua valendo
+✔ FC-15 cancelada que chegou a ser acionada continua contando no teto do dia; a ordem de cancelar, não
+✔ FC-16 vencida na fila sem ninguém receber, mesmo fora do painel: continua válida e gera outra ordem
+fila: 16 aprovados, 0 reprovados
+
+== Sem a correção (despachante do 8712f73), mesmos casos: tem de reprovar
+✖ FC-01 cancelada não volta a ser sugerida nem recusada, em seis rodadas, e a próxima do mesmo agente sai já na primeira
+✖ FC-02 três canceladas na frente, mais antigas e com prioridade maior: as válidas saem uma a uma, na ordem de prioridade
+✖ FC-03 independência: D4 com cancelada, D6 trabalhando, D8 com impedida; cada um segue só pela própria fila
+✖ FC-04 todos com cancelada ao mesmo tempo: todos retomam na mesma rodada
+✖ FC-05 demanda nova com a MESMA tarefa e finalidade da cancelada: sai, e a conclusão e a auditoria são dela, não da antiga
+✔ FC-06 continuação pela rota da Joana, sem demanda nova: continua valendo para a demanda original, como antes
+✖ FC-07 quem depende da cancelada não é liberado; o motivo diz por quê, e as outras não esperam por ele
+✔ FC-08 válidas preservadas: vencida na fila é trocada, impedida continua reservada, em curso e concluída não repetem
+✖ FC-09 ordem antiga demais para o painel (7 dias): a cancelada não volta, e a impedida continua reservada sem tomar a vez
+✖ FC-10 cancelada em cada momento (na fila, acionada, recebida, em execução): nenhuma volta
+✖ FC-11 cancelar no meio de rodadas simultâneas: uma ordem por demanda, e a seguinte sai
+✖ FC-12 registrar de novo a mesma demanda não a ressuscita, nem com o estado da distribuição perdido
+✖ FC-13 reversão no meio do caminho: a versão anterior lê o estado salvo por esta (o defeito volta, nada se perde), e esta o retoma
+✖ FC-14 cancelar não gasta o dia do agente: seis canceladas antes de sair não param o D4; o teto real de acionamentos continua valendo
+✖ FC-15 cancelada que chegou a ser acionada continua contando no teto do dia; a ordem de cancelar, não
+✔ FC-16 vencida na fila sem ninguém receber, mesmo fora do painel: continua válida e gera outra ordem
+fila: 3 aprovados, 13 reprovados
+
+== Defeitos plantados: fila-mutacoes.sh
+C0 controle (sem mudança; tem de passar): VIVA
+F1 cancelada volta a ser sugerida: pega
+F2 cancelada segura tarefa e finalidade: pega
+F3 cancelada sempre solta a finalidade: pega
+F4 cancelada libera quem depende dela: pega
+F5 vencida na fila também sai: pega
+F6 fora do painel volta a ser sugerida: pega
+F7 marca gravada no estado salvo: pega
+F8 finalidade não é devolvida: pega
+F9 cancelamento gasta o dia: pega
+F10 ordem de cancelar conta como uso: pega
+F11 cancelada antes de sair conta como uso: pega
+F12 cancelada que gastou deixa de contar: pega
+defeitos plantados: 12/12 pegos; controle vivo
+
+== Acionamento, testes de antes: rodar.sh
+ℹ pass 29
+ℹ fail 0
+mutações: 36/36 pegas; controle vivo
+
+== Coordenação: rodar.sh (55 de antes, mais o CO-56, rodado à parte)
+casos aprovados: 55; reprovados: 0
+✔ CO-56 aprovado
+
+== Coordenação com P-1, ritmo e conjunto do D1: conjunto/rodar.sh
+JI: 10 aprovados, 0 reprovados; JC: 10 aprovados, 0 reprovados
+
+== Janelas delegadas (8c498ab, sem alteração): janelas-delegadas-d4/testes/rodar.sh
+total: 94 ok, 0 falhas
+
+== Pacote do D7 (14277c8) sobre a correção: vencimento.sh, 1ª execução, 3 processos
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✖ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✖ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+✖ failing tests:
+vencimento: 7 aprovados, 2 reprovados
+(VE-08 levou 64 s e falhou nesta execução; isolado passou 2 de 2, e a execução completa seguinte passou. A causa do atraso não foi apurada)
+
+== vencimento.sh, 2ª execução completa, 2 processos
+✔ VE-01 relógio de verdade: a janela e a ordem vencem no meio da sessão; conclusão recusada sem gravar nada, impedimento guarda o commit e acorda a Joana uma vez
+✔ VE-02 seis em andamento quando a janela vence: D1 em 10 min, D3 em 45 e D4 a D8 em 30 sem sinal; todos viram um impedimento só, nenhum conclui e nada novo sai
+✔ VE-03 contraprova: janela nova e reabertura assinada NÃO revivem a ordem vencida, e a mesma finalidade fica presa até ela ser cancelada
+✔ VE-04 recuperação completa: cancelar a vencida e emitir a continuação; a sessão nova parte do commit salvo, conclui uma vez, e a sessão antiga não estraga nada
+✔ VE-05 a sessão morreu antes de avisar: o ponto salvo no último sinal basta para continuar; quem não salvou aparece sem commit
+✔ VE-06 conclusão gravada no último instante com a resposta perdida: repetir depois do vencimento confirma a mesma, sem segunda conclusão
+✔ VE-07 acionada e não recebida quando a janela vence: ninguém a recebe, nem com janela nova; a Central a impede e, cancelada, a ordem nova sai
+✔ VE-08 a sessão que fecha a tempo não perde nada: avisada a 30 min, conclui antes do fim, e a ordem seguinte sai na janela nova sem intervenção
+✖ VE-09 limite conhecido do distribuidor (peça do D4, não alterada): depois do cancelamento, a demanda antiga prende a vez do agente em toda rodada; a ordem pela rota da Joana sai mesmo assim
+✖ failing tests:
+vencimento: 8 aprovados, 1 reprovados
+(VE-09 é o teste em que o D7 registrou o defeito como limite conhecido: reprova porque o defeito acabou)
+
+== delegadas.sh
+✔ JI-01 cadastro, vigia e depois as janelas do D4; volta na ordem inversa: nenhuma recusa e banco idêntico
+✔ JI-02 janelas do D4 primeiro, depois cadastro e vigia; volta na ordem inversa
+✔ JI-03 tirar só as janelas do D4, com o pacote instalado: a vigia continua e responde como sem elas
+✔ JI-04 tirar só o pacote, com as janelas do D4 instaladas: sobra exatamente a peça do D4
+✔ JI-05 conferir.sql do D4 com o pacote junto: tudo certo
+✔ JI-06 instaladas e desligadas, ou ligadas sem assinatura: nenhuma janela abre e a delegação é nula para a vigia
+✔ JI-07 agentes que faltam: sem cadastro falta canal; com cadastro e sem credencial falta o emissor; nos dois, o interruptor e a medição da função
+✔ JI-08 textos das seis etapas aceitos pelo leitor do D4, com 4 por janela e 6 em 24 horas de D4 a D8
+✔ JI-09 o cliente do D4 e as funções da vigia não são de ninguém de fora
+✔ JI-10 as propostas do D4 e as deste pacote entram na pts-hml v2.14-d3 e na tela do main nas duas ordens, com o mesmo resultado
+✔ JI-11 conector v28 e v31 do D1: com a linha de saúde do D4 e a peça deste pacote, a lista publicada tem D1 a D8
+✔ JN-02 ordem da Joana para o D6 sem janela nenhuma: espera, a janela delegada abre sozinha, o acionamento sai uma vez e a ordem seguinte sai quando a primeira termina
+✔ JN-03 os cinco ao mesmo tempo, cada um na própria janela
+✔ JN-04 a janela renova com o D8 trabalhando: ele sinaliza e conclui uma vez, sem novo acionamento
+✔ JN-05 queda dentro da janela delegada: a vigia recupera, a trava de repetição do D4 deixa passar UM acionamento e outra sessão continua do ponto salvo
+✔ JN-06 distribuidor do D4 com demanda na fila e ninguém com janela: a vigia pede a janela, a demanda vira ordem, sai uma vez, e janela ociosa não fica reabrindo
+✔ JN-07 limites aprovados: no sexto acionamento em 24 horas a ordem seguinte espera, sem impedimento, e sai quando o saldo libera
+✔ JN-08 revogar no meio: quem trabalha termina, nada novo sai e a ordem na fila continua pendente
+✔ JN-09 o agente pausado pela Joana: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-09 o interruptor do acionamento desligado: a ordem espera na fila e sai quando ele volta; nunca vira impedimento
+✔ JN-10 avisos com a delegação: janela que renova sozinha não pede assinatura, folga não é parada, e ordem presa sem janela avisa uma vez com o motivo
+✔ JN-11 janela assinada e delegação juntas: a do Renato prevalece; perto do fim só avisa se nela houver alguém de fora da delegação; revogada, volta o aviso de operação parada
+✔ JN-12 desativar um agente com janela delegada aberta e ordem na fila: nada sai, a ordem espera, os outros seguem; ao reativar, ela sai
+✔ JN-13 mudar o limite de um agente com a delegação ligada: pausar fecha a janela dele, o arquivo entra e retomar abre com o número novo
+✔ JN-14 tudo ao mesmo tempo (rodada do D4, vigia, ciclo da Central e distribuidor, três de cada): cada ordem sai uma vez e cada agente tem uma janela
+✔ JN-15 o D1 na mesma delegação: a ordem dele sai pela janela dele e a rotina abre com o início rápido da ponte publicada, junto com o D6
+✔ JN-16 prontidão medida pela própria Central: com o pacote inteiro no lugar nada falta; conector sem o D6 ou identidade do D7 inativa seguram só eles, sem gastar acionamento, e a vigia diz o motivo
+janelas delegadas: 16 aprovados, 0 reprovados

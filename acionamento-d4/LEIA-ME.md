@@ -10,6 +10,8 @@ bash acionamento-d4/testes/mutacoes.sh         # 36 defeitos plantados + 1 contr
 bash acionamento-d4/demonstracao/rodar.sh      # refaz gravacao.json e index.html
 ```
 
+Fila com demandas canceladas (26/12/2026): `CORRECAO-FILA.md`.
+
 Precisa de Node 22, PostgreSQL 16 e dos ramos `claude/d7-entrega5`, `claude/d1-maestro-piloto` e
 `claude/d1-mcp-v18` já buscados do solutions-estudio. `PORTA` separa execuções paralelas.
 O banco é descartável e as chaves são geradas na hora.
