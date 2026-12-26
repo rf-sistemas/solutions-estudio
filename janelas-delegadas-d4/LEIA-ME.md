@@ -1,6 +1,6 @@
 # D4 · janelas delegadas à Joana nativa (TSK-20261217-G1EB1T)
 
-Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `7006dcd`.
+Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `7006dcd` e a `8c498ab`; a última mudança corrige o B-1 (abaixo).
 
 ## O que muda
 Hoje toda janela exige a passkey do Renato, só existe uma por vez, e ordem que ficou pendente não sai sozinha.
@@ -42,6 +42,21 @@ Com a peça, o Renato assina **uma** delegação e a Joana cuida do resto:
 - Com item faltando: a janela não abre, a ordem não é solta, o disparo é recusado **antes** de registrar, nada é gasto e nada vira impedimento. Quando o item volta, a ordem sai sozinha.
 - `central.ts` da proposta confere endereço e token antes de registrar, inclusive em janela assinada pelo Renato. Nela, fora da delegação, a ordem fica pendente e a retomada continua a de hoje.
 
+## Correção do B-1
+Achado reproduzido pelo D1 em `029bc091`. A base é a proposta dele (`b1-limitar.patch`), só em `sql/janelas_delegadas.sql`: rodada e operação `limitar`.
+
+| Situação | Antes | Agora |
+|---|---|---|
+| Teto do dia usado, ordem esperando, janela parada 60 min | fechava como "sem trabalho" e a ordem não saía mais | fecha como "limite de 24 h usado"; liberado o saldo, a janela reabre e a ordem sai |
+| Saldo libera (ou o Renato devolve o limite) no mesmo minuto em que a janela completa 60 min parada | a proposta do D1 ainda perdia a ordem | a janela ganha mais um prazo e a ordem sai |
+| Reduzir `janela` ou `horas` com a janela aberta | a antiga seguia valendo | é trocada na hora; se não couber outra, fecha |
+| Reduzir com um disparo sendo gravado | a resposta não esperava | espera o disparo, como em revogar |
+| Reduzir um campo depois de outro | o segundo apagava o primeiro | cada campo fica; `limitar` sem campo nenhum volta ao assinado |
+| `limitar` pela rotina | desfazia a redução do Renato | recusado (`so_renato`) |
+
+- A troca começa contagem nova: com 5 de 6 usados e redução para 2, ainda podem sair 2, dentro do teto do dia. "Por janela" continua renovando até o teto do dia; quem limita o total é `dia`.
+- Reversão só desta correção: `git revert` do commit. Com a peça já instalada, volta completa e reinstalação da versão anterior.
+
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
 - Uma janela por agente e um disparo por ordem, por trava do banco, com qualquer número de chamadas ao mesmo tempo.
@@ -55,7 +70,7 @@ Com a peça, o Renato assina **uma** delegação e a Joana cuida do resto:
 - `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
 - `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (94 na r5, 91 com `NATIVA_V=r4`), `mutacoes.sh` (87; `PARTE=0 DE=4` divide), `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
+- `testes/rodar.sh` (113 na r5, 110 com `NATIVA_V=r4`), `mutacoes.sh` (99; `PARTE=0 DE=5` divide). `b1.test.mjs` é cópia fiel dos 12 casos do D1; `limites.test.mjs` traz mais 7, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
 
 ## Ordem de instalação (só com autorização do Renato)
 1. `d1_chave_renato()`, `d1_passkey_banco.sql` e, se for usado, `d1_janela_passkey.sql` (`8712f73`), que ainda não estão no HML. O último entra **antes** desta peça; se entrar depois, o `conferir.sql` acusa.
@@ -75,8 +90,9 @@ D4 a D8: antes, o pacote de acionamento e o cadastro do D7 (`a9b6654`). O roteir
 2. **Ordem pendente sai sozinha.** A JANELA/2 dizia que não. Vale só em janela delegada, para ordem válida e nunca acionada.
 3. **Quem abre.** O banco não confere a assinatura Ed25519 da Joana. Dentro da delegação, basta a chave de serviço para abrir; os limites assinados é que contêm.
 4. **Disparo repetido (achado, já existia).** Dois ciclos da função `pts-hml` ao mesmo tempo podiam disparar a mesma ordem duas vezes. A trava nova impede isso nas janelas delegadas. Nas demais continua como está, e um ciclo sobreposto ainda pode registrar impedimento por intervalo numa ordem recém-disparada: dono, D1.
-5. **Falta de prontidão nunca impede.** A ordem espera até vencer. O motivo aparece na situação e em um evento por mudança.
-6. **Achado na r5 (dono, D1).** "Não encaminhe esse pedido nem abra a janela do D1" escapa do veto da r5, por causa do "nem". Com "ainda e não abra" funciona. O encaixe não abre janela nesse caso, mas o pedido pode ser encaminhado.
+5. **Caso de fronteira ainda aberto, fora do B-1.** Se a prontidão voltar exatamente no minuto em que a janela completa 60 min parada, ela pode fechar como "sem trabalho" e a ordem esperar outra abertura. Não foi mexido, porque a ordem era só o B-1.
+6. **Falta de prontidão nunca impede.** A ordem espera até vencer. O motivo aparece na situação e em um evento por mudança.
+7. **Achado na r5 (dono, D1).** "Não encaminhe esse pedido nem abra a janela do D1" escapa do veto da r5, por causa do "nem". Com "ainda e não abra" funciona. O encaixe não abre janela nesse caso, mas o pedido pode ser encaminhado.
 
 ## Limites
 - O token da rotina é conferido por existir e o endereço pelo formato. Saber se o token é aceito exigiria um disparo de verdade.
