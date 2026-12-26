@@ -1,6 +1,6 @@
 # D4 · janelas delegadas à Joana nativa (TSK-20261217-G1EB1T)
 
-Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `5bc62c8`; a última mudança está em "Cadastro válido e novo B-1".
+Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `5bc62c8`; as últimas mudanças estão em "Cadastro válido e novo B-1" e "J-1, J-2 e J-3".
 
 ## O que muda
 Hoje toda janela exige a passkey do Renato, só existe uma por vez, e ordem que ficou pendente não sai sozinha.
@@ -108,6 +108,18 @@ Decisão do Renato de 26/12/2026: agente sem cadastro válido não integra autor
 
 Abrir e renovar ficam como estavam. Frase desconhecida ao retomar vira dúvida: nada muda e a resposta diz o trecho.
 
+## J-1, J-2 e J-3
+Parecer `9561940` do D3 sobre a `69eb3e6` (na `c45a63f`). Aplicados com o `aplicar-d4.mjs` dele, sem alteração.
+
+| Achado | Antes | Agora |
+|---|---|---|
+| J-1: "Retome as janelas do D1, o D3 já aprovou" (também "já aprovado pelo D3" e "tudo certo com o D3") | mexia no D1 e no D3 | só no D1. Vale para retomar, abrir, renovar e encerrar |
+| J-2: o cadastro muda no instante em que a assinatura é gravada | a assinatura podia valer depois da correção | a gravação inteira é desfeita e a delegação de antes continua; ao repetir, sai a recusa certa |
+| J-3: "Retome as janelas do D1. O Bruno já aprovou?" | tirava a pausa | dúvida: nada muda |
+
+- Resta do J-1: outras formas de citar o autor na mesma frase, como "Abra a janela do D1, aprovado pelo D3" (sem "já"), ainda valem para os dois em abrir, renovar e encerrar, dentro dos limites assinados. Em retomar, viram dúvida.
+- Não tratados, por não estarem na ordem: J-4, J-5 e J-6. O J-5 precisa ser fechado antes de incluir D4 a D8.
+
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
 - Uma janela por agente e um disparo por ordem, por trava do banco, com qualquer número de chamadas ao mesmo tempo.
@@ -121,7 +133,7 @@ Abrir e renovar ficam como estavam. Frase desconhecida ao retomar vira dúvida: 
 - `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
 - `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (142 na r5, 139 com `NATIVA_V=r4`), `mutacoes.sh` (138; `PARTE=0 DE=5` divide, `SO='^cadastro'` filtra). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/` (`r9-1.txt`: bancada do D1 com a nativa r9.1; `f4-antes-depois.txt`: ordem real na fila; `tela-d7.txt`: aceite do cadastro e tela do D7)
+- `testes/rodar.sh` (145 na r5, 142 com `NATIVA_V=r4`), `mutacoes.sh` (142; `PARTE=0 DE=5` divide, `SO='^cadastro'` filtra). `b1.test.mjs` traz os 12 casos do D1 (uma linha adaptada no B1-04, pelo L-1); `limites.test.mjs` traz mais 10 e `espera.test.mjs`, 10 do R-1, `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/` (`r9-1.txt`: bancada do D1 com a nativa r9.1; `f4-antes-depois.txt`: ordem real na fila; `tela-d7.txt`: aceite do cadastro e tela do D7; `j1-j3.txt`: só os testes afetados por J-1 a J-3, as demais saídas são da `69eb3e6`)
 
 ## Ordem de instalação (só com autorização do Renato)
 Passo a passo atual, com a nativa r9.1, os limites de até 200 e a volta: `ROTEIRO-INSTALACAO.md`. Abaixo, o resumo da peça.

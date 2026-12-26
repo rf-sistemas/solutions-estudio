@@ -1,6 +1,6 @@
 # D7 · assinatura única da delegação de janelas à Joana (TSK-20261217-G1EB1T)
 
-Integração de laboratório com a entrega final do D4 `69eb3e6` (cadastro válido, novo B-1, R-1, L-1, F-1 e F-4). Continua o `09d49e67`, que fica intacto. Roteiro da auditoria única: `AUDITORIA-D3.md`. Nada publicado, nada ligado, sem PR e sem despesa. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
+Integração de laboratório com a entrega final do D4 `ecd1db1`, aprovada pelo D3. Instalação desligada: `INSTALACAO-DESLIGADA.md`. Auditoria feita sobre a `c45a63f`: `AUDITORIA-D3.md`. Nada publicado, nada ligado, sem PR e sem despesa. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
 
 ## O que a tela faz
 - **Assinar:** desenvolvedores, capacidade de cada um (por janela, em 24 h, horas), projetos e validade (permanente ou com data, no horário da Bahia). Uma digital cobre a delegação inteira.
@@ -36,8 +36,8 @@ O `status` do corpo vai também como código HTTP, e o `codigo` do banco precisa
 Já usadas, sem mudança: `GET /painel/central?dias=7` (canais com `intervalo_min`, saldos e ordens, que já vêm), `GET /painel/resumo` (lista de projetos; sem o campo, a tela pede os códigos) e `GET /custodia/situacao`.
 
 ## Testes
-`bash testes/assinatura-delegacao/rodar.sh`: 58 (26 de regra e contrato, 16 de tela, 16 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 39 defeitos plantados.
-Os 16 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
+`bash testes/assinatura-delegacao/rodar.sh`: 59 (26 de regra e contrato, 16 de tela, 17 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 39 defeitos plantados.
+Os 17 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
 O contrato é conferido contra os arquivos do D4: endereço, método, operações, corpo, faltas e acontecimentos. Se ele mudar um nome, AD-R21 ou AD-R22 acusa.
 Não testado: passkey do Renato, tablet físico e HML.
 

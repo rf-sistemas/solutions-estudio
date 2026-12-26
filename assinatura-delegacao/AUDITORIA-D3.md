@@ -1,5 +1,7 @@
 # Auditoria única do D3 · janelas autônomas, D4 + D7 (TSK-20261217-G1EB1T)
 
+**Concluída.** Este arquivo descreve a `c45a63f`, a versão auditada. Pareceres do D3: `9561940` e `dd1ca6b` (solutions-tests). Versão vigente: `INSTALACAO-DESLIGADA.md`.
+
 Um ramo só, com tudo: `claude/d7-limites-individuais`. Laboratório. Nada implantado, sem PR e sem despesa. A tela real nasce desligada (`data-ligado="0"`) e a peça do banco também.
 
 ## O que auditar
