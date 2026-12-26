@@ -1,0 +1,5 @@
+Código da r9.1 (919bde4), sem alteração. Comando: 'Encaminhe ao D1: crie o mural de avisos'
+consulta de imagens falhou | enviadas 0 anteriores 0 notas 1 | Registro: NÃO encaminhado. Motivo: a autorização não corresponde ao texto gravado. {"ord":0,"tsk":0,"fire":0,"vinculos":0,"intencoes":0,"respostas":1}
+imagem em mensagem anterior | enviadas 0 anteriores 1 notas 0 | Registro: NÃO encaminhado. Motivo: a autorização não corresponde ao texto gravado. {"ord":0,"tsk":0,"fire":0,"vinculos":0,"intencoes":0,"respostas":1}
+imagem na mensagem | enviadas 1 anteriores 0 notas 0 | Registro: NÃO encaminhado. Motivo: a autorização não corresponde ao texto gravado. {"ord":0,"tsk":0,"fire":0,"vinculos":0,"intencoes":0,"respostas":1}
+sem imagem | enviadas 0 anteriores 0 notas 0 | Registro: tarefa TSK-20261226-QS6JPZ; ordem ORD-20261226-VYESS25N emitida e D1 acionado em 26/12/2026 10:27 (Bahia). O retorno do D1 e do D3 aparece nesta conversa. {"ord":1,"tsk":1,"fire":1,"vinculos":1,"intencoes":1,"respostas":1}

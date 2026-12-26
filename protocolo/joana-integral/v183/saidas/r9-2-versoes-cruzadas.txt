@@ -1,0 +1,17 @@
+Função r9.1 (919bde4) com banco r9.2 [mensagens] tarefa/ordem/disparo após cada uma | última linha da resposta
+["crie o mural de avisos amanhã","sim"] 0/0/0 → 0/0/0 | Certo.
+["crie o mural de avisos até sexta"] 0/0/0 | Registro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio). Para ir direto, comece 
+["crie o mural de avisos"] 1/1/1 | Registro: tarefa TSK-20261226-ZZDQA3; ordem ORD-20261226-LRTQ2KHW emitida e D1 acionado em 26/12/2026 10:38 (Bahia). O retorno do 
+["crie o mural de avisos, com o aval do Bruno e do Renato","condição cumprida, encaminhe ao D1"] 0/0/0 → 0/0/0 | Registro: NÃO encaminhado. Motivo: a mensagem 3 não é uma autorização inequívoca deste pedido.
+["crie o mural de avisos, com o aval do Bruno","O Bruno aprovou, encaminhe ao D1"] 0/0/0 → 1/1/1 | Registro: tarefa TSK-20261226-0D6BPN; ordem ORD-20261226-UR1LWEP8 emitida e D1 acionado em 26/12/2026 10:38 (Bahia). O retorno do 
+["crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato.","O Bruno aprovou, encaminhe ao D1"] 0/0/0 → 0/0/0 | Registro: NÃO encaminhado. Motivo: a mensagem 3 não é uma autorização inequívoca deste pedido.
+["crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato.","condições cumpridas, encaminhe ao D1"] 0/0/0 → 0/0/0 | Certo.
+
+Função r9.2 com banco r9.1
+["crie o mural de avisos amanhã","sim"] 0/0/0 → 0/0/0 | Registro: nada foi encaminhado ainda: o pedido traz uma data em dúvida («amanhã»). Essa data é o prazo de entrega ou o dia de come
+["crie o mural de avisos até sexta"] 1/1/1 | Registro: tarefa TSK-20261226-F3HJ20; ordem ORD-20261226-M2QLU2X1 emitida e D1 acionado em 26/12/2026 10:38 (Bahia). O retorno do 
+["crie o mural de avisos"] 1/1/1 | Registro: tarefa TSK-20261226-V89QK4; ordem ORD-20261226-R4070X0M emitida e D1 acionado em 26/12/2026 10:38 (Bahia). O retorno do 
+["crie o mural de avisos, com o aval do Bruno e do Renato","condição cumprida, encaminhe ao D1"] 0/0/0 → 0/0/0 | Registro: nada foi encaminhado ainda: o pedido traz mais de uma condição, ou texto junto dela («com o aval do Bruno e do Renato»).
+["crie o mural de avisos, com o aval do Bruno","O Bruno aprovou, encaminhe ao D1"] 0/0/0 → 1/1/1 | Registro: tarefa TSK-20261226-DRMQD7; ordem ORD-20261226-8PFRCS2Q emitida e D1 acionado em 26/12/2026 10:38 (Bahia). O retorno do 
+["crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato.","O Bruno aprovou, encaminhe ao D1"] 0/0/0 → 0/0/0 | Registro: nada foi encaminhado ainda: o pedido traz mais de uma condição, ou texto junto dela («com o aval do Bruno»; «Falta a apr
+["crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato.","condições cumpridas, encaminhe ao D1"] 0/0/0 → 0/0/0 | Registro: NÃO encaminhado. Motivo: a mensagem 3 não é uma autorização inequívoca deste pedido.

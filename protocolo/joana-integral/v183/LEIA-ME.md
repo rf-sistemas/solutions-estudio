@@ -1,7 +1,46 @@
-# Joana nativa v1.8.3-r9.1 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 e r9 pelo D6)
+# Joana nativa v1.8.3-r9.2 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8, r9 e r9.2 pelo D6)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r9.2 (TSK-20261225-WR6XAD; D6, 26/12/2026, a pedido da Joana):** ajustes para operar sem assistência. Delta: `git diff 919bde4a6349c7ec7c2e479f27a70697f833266e -- protocolo/joana-integral/v183`. Só laboratório: nada foi aplicado nem publicado, e a versão do piloto assistido não muda. Vínculo (`encaminhar_login`), C-9 (`login_mcp`), janelas, Central, tabelas e permissões não foram tocados.
+
+## r9.2: o que mudou por ponto
+| Ponto | Antes (r9.1) | Agora | Prova |
+|---|---|---|---|
+| **Várias condições** (nota 37, limite 1 do D3) | "com o aval do Bruno. Falta a aprovação do Renato." + "O Bruno aprovou, encaminhe ao D1" → 1/1/1 | 0/0/0. A pergunta cita todas as condições. Só sai com resposta que fala de todas: "condições cumpridas, encaminhe ao D1", "condições dispensadas, encaminhe ao D1" ou "não são condições, encaminhe ao D1". Com uma condição só, quem aprovou tem de ser a pessoa daquela condição | R92-01 a 03; CT-28, CT-29; sonda NX-01 do D3 |
+| **Data ambígua** (nota 39, opção b do Renato) | "crie o mural amanhã" → 1/1/1 | 0/0/0 e a pergunta "Essa data é o prazo de entrega ou o dia de começar?". "sim" não basta. "é o prazo de entrega, encaminhe ao D1", "comece agora, encaminhe ao D1" ou "a data faz parte do pedido, encaminhe ao D1" → 1/1/1. "É para começar amanhã": a Joana diz que não agenda | R92-04, R92-05; CT-30, CT-31; sonda BR-03 do D3 |
+| **Prazo inequívoco** | "até sexta" perguntava; "prazo de entrega sexta" saía | os dois saem direto. Data que qualifica o produto ("as provas de amanhã", "toda segunda") também | CT-31 |
+| **Encaminhamento desligado** (nota 45) | o modelo podia escrever "será encaminhado quando a janela abrir" | pedido de execução, resposta a pergunta aberta ou veto com pedido: só o texto fixo, sem chamar o modelo. Em consulta, sai só a frase que promete encaminhar e entra "nada será encaminhado por aqui" | R92-07; CT-33, EN-14 |
+| **No banco** | — | `registrar` reaplica as mesmas regras e confere qual das três perguntas foi feita. A tarefa registra "CONDIÇÕES DO PEDIDO" ou "DATA DO PEDIDO" e a mensagem que resolveu | CT-32; SQ-07 (3.743 pares, função e banco iguais) |
+
+Condição e data ambígua no mesmo pedido: nenhuma resposta libera; a Joana pede para reenviar.
+
+| Arquivo | O quê |
+|---|---|
+| `joana_integral_v1_8_3_r9_2.sql` | **para o banco que já tem a r9.1**: 4 funções novas, 2 trocadas e a porta. PARA se a porta não for a da r9.1 (`302a464d7fb3…`) ou a da r9.2 (`306f74b6063f…`), ou com `encaminhar` ligado. Repetir não muda nada |
+| `joana_integral_v1_8_3_r9_2_volta.sql` | devolve a r9.1 idêntica (VL-06). PARA com `encaminhar` ligado |
+| `conferir-r9-2.sql` | só leitura; reconhece r9, r9.1 e r9.2. Substitui o `conferir-r9-1.sql` depois do delta |
+| `joana_integral_v1_8_3_encaminhar.sql` e `_volta.sql` | instalação nova já como r9.2, e a volta |
+
+**Resultados** (`saidas/r9-2-*.txt`): laboratório PG16 99/99; unidade 108/108; contraprovas de laboratório 86/86 e de unidade 60/60. Contra o código da r9.1, os testes novos CT-28 a CT-33 e SQ-07 falham, como devem. Sondas do D3 repetidas (VU, BR-01/03/04, NX): as diferenças para a r9 são só as pedidas. O último caso da NX-10 termina em erro porque lê a tarefa de um pedido com duas condições e uma resolvida, e essa tarefa agora não existe.
+
+**Versões misturadas:** função r9.1 com banco r9.2, e o contrário, não emitem nada indevido (`saidas/r9-2-versoes-cruzadas.txt`). No intervalo entre um passo e outro, resposta sobre várias condições ou data pode ser recusada.
+
+**Medição:** com "Encaminhe ao D1:", saem 0 dos 199 vetos conhecidos. Dos 194 legítimos, 102 saem direto (na r9, 104): os dois a menos citam data ("…que não abre no domingo", "…adiar a tarefa para amanhã") e saem com "a data faz parte do pedido, encaminhe ao D1".
+
+**Testes antigos alterados, e por quê:** CT-03 e CT-19, data solta agora pergunta (nota 39); EN-14, o modelo não é mais chamado com a chave desligada; R7-04, 104 → 102; VL-04, volta antes da r9.2 para a r9.1. Nas contraprovas, 12 alvos seguem o código novo; onde uma trava nova cobre a mesma frase, as duas saem juntas.
+
+### Achado IMG-01, que já existia na r9.1 e NÃO foi corrigido aqui
+**Comando em conversa com imagem não encaminha.** Se a mensagem tem imagem, se há imagem em mensagem anterior do mesmo pedido, ou se a consulta de imagens falha, `marcarContexto` (`imagens.mjs`) acrescenta uma nota ao texto. A função calcula o sha256 com essa nota e o banco recusa: "a autorização não corresponde ao texto gravado". Também acontece com frase que parece anunciar uma imagem ("…com o resumo na segunda tela"). A falha é segura (0/0/0), mas impede o uso. Prova na r9.1: `saidas/r9-2-achado-imagem-na-r9-1.txt`. Está fora dos três pontos da ordem; a correção provável é calcular o hash sobre o texto sem a nota. CT-31 pula essa frase, com o motivo escrito no teste.
+
+**Limites da r9.2:**
+- "Quando o Bruno voltar", sem vírgula, ainda sai com um "sim" (limite da r9, não mudou).
+- Hora ("às 14h") não é tratada como data ambígua. "Para sexta" é, como o D3 listou.
+- Na dúvida, pergunta: texto do produto escrito depois da condição pode ser lido como parte dela, e a resposta tem de falar de todas.
+- Desligado, mensagem que traz pedido e pergunta recebe só o texto fixo. O rascunho ao vivo de uma consulta pode mostrar a promessa por instantes; a resposta gravada, não.
+- A palavra do titular basta: a Joana não confere com o Bruno.
+- Não testados: HML, Deno, modelo real e a tela do Estúdio.
 
 **Revisão r9.1 (TSK-20261225-WR6XAD; D1, 26/12/2026):** separa o vínculo do encaminhamento. É a correção mínima pedida depois da nota 41 e da análise do D1 (`solutions-tests` `claude/d1-preflight-r9-nota41`, `93499ec`). Delta para o D3: `git diff a034ff040fd673a32aa4bc1223783a9bab3647b6 -- protocolo/joana-integral/v183`. Nada da função (`funcao/`) muda; a entrada publicada (`joana-integral-tst` v11, `a034ff0`) continua valendo. As janelas não foram tocadas.
 
@@ -71,7 +110,7 @@ A suíte inteira passou assim: a nativa responde pela trava e encaminha pela cha
 
 **Custos e limites conhecidos:**
 - Tempo sem vírgula ("crie o mural quando o Bruno voltar") não é separado de descrição de produto: nunca sai direto, mas recebe a pergunta comum, e um "sim" ainda o emite.
-- Várias condições no mesmo pedido são liberadas por uma única resposta.
+- Várias condições no mesmo pedido são liberadas por uma única resposta. (Resolvido na r9.2.)
 - A palavra do titular basta: a Joana não confere com o Bruno se ele aprovou.
 - Se a conversa seguiu para outro assunto, a condição não se reabre: a Joana pede para reenviar o pedido sem ela.
 - "Retiro o pedido.", "Volto atrás." e "Ignore." no comando seguem como risco que o D3 aceitou. Data solta segue na opção (a), decisão do Renato.
@@ -315,6 +354,13 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 2. `joana_integral_v1_8_3_r9_1.sql`. Em seguida, `conferir-r9-1.sql`: porta = r9.1, `encaminhar_login` vazio. A função publicada não muda.
 3. Só no passo de ativação do piloto: `vinculo-encaminhar-login.sql`. O conferir passa a mostrar `encaminhar_login` PASSA e `login_mcp` continua vazio. Ligar `encaminhar` é outra decisão, fora daqui.
 4. Volta: `vinculo-encaminhar-login-volta.sql` e depois `joana_integral_v1_8_3_r9_1_volta.sql` (com `encaminhar` desligado).
+
+### r9.2 no HML (só depois do parecer do D3 e com autorização; a r9.1 já está instalada, desligada)
+1. `conferir-r9-2.sql` (só leitura): porta = r9.1, encaminhar desligado, `login_mcp` **vazio** (o item 1 do roteiro da r9, que pedia preenchê-lo, não vale mais desde a r9.1).
+2. `joana_integral_v1_8_3_r9_2.sql`. Em seguida, `conferir-r9-2.sql`: porta = r9.2 e 4 de 4 funções.
+3. Publicar a função no commit auditado. Com a chave desligada, pedir um desenvolvimento: só o texto fixo e "está desligado".
+4. **Aceite, com a chave ligada por decisão do Renato:** (a) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno. Falta a aprovação do Renato."; "O Bruno aprovou, encaminhe ao D1": nenhuma TSK; "condições cumpridas, encaminhe ao D1": 1 TSK e 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos amanhã"; "sim": nada; "é o prazo de entrega, encaminhe ao D1": 1 TSK e 1 ORD; (c) "… até sexta": 1 TSK e 1 ORD, sem pergunta.
+5. Volta: função para a publicada antes e `joana_integral_v1_8_3_r9_2_volta.sql`, com `encaminhar` desligado. Se for voltar também a r9.1, a volta da r9.2 vem primeiro.
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`

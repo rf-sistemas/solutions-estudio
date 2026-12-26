@@ -38,8 +38,8 @@ A2='fim.includes(MARCA_CONFIRMAR(P.seq)) : ' B2='String(joana.texto).includes(MA
 T=r5 caso r5-titular-no-meio-ignorado funcao/encaminhar.mjs 'while (k >= 0 && antes[k].autor !== "solicitante")' 'while (k >= 0 && antes[k].autor !== "solicitante" && false)' R5-05
 # r6 (parecer D3 3N7YXV2B): unidade, em r6.test.mjs
 T=r6 caso r6-confirma-cortesia funcao/intencao.mjs 'RE_CONFIRMA.test(t); };' 'RE_CONFIRMA.test(t) || RE_CORTESIA.test(t); };' R6-01
-T=r6 caso r6-comando-com-condicao funcao/intencao.mjs '(?:,? por favor)? ?(?::|\n)\s*(?=\S)/' '[^:\n]*(?::|\n)\s*(?=\S)/' R6-02
-T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(corpo)' '' R6-02
+A2=' && !DATA_SOLTA.test(semPrazo(normEnc(texto)))' B2='' T=r6 caso r6-comando-com-condicao funcao/intencao.mjs '(?:,? por favor)? ?(?::|\n)\s*(?=\S)/' '[^:\n]*(?::|\n)\s*(?=\S)/' R6-02
+T=r6 caso r6-contradicao-sai funcao/intencao.mjs ' && !CONTRADIZ.test(prazoClaro(corpo))' '' R6-02
 T=r6 caso r6-duvida-libera funcao/intencao.mjs '? "nenhum" : "duvida";' '? "nenhum" : "nenhum";' R6-04
 T=r6 caso r6-ignora-titulo funcao/intencao.mjs 'return x ? parados.filter((i) => soDoTitulo(x, i.titulo)) : parados;' 'return parados;' R6-05
 T=r6 caso r6-ignora-mensagem funcao/intencao.mjs 'if (n || k) return parados.filter' 'if (false) return parados.filter' R6-05
@@ -56,9 +56,21 @@ T=r8 caso r8-j1-sem-saudacao funcao/intencao.mjs 't.replace(SAUDACAO, "").match'
 T=r8 caso r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' '' R8-04
 T=r8 caso r8-j3-so-no-comeco funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' 'if (m && CONDICAO.test(n)) return false;' R8-04
 # r9 (parecer D3 VUCSEF2B): unidade, em r9.test.mjs
-T=r9 caso r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|anuenci\w*|permiss\w*|concord\w*' '' R9-01
+T=r9 caso r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|esperando|anuenci\w*|permiss\w*|concord\w*' '|esperando' R9-01
 T=r9 caso r9-i1-falta-solta funcao/intencao.mjs '(?:falta(?:m|ndo)?|quando' '(?:quando' R9-01
-T=r9 caso r9-i2-qualquer-nome funcao/intencao.mjs 'VOCABULARIO.test(w) || P.has(w)' 'true' R9-03
+T=r9 caso r9-i2-qualquer-nome funcao/intencao.mjs 'VOCABULARIO.test(w) || nomes.includes(w)' 'true' R9-03
 T=r9 caso r9-i2-negacao-libera funcao/intencao.mjs 'const LIBERA = /^(?!(?:.|\n)*\b' 'const LIBERA = /^(?!(?:.|\n)*\bzzz' R9-03
-T=r9 caso r9-i2-pergunta-comum-serve funcao/encaminhar.mjs 'if ((cond = condicao(P.texto)) === null ?' 'if ((cond = null) === null ?' R9-04
-T=r9 caso r9-i2-conversa-no-meio funcao/encaminhar.mjs '!(insiste(antes[k].texto) || referencia(antes[k].texto))' 'false' R9-04
+T=r9 caso r9-i2-pergunta-comum-serve funcao/encaminhar.mjs 'if ((pend = pendencia(P.texto)) === null ?' 'if ((pend = null) === null ?' R9-04
+T=r9 caso r9-i2-conversa-no-meio funcao/encaminhar.mjs '!meio.every((t) => insisteEm(t, P.texto))' 'false' R9-04
+# r9.2 (ordem da Joana de 26/12; notas 37, 39 e 45): unidade, em r92.test.mjs
+T=r92 caso r9-2-varias-ignoradas funcao/intencao.mjs 'if (varias || !W.every(' 'if (!W.every(' R92-01
+T=r92 caso r9-2-texto-depois-ignorado funcao/intencao.mjs 'S.slice(K[0] + 1).some((x) => ALERTA.test(x) || !CONSTROI.test(x))' 'false' R92-01
+T=r92 caso r9-2-soma-ignorada funcao/intencao.mjs '|| SOMA.test(t) ||' '||' R92-01
+T=r92 caso r9-2-se-com-ignorado funcao/intencao.mjs ' || SE_COM.test(pre);' ';' R92-01
+T=r92 caso r9-2-falta-alguem funcao/intencao.mjs 'nomes.every((w) => W.includes(w));' 'true;' R92-02
+T=r92 caso r9-2-nome-de-fora funcao/intencao.mjs 'VOCABULARIO.test(w) || nomes.includes(w)' 'true' R92-02
+T=r92 caso r9-2-data-solta-sai funcao/intencao.mjs 'comandoSemData(texto) && !DATA_SOLTA.test(semPrazo(normEnc(texto)))' 'comandoSemData(texto)' R92-04
+T=r92 caso r9-2-prazo-pergunta funcao/intencao.mjs 'const semPrazo = (n) => n.replace(PRAZO, " | ");' 'const semPrazo = (n) => n;' R92-04
+T=r92 caso r9-2-sem-comando-basta-prazo funcao/intencao.mjs '(temComando(pedido) && DIZ_DATA.test(t))' 'DIZ_DATA.test(t)' R92-05
+T=r92 caso r9-2-promessa-fica funcao/intencao.mjs 'P.filter((f) => !prometeEncaminhar(f))' 'P' R92-07
+T=r92 caso r9-2-corta-negacao funcao/intencao.mjs '!/\b(?:nao|nunca|jamais|nem|sem)\b/.test(s.slice(0, m.index + m[0].length))' 'true' R92-07

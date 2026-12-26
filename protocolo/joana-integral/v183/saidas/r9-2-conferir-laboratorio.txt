@@ -1,0 +1,20 @@
+conferir-r9-2.sql no laboratório, com a r9.2:
+ordem|item|situacao
+1|porta public.joana_encaminhar|r9.2
+2|encaminhar desligado|PASSA
+3|login_mcp vazio (a resposta da nativa segue pela trava, C-9)|PASSA
+4|identidade ativa de papel joana: exatamente uma, reconhecida|PASSA
+5|encaminhar_login|PASSA: identidade da Joana
+6|porta só para service_role|PASSA
+7|funções da r9.2|4 de 4 (0 antes do delta, 4 depois)
+(7 rows)
+depois da volta para a r9.1:
+ordem|item|situacao
+1|porta public.joana_encaminhar|r9.1
+2|encaminhar desligado|PASSA
+3|login_mcp vazio (a resposta da nativa segue pela trava, C-9)|PASSA
+4|identidade ativa de papel joana: exatamente uma, reconhecida|PASSA
+5|encaminhar_login|PASSA: identidade da Joana
+6|porta só para service_role|PASSA
+7|funções da r9.2|0 de 4 (0 antes do delta, 4 depois)
+(7 rows)

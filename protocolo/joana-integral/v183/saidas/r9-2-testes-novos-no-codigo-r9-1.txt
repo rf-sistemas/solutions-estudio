@@ -1,0 +1,11 @@
+✔ testes/encaminhar.test.mjs
+✖ SQ-07 paridade (r9.2): data solta, várias condições, nomes, liberação e insistência dão o mesmo resultado na função e no banco
+✔ testes/correcoes.test.mjs
+✖ CT-28 várias condições (limite 1 do D3, nota 37): a pergunta cita todas; nenhuma resposta parcial emite nem oferece a ferramenta → 0/0/0
+✖ CT-29 várias condições, saída válida: a resposta que fala de todas → 1/1/1, também depois de respostas parciais; a tarefa registra; uma condição só segue como na r9
+✖ CT-30 data solta (nota 39, opção b): pergunta e "sim" não emite → 0/0/0; começar noutro dia não agenda; condição e data juntas pedem reenvio
+✖ CT-31 data, saída válida: esclarecida → 1/1/1 e a tarefa registra; prazo inequívoco e data do produto saem direto → 1/1/1
+✖ CT-32 no banco: mesmo que a função peça, 'registrar' recusa várias condições com resposta parcial, data solta com comando ou "sim", a pergunta errada e condição com data
+✖ CT-33 desligado (nota 45): pedido de execução, resposta a pergunta ou veto com pedido → só o texto fixo, sem chamar o modelo; a consulta perde só a frase que promete encaminhar
+✔ testes/vinculo.test.mjs
+total: 3 ok, 7 falhas

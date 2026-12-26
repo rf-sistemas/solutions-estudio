@@ -77,7 +77,7 @@ test("EN-13 autorização exclusiva: implantar, abrir janela ou gastar nunca vir
   const b = await banco(), p = pedido(b); let n = 0; for (const t of ["Implante a v1.8.2 em produção", "Pode abrir uma janela para o D1?", "Contrate o plano maior"]) { const x = await conversar(b, p, t, modelo(CHAMA, "Entendido.")); eq(x.m.vistos[0].tools, []); assert.match(x.resposta, /ato exclusivo do titular/); eq(conta(b, p), { ...NADA, respostas: ++n }); }
 });
 test("EN-14 ferramenta desligada: nada é registrado e a resposta diz; caminho rápido leva só encaminhar_desenvolvimento, o completo leva as 4", async () => {
-  const b = await banco({ ligado: false }), p = pedido(b), x = await conversar(b, p, PEDIDO, modelo(CHAMA, "Já encaminhei ao D1.")); eq(x.m.vistos[0].tools, []); eq(conta(b, p), NADA); assert.match(x.resposta, /NÃO encaminhado. Motivo: o encaminhamento pela Joana nativa está desligado/); assert.doesNotMatch(x.resposta, /Já encaminhei/);
+  const b = await banco({ ligado: false }), p = pedido(b), x = await conversar(b, p, PEDIDO, modelo(CHAMA, "Já encaminhei ao D1.")); eq(x.m.vistos, [], "r9.2: o modelo nem é chamado"); eq(conta(b, p), NADA); assert.match(x.resposta, /NÃO encaminhado. Motivo: o encaminhamento pela Joana nativa está desligado/); assert.doesNotMatch(x.resposta, /Já encaminhei/);
   const c = await banco(), r = await conversar(c, pedido(c), PEDIDO); eq(r.m.vistos[0].tools.map((t) => t.name), ["encaminhar_desenvolvimento"]); assert.equal(r.m.vistos[0].max_output_tokens, 512);
   fimOcupado(c, js(c, "select to_jsonb(protocolo) from joana_memoria.intencoes")); c.run("update joana_memoria.config set valor = 'true' where chave = 'ferramentas'"); const f = await conversar(c, pedido(c), PEDIDO); assert.equal(f.m.vistos[0].tools.length, 4);
 });

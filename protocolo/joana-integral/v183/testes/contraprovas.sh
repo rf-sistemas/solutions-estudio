@@ -15,7 +15,7 @@ m sem-chave-unica $S "if i.tarefa is not null or i.estado = 'cancelada' then" "i
 m sem-reserva $S "if i.reserva_ate > clock_timestamp() then" "if false then" EN-21
 m acionada-sem-aceite $S "where a.ordem = o.id and a.resultado = 'aceito')," "where a.ordem = o.id)," EN-07
 m ordem-id-novo-a-cada-tentativa $S "novo := case when o.id is null then 'aguardando'" "novo := case when o.id is null then 'cancelada'" EN-06
-m sem-interruptor funcao/encaminhar.mjs 'if (!s.ligado) e.resultado' 'if (false) e.resultado' EN-14
+A2='if (s.ligado !== true && (temComando(texto) || referencia(texto) || pareceLiberar(texto))) {' B2='if (false) {' m sem-interruptor funcao/encaminhar.mjs 'if (!s.ligado) e.resultado' 'if (false) e.resultado' EN-14
 m consulta-oferece funcao/encaminhar.mjs 'if (classe !== "acao" && !cmd) return e;' '' EN-03
 m sem-trava-de-promessa funcao/nucleo.mjs 'texto = cortarPromessas(texto, fatos());' '' EN-15
 m sem-refazer-confirmacao funcao/nucleo.mjs 'if (enc?.oferecer && !resultado && !refezConf && RE_PEDE_CONFIRMACAO.test(texto))' 'if (false)' EN-16
@@ -77,15 +77,29 @@ m r8-j1-comeca-como-estado funcao/intencao.mjs ' && soEstado(t)' '' CT-20
 m r8-j1-tudo-segura funcao/intencao.mjs '(RE_INFORMACAO.test(t) && soEstado(t))' 'false' CT-21
 m r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' '' CT-22
 # r9 (parecer D3 VUCSEF2B): I-1 e I-2, na função e no banco
-m r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|anuenci\w*|permiss\w*|concord\w*' '' CT-23
-m r9-i2-sim-basta funcao/encaminhar.mjs '(per.condicao ? libera(texto, per.integral) : confirmacao(texto))' '(confirmacao(texto) || libera(texto, per.integral))' CT-24
-m r9-i2-nunca-libera funcao/encaminhar.mjs '(per.condicao ? libera(texto, per.integral) : confirmacao(texto))' '(!per.condicao && confirmacao(texto))' CT-25
+m r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|esperando|anuenci\w*|permiss\w*|concord\w*' '|esperando' CT-23
+m r9-i2-sim-basta funcao/encaminhar.mjs ': per.condicao ? libera(texto, per.integral) : confirmacao(texto))' ': confirmacao(texto) || libera(texto, per.integral))' CT-24
+m r9-i2-nunca-libera funcao/encaminhar.mjs ': per.condicao ? libera(texto, per.integral) : confirmacao(texto))' ': !per.condicao && confirmacao(texto))' CT-25
 m r9-i2-conversa-seguiu funcao/encaminhar.mjs 'if (P) { e.classe = "acao"; dizer({ recusa: { codigo: "condicao_pendente"' 'if (false) { e.classe = "acao"; dizer({ recusa: { codigo: "condicao_pendente"' CT-27
 m r9-banco-comando-condicionado $S '_enc_comando(ev.texto) and not joana_memoria._enc_condicao(ev.texto)' '_enc_comando(ev.texto)' CT-26
 m r9-banco-sim-condicionado $S '_enc_confirma(av.texto) and not joana_memoria._enc_condicao(ev.texto)' '_enc_confirma(av.texto)' CT-26
-m r9-banco-qualquer-resposta $S 'and joana_memoria._enc_libera(av.texto, ev.texto)' '' CT-26
+m r9-banco-qualquer-resposta $S 'else joana_memoria._enc_libera(av.texto, ev.texto) end' 'else true end' CT-26
 m r9-banco-sem-pergunta $S 'and exists (select 1 from (select z.texto' 'and true or exists (select 1 from (select z.texto' CT-26
-m r9-banco-conversa-no-meio $S "z.autor = 'solicitante' and not joana_memoria._enc_insiste(z.texto)" "false" CT-26
+m r9-banco-conversa-no-meio $S 'else joana_memoria._enc_insiste(z.texto) end)' 'else true end)' CT-26
 m r9-1-porta-le-login-mcp $S "c.chave = 'encaminhar_login');   -- r9.1" "c.chave = 'login_mcp');   -- r9.1" VL-01
 m r9-1-sem-chave-propria $S "  ('encaminhar_login', 'null', 'd1-v1.8.3-r9.1') on conflict" "  ('encaminhar_login_x', 'null', 'd1-v1.8.3-r9.1') on conflict" VL-01
+# r9.2 (ordem da Joana de 26/12): várias condições, data solta e desligado, na função e no banco
+A2='if (varias || !W.every(' B2='if (!W.every(' m r9-2-varias-na-funcao funcao/intencao.mjs 'return condicoesDe(texto).varias ? { tipo: "condicoes", trecho: citar(condicoes(texto)) } : { tipo: "condicao", trecho: c };' 'return { tipo: "condicao", trecho: c };' CT-28
+m r9-2-todas-nunca-libera funcao/intencao.mjs 'if (LIBERA_TODAS.test(t)) return true; if' 'if' CT-29
+m r9-2-data-sai funcao/intencao.mjs 'comandoSemData(texto) && !DATA_SOLTA.test(semPrazo(normEnc(texto)))' 'comandoSemData(texto)' CT-30
+m r9-2-nao-diz-que-nao-agenda funcao/encaminhar.mjs 'if (depois) {' 'if (false) {' CT-30
+m r9-2-data-nunca-esclarece funcao/encaminhar.mjs 'per.tipo === "data" ? liberaData(texto, per.integral) :' 'per.tipo === "data" ? false :' CT-31
+m r9-2-desligado-chama-o-modelo funcao/nucleo.mjs 'const fixo = resultado?.recusa?.codigo === "desligado" ? TEXTO_DESLIGADO : null;' 'const fixo = null;' CT-33
+m r9-2-consulta-promete funcao/nucleo.mjs 'const s = semPromessaDesligada(texto);' 'const s = texto;' CT-33
+m r9-2-banco-comando-com-data $S '_enc_comando(ev.texto) and not joana_memoria._enc_condicao(ev.texto) and not joana_memoria._enc_data(ev.texto)' '_enc_comando(ev.texto) and not joana_memoria._enc_condicao(ev.texto)' CT-32
+m r9-2-banco-sim-com-data $S '_enc_confirma(av.texto) and not joana_memoria._enc_condicao(ev.texto) and not joana_memoria._enc_data(ev.texto)' '_enc_confirma(av.texto) and not joana_memoria._enc_condicao(ev.texto)' CT-32
+m r9-2-banco-condicao-e-data $S 'joana_memoria._enc_condicao(ev.texto) <> joana_memoria._enc_data(ev.texto)' 'true' CT-32
+m r9-2-banco-parcial-serve $S "and not (c->>'varias')::boolean" "" CT-32
+m r9-2-banco-data-sem-resposta $S 'then joana_memoria._enc_libera_data(av.texto, ev.texto) else' 'then true else' CT-32
+m r9-2-banco-data-conversa-no-meio $S 'then joana_memoria._enc_insiste_data(z.texto) else' 'then true else' CT-32
 wait; }

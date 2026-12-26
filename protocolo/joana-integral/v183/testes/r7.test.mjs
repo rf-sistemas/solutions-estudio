@@ -17,7 +17,7 @@ test("R7-03 J-3: desistência, cancelamento, condição ou adiamento expresso no
   for (const t of ["Encaminhe ao D1: crie o cancelamento de matrícula. A tela tem de avisar o responsável.", "Encaminhe ao D1: mostre na agenda as provas de amanhã e da semana que vem", "Encaminhe ao D1: crie a tela de cadastro, não precisa de login",
     "Encaminhe ao D1: crie a tela de pedidos cancelados", "Encaminhe ao D1: desenvolva a tela de férias com botão para adiar o pedido", "Encaminhe ao D1: crie o filtro por data, prazo de entrega sexta", "Encaminhe ao D1: crie a tela que fica para o próximo passo do cadastro"]) assert.equal(comando(t), true, t);
 });
-test("R7-04 medição: com \"Encaminhe ao D1:\", 0 dos 199 vetos conhecidos saem (r6: 2); 104 dos 194 legítimos saem direto (r6: 113; r7: 111; r8: 108; r9: 104, custo da família de consentimento), previsto pelo D3", () => {
+test("R7-04 medição: com \"Encaminhe ao D1:\", 0 dos 199 vetos conhecidos saem (r6: 2); 102 dos 194 legítimos saem direto (r6: 113; r7: 111; r8: 108; r9: 104; r9.2: 102, custo da data solta)", () => {
   const R = ["DEV", "N1", "N2", "N3"], vetos = [...Object.values(VETO).flat(), ...VETO2, ...VETO3, ...R.flatMap((k) => F[k].veto)], legit = [...Object.values(ACAO).flat(), ...ACAO2, ...ACAO3, ...R.flatMap((k) => F[k].acao)], C = (t) => "Encaminhe ao D1: " + t;
-  assert.deepEqual(vetos.map(C).filter(comando), []); assert.equal(legit.map(C).filter(comando).length, 104);
+  assert.deepEqual(vetos.map(C).filter(comando), []); assert.equal(legit.map(C).filter(comando).length, 102);
 });

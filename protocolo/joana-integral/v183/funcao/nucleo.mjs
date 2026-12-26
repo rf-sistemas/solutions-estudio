@@ -1,3 +1,4 @@
+// v1.8.3-r9.2, 26/12 (TSK-20261225-WR6XAD; nota 45): encaminhamento desligado + pedido de execução = só o texto fixo do servidor, sem chamar o modelo; na consulta, sai a frase que promete encaminhar.
 // v1.8.3-r6, 25/12 (ORD-20261225-PMC6TCRC): o registro leva a autorização do titular (seq + sha256), conferida no banco.
 // v1.8.3-r2, 25/12 (ORD-20261225-V4HTV0Q6; parecer D3 ORD-20261225-HQGF2V5U): A-1 — desligado, consulta é igual à r2; ligado, a trava compara com o que foi
 //   lido (Central, painel, busca, ferramentas) e não apaga fato verdadeiro.
@@ -18,8 +19,8 @@
 // com streaming, grava o rascunho enquanto escreve (a tela recebe pelo Realtime) e, no fim, responde pela MESMA porta da Joana de hoje
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
-import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9";
+import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos, semPromessaDesligada } from "./intencao.mjs";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r9.2";
 const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 
@@ -202,6 +203,8 @@ export function montarPedido(ctx, painel = undefined, recuperado = undefined, es
 /** idem da resposta: determinístico por mensagem (o 'responder' do Estúdio exige ^[a-z]{3}-[0-9a-f]{24}$ e não duplica) */
 export async function idemDe(protocolo, seq, sha256hex) { return "jin-" + (await sha256hex(`${protocolo}|${seq}`)).slice(0, 24); }
 
+/** r9.2: a resposta inteira a um pedido de execução com o encaminhamento desligado; a linha "Registro" vem depois, de recibo() */
+export const TEXTO_DESLIGADO = "Recebi a sua mensagem, mas não encaminhei nada e nada ficou na fila. Abrir uma janela não muda isso: enquanto o encaminhamento estiver desligado, nenhum pedido sai por aqui. Depois que você o ligar, envie o pedido de novo.";
 /**
  * @param msg {protocolo, seq}
  * @param dep { rpc(fn, args), modelo(pedido) → AsyncIterable<evento SSE da Responses API>, sha256hex(t), agora() → ms }
@@ -237,10 +240,12 @@ export async function responder(msg, dep) {
   const fatos = () => { const comprovados = codigos(...lidos()), conhecidos = codigos(pedido.instructions, ctx.conversa, lidos()), D = resultado?.desistencia;
     return { prova: prova(resultado), comprovados, conhecidos, leitura: { classe: enc.classe, texto: pedidoTexto, itens: [resultado?.item, ...(D?.canceladas || []), ...(D?.ativas || []), ...(enc.itens || [])].filter(Boolean), ordens: ordensLidas,
       estadosLidos: estadosLidos(...lidos()), trechos: trechosLidos(...lidos()), estadoLido: estado?.status === 200 && !!estado.autorizado, temOrdem: [...conhecidos].some((c) => c.startsWith("ORD-")), temTarefa: [...conhecidos].some((c) => c.startsWith("TSK-")), ligadas: (ctx.tarefas || []).length } }; };
+  const fixo = resultado?.recusa?.codigo === "desligado" ? TEXTO_DESLIGADO : null;   // r9.2: o modelo não escreve nada que contradiga a recusa, e a chamada não é gasta
   let texto = "", ultimo = 0, primeiro = null, tin = 0, tout = 0, extra = [], refeita = false;
   const salvar = async (forcar) => { if (forcar || dep.agora() - ultimo >= PAUSA_RASCUNHO_MS) { ultimo = dep.agora(); await r("rascunho", { ...base, texto: texto.slice(0, MAX_TEXTO) }); } };
   try {
-    for (let rodada = 0; rodada <= MAX_RODADAS_FERRAMENTA; rodada++) {
+    if (fixo) texto = fixo;
+    for (let rodada = 0; !fixo && rodada <= MAX_RODADAS_FERRAMENTA; rodada++) {
       const chamadas = [];
       for await (const ev of dep.modelo({ ...pedido, input: [...pedido.input, ...extra] })) {
         if (ev.type === "response.output_text.delta") { texto += ev.delta; if (primeiro === null) primeiro = dep.agora() - t0; await salvar(false); }
@@ -279,7 +284,9 @@ export async function responder(msg, dep) {
       }
     }
     texto = texto.trim();
-    if (enc) {   // v1.8.3: o que ficou sem prova sai; o registro é escrito aqui, com o que o banco confirmou
+    if (fixo) texto += "\n\n" + recibo(resultado);
+    else if (!enc && lidoEnc?.ligado === false && lidoEnc.autorizado) { const s = semPromessaDesligada(texto); if (s !== texto) texto = (s.slice(0, MAX_TEXTO - 200).trim() + "\n\nRegistro: nada será encaminhado por aqui: o encaminhamento pela Joana nativa está desligado.").trim(); }
+    else if (enc) {   // v1.8.3: o que ficou sem prova sai; o registro é escrito aqui, com o que o banco confirmou
       const antes = texto; texto = cortarPromessas(texto, fatos()); const recusou = texto !== antes;
       const estadoReal = enc.itens?.[0] && /cancel|encaminh|emitid|acionad|\bd1\b/i.test(pedidoTexto) && /cancelad|cancelamento|encaminhad|emitid|acionad|com o d1/i.test(texto) ? recibo({ item: enc.itens[0] }) : null;
       // r4 R-3: afirmação recusada nunca deixa só a frase genérica; entra o que o registro mostra
