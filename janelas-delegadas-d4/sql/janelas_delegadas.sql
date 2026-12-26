@@ -269,9 +269,12 @@ create function pts_hml._jd_pausar(p_agente text, p_por text, p_motivo text) ret
   insert into pts_hml.jd_agentes (agente, pausado_em, pausado_por, pausa_motivo) values (p_agente, clock_timestamp(), p_por, left(p_motivo, 200)) on conflict (agente) do update set pausado_em = excluded.pausado_em, pausado_por = excluded.pausado_por, pausa_motivo = excluded.pausa_motivo;
   perform pts_hml._jd_evento('pausada', p_agente, null, null, p_por, p_motivo); end $$;
 
+-- nas últimas p_prazo um acionamento saiu da conta das 24 h, ou o Renato mudou o limite do agente?
+create function pts_hml._jd_liberou(p_agente text, p_prazo interval) returns boolean language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select exists (select 1 from pts_hml.acionamentos_central x where x.agente = p_agente and x.em <= now() - interval '24 hours' and x.em > now() - interval '24 hours' - p_prazo and pts_hml._janela_consome(x)) or exists (select 1 from pts_hml.jd_eventos e where e.agente = p_agente and e.tipo = 'limites' and e.em > now() - p_prazo) $$;
 -- ---------- a rodada: o que a Joana faz sozinha, a cada minuto. Sem IA e sem custo. O erro num agente não para os outros
 create function pts_hml.jd_rodada() returns jsonb language plpgsql security definer set search_path = pts_hml, pg_temp as $$
-declare d pts_hml.jd_delegacoes; j pts_hml.janelas; a text; need text; r jsonb; prox text; feito jsonb := '[]'; ant interval := make_interval(mins => pts_hml._jd_num('antecedencia_min', 30, 26, 180)); oc interval := make_interval(mins => pts_hml._jd_num('ocioso_min', 60, 10, 1440)); usados int; pausa timestamptz; x record;
+declare d pts_hml.jd_delegacoes; j pts_hml.janelas; a text; need text; r jsonb; prox text; feito jsonb := '[]'; ant interval := make_interval(mins => pts_hml._jd_num('antecedencia_min', 30, 26, 180)); oc interval := make_interval(mins => pts_hml._jd_num('ocioso_min', 60, 10, 1440)); usados int; pausa timestamptz; mot text; x record;
 begin
   if not pts_hml._jd_ligado() and not exists (select 1 from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null) then return jsonb_build_object('status', 200, 'ligado', false, 'feito', feito); end if;
   if not pg_try_advisory_xact_lock(hashtext('central-janela')) then return jsonb_build_object('status', 200, 'ocupada', true, 'feito', feito); end if;   -- outra rodada ou o Renato está mexendo: fica para o próximo minuto
@@ -298,7 +301,10 @@ begin
         elsif need is not null and need <> 'ordem em curso' and usados >= (j.agentes->>a)::int then r := pts_hml._jd_abrir(a, true, 'rotina', 'quantidade usada, ' || need);
         elsif need is not null and not (coalesce(j.escopo, '[]') @> coalesce(pts_hml._jd_escopo(a, d.corpo), '[]')) then r := pts_hml._jd_abrir(a, true, 'rotina', 'tarefa nova na lista');
         elsif need is not null and j.fim <= now() + ant then r := pts_hml._jd_abrir(a, true, 'rotina', 'perto do fim, ' || need);
-        elsif need is distinct from 'ordem em curso' and (need is null or pts_hml._jd_recurso_ate(a) is null) and j.inicio <= now() - oc and not exists (select 1 from pts_hml.acionamentos_central y where y.agente = a and y.em > now() - oc) then r := pts_hml._jd_fechar(j.id, case when need is not null and pts_hml._jd_impedido(a) is not null then 'agente sem prontidão' else 'sem trabalho' end, 'rotina') || '{"codigo":"encerrada"}'; end if;   -- por falta de prontidão a ordem não fica esquecida: a janela reabre quando ele voltar
+        elsif need is distinct from 'ordem em curso' and (need is null or pts_hml._jd_recurso_ate(a) is null) and j.inicio <= now() - oc and not exists (select 1 from pts_hml.acionamentos_central y where y.agente = a and y.em > now() - oc) then
+          -- a ordem que espera não pode ficar esquecida (B-1): só fecha como "sem trabalho" quem não esperava saldo nem prontidão. Saldo que acabou de liberar, ou limite que o Renato acabou de mudar, dá mais um prazo para a ordem sair
+          mot := case when need is null then 'sem trabalho' when pts_hml._jd_impedido(a) is not null then 'agente sem prontidão' when (pts_hml._jd_limites(a, d.corpo->'agentes'->a)->>'cabe')::int < 1 then 'limite de 24 h usado' when not pts_hml._jd_liberou(a, oc) and not exists (select 1 from pts_hml.ordens o where o.para = a and o.tipo <> 'controle' and o.estado = 'pendente' and o.ord is not null and o.expira_em > now() + make_interval(mins => coalesce((pts_hml.cfg('central_validade_min_min'))::text::int, 25)) and not pts_hml._jd_suspensa(o.ordem_id) and pts_hml._jd_recusa(a, o.tarefa) is null and not exists (select 1 from pts_hml.acionamentos_central y where y.ordem = o.id and y.status_http is distinct from 429)) then 'sem trabalho' end;
+          if mot is not null then r := pts_hml._jd_fechar(j.id, mot, 'rotina') || '{"codigo":"encerrada"}'; end if; end if;
       end if;
       if r is not null then
         if (r->>'status')::int >= 400 then   -- a mesma recusa repetida a cada minuto só é registrada uma vez
@@ -423,7 +429,7 @@ begin
     v_chave := concat_ws(':', p->>'protocolo', p->>'seq', op, coalesce(a, '*'));
   elsif o = 'painel' then if p->>'humano' is distinct from 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato'); end if;
   elsif o <> 'rotina' then return jsonb_build_object('status', 422, 'erro', 'origem desconhecida'); end if;
-  if op in ('delegar', 'capacidade') and o <> 'painel' or op in ('revogar', 'pausar', 'retomar') and o = 'rotina' then return jsonb_build_object('status', 403, 'codigo', 'so_renato', 'erro', op || ' é decisão do Renato'); end if;
+  if op in ('delegar', 'capacidade') and o <> 'painel' or op in ('revogar', 'pausar', 'retomar', 'limitar') and o = 'rotina' then return jsonb_build_object('status', 403, 'codigo', 'so_renato', 'erro', op || ' é decisão do Renato'); end if;
   if op in ('abrir', 'renovar', 'encerrar', 'pausar', 'retomar', 'limitar') and coalesce(a, '') !~ '^(dev1-claude|desenvolvedor-[2-8])$' then return jsonb_build_object('status', 422, 'erro', 'agente'); end if;
   if (p->>'quantidade') !~ '^\d{1,3}$' or (p->>'horas') !~ '^\d{1,2}$' then return jsonb_build_object('status', 422, 'erro', 'quantidade e horas são números inteiros'); end if;
   perform pg_advisory_xact_lock(hashtext('central-janela'));   -- uma mudança de janela por vez, a mesma trava do abrir assinado
@@ -500,13 +506,24 @@ begin
   elsif op = 'retomar' then
     update pts_hml.jd_agentes set pausado_em = null, pausado_por = null, pausa_motivo = null, retomado_em = clock_timestamp(), recusa = null where agente = a and pausado_em is not null;
     if found then perform pts_hml._jd_evento('retomada', a, null, null, o, 'pausa retirada'); end if; r := jsonb_build_object('status', 200, 'codigo', 'retomado', 'agente', a);
-  else   -- limitar: só para dentro do assinado; null volta ao assinado
+  else   -- limitar: só para dentro do assinado, só o Renato. O campo enviado muda e os outros ficam como estavam (B-1). Voltar ao assinado só com "restaurar": true, sozinho (L-1)
+    select string_agg(k, ', ' order by k) into m from jsonb_object_keys(p) k where k not in ('agente', 'janela', 'dia', 'horas', 'restaurar', 'motivo', 'origem', 'humano', 'protocolo', 'seq') or k in ('janela', 'dia', 'horas') and p->>k is null or k = 'restaurar' and p->k is distinct from 'true';
+    if m is not null then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'campo vazio, desconhecido ou inválido: ' || left(m, 200) || '. Nada mudou'); end if;
+    ok := p ?| array['janela', 'dia', 'horas']; if ok = (p ? 'restaurar') then return jsonb_build_object('status', 422, 'codigo', 'campo', 'erro', 'informe janela, dia ou horas; para voltar ao assinado, só restaurar = true. Nada mudou'); end if;
+    perform pg_advisory_xact_lock(hashtext('central-acionamento:' || a));   -- B-1: espera o disparo em gravação, como revogar e encerrar
     select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); lim := d.corpo->'agentes'->a;
     if lim is null then return jsonb_build_object('status', 403, 'codigo', 'fora_da_delegacao', 'erro', a || ' não está em delegação em vigor'); end if;
     for x in select k, (p->>k) v from unnest(array['janela', 'dia', 'horas']) k loop
       if x.v is not null and (x.v !~ '^[1-9]\d{0,2}$' or x.v::int > (lim->>x.k)::int) then return jsonb_build_object('status', 422, 'codigo', 'acima_do_assinado', 'erro', x.k || ' de ' || a || ' vai de 1 a ' || (lim->>x.k) || ' (assinado)'); end if; end loop;
-    insert into pts_hml.jd_agentes (agente, limite_janela, limite_dia, horas) values (a, (p->>'janela')::int, (p->>'dia')::int, (p->>'horas')::int) on conflict (agente) do update set limite_janela = excluded.limite_janela, limite_dia = excluded.limite_dia, horas = excluded.horas;
-    perform pts_hml._jd_evento('limites', a, d.ordem_id, null, o, 'janela=' || coalesce(p->>'janela', 'assinado') || ' dia=' || coalesce(p->>'dia', 'assinado') || ' horas=' || coalesce(p->>'horas', 'assinado')); r := jsonb_build_object('status', 200, 'codigo', 'limitado', 'agente', a, 'limites', pts_hml._jd_limites(a, lim));
+    insert into pts_hml.jd_agentes as g (agente, limite_janela, limite_dia, horas) values (a, (p->>'janela')::int, (p->>'dia')::int, (p->>'horas')::int) on conflict (agente) do update
+      set limite_janela = case when ok then coalesce(excluded.limite_janela, g.limite_janela) end, limite_dia = case when ok then coalesce(excluded.limite_dia, g.limite_dia) end, horas = case when ok then coalesce(excluded.horas, g.horas) end;
+    select 'janela=' || coalesce(g.limite_janela::text, 'assinado') || ' dia=' || coalesce(g.limite_dia::text, 'assinado') || ' horas=' || coalesce(g.horas::text, 'assinado') into m from pts_hml.jd_agentes g where g.agente = a;
+    perform pts_hml._jd_evento('limites', a, d.ordem_id, null, o, m); lim := pts_hml._jd_limites(a, lim); r := jsonb_build_object('status', 200, 'codigo', 'limitado', 'agente', a, 'limites', lim);
+    -- B-1: a janela aberta que passa do novo limite é trocada na hora pela menor, como na redução da capacidade; se não couber outra, fecha
+    select * into j from pts_hml.janelas where encerrada_em is null and agentes ? a;
+    if pts_hml._jd_da_joana(j.id) and ((j.agentes->>a)::int > (lim->>'janela')::int or j.fim > j.inicio + make_interval(hours => (lim->>'horas')::int)) then
+      c := pts_hml._jd_abrir(a, true, o, 'limite reduzido'); if (c->>'status')::int <> 201 then perform pts_hml._jd_fechar(j.id, 'limite reduzido: ' || coalesce(c->>'codigo', '?'), o); end if;
+      r := r || jsonb_build_object('janela', case when (c->>'status')::int = 201 then c->'janela' end); end if;
   end if;
   if v_chave is not null and (r->>'status')::int < 400 then insert into pts_hml.jd_pedidos (chave, resposta) values (v_chave, r); end if;
   return r;

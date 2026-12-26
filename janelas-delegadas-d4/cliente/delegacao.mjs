@@ -30,5 +30,6 @@ export async function rotaDelegacao(metodo, op, corpo, { humano, rpc }) {
   if (metodo === "GET" && op === "situacao") return rpc("situacao", {});
   if (metodo !== "POST" || !["capacidade", "delegar", "revogar", "abrir", "renovar", "encerrar", "pausar", "retomar", "limitar"].includes(op)) return { status: 404, erro: "rota desconhecida" };
   const c = corpo || {}, p = { origem: "painel", humano }; if (op === "delegar" || op === "capacidade") return rpc(op, { ...p, ord: c.ordem, assinatura: c.assinatura });
+  if (op === "limitar") { for (const k of Object.keys(c)) if (!["origem", "humano", "ord"].includes(k)) p[k] = c[k] ?? null; return rpc(op, p); }   // L-1: campo vazio ou com nome errado chega ao banco, que recusa (422), em vez de sumir aqui
   for (const k of ["agente", "motivo", "quantidade", "horas", "janela", "dia"]) if (c[k] !== undefined && c[k] !== null) p[k] = c[k]; return rpc(op, p);
 }
