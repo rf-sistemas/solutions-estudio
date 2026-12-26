@@ -1,31 +1,36 @@
-# Resultado (26/12/2026, laboratório, sessão 62ea17d4-9dc1-518d-97a1-0c86e8af7cb3)
+# Resultado da revisão 2 (26/12/2026, laboratório, ORD-20261226-ET6NC78K, sessão a96ea75a-6562-5491-b66d-0b010ede63a8)
 
 | Prova | r9.1 (`919bde4`) | r9.2 (`3123f76`) |
 |---|---|---|
-| Retorno nativo (`testes-*.txt`) | 34/34 | 33/33 (IN-04 só se aplica à r9.1) |
-| Defeitos plantados (`defeitos-plantados.txt`) | 41 de 41 reprovados; 1 equivalente, declarado | não rodado |
-| Testes da própria nativa, retorno **ligado** | 89 ok, 2 diferenças | 97 ok, 2 diferenças |
-| Idem, retorno instalado e desligado | 89 ok, 2 diferenças | não rodado |
-| Idem, sem o retorno (comparação) | 91 ok, 0 diferenças | não rodado |
+| Suíte completa (`testes-*.txt`): 34 anteriores + 37 dos achados | 71/71 | 70/70 (IN-04 só se aplica à r9.1) |
+| A mesma suíte sobre o commit auditado (`antes-2a52867.txt`) | 44 ok, 27 falhas | não rodado |
+| Defeitos plantados (`defeitos-plantados.txt`) | 64 de 64 detectados | não rodado |
+| Testes da própria nativa, retorno **ligado** (`regressao-nativa.txt`) | 89 ok, 2 diferenças | 97 ok, 2 diferenças |
+| Idem, instalado e desligado | 89 ok, 2 diferenças | não rodado |
 
-As 2 diferenças são SQ-01 e DG-02. Os dois comparam o banco com outro **sem** a peça (gatilhos, tabelas, configuração); com ela instalada, a diferença é o próprio retorno. A volta idêntica é provada em IN-01.
+As 2 diferenças da regressão são as já declaradas na revisão anterior, SQ-01 e DG-02: comparam o banco com outro **sem** a peça. A volta idêntica é provada em IN-01.
 
-O equivalente: trocar a chave do aviso não o repete, porque a trilha já impede gravar a mesma situação duas vezes.
+## Os cinco achados, antes e depois
+`antes-2a52867.txt` é a suíte **deste** ramo rodada sobre o SQL e a função do commit auditado. Para repetir:
+```
+git archive 2a5286793c6b45f2f56373522753ca3742be2c81:protocolo/joana-integral/retorno-nativo | tar -x -C <pasta vazia>
+RN_DIR=<pasta> BASE=r91 bash testes/rodar.sh
+```
+| Achado | Reprova em `2a52867` | Passa agora |
+|---|---|---|
+| A-1 auditorias simultâneas | AC-11 a AC-14 (é corrida: 3 das 4 rodadas nesta execução), AC-16, AC-18 | AC-11 a AC-18 |
+| A-2 consulta travava o ciclo | AC-21, AC-22 (4 perguntas), AC-25 | AC-21 a AC-25; os 6 casos de AC-23 (veto, suspensão, desistência, dúvida) seguram antes **e** depois |
+| A-3 segunda auditoria por outra via | AC-31, AC-32, AC-33, AC-34, AC-35, AC-36 | os mesmos, nos dois sentidos, inclusive com a primeira transação ainda aberta |
+| A-4 fim sem aviso | AC-41, AC-42, AC-43 | os mesmos |
+| A-5 uma falha parava os outros | AC-51, AC-52, AC-53 | os mesmos |
 
-## Critério de aceite da ordem
-| Pedido | Teste |
-|---|---|
-| ciclo D1 → D3 → decisão nativa, identificadores distintos | RN-01; RN-24 (sequência do piloto, sem atalho de bancada) |
-| nenhuma duplicação: reentrega, concorrência, reinício | RN-02, RN-04, RN-16 |
-| recuperação de interrupção | RN-03, RN-04 (6 pontos), RN-21, RN-23 |
-| janela, ocupação e saldo bloqueiam ação indevida | RN-05, RN-06, RN-07 |
-| parecer não apto, ilegível ou não autenticado | RN-01 (correção), RN-08, RN-10 |
-| impedimento e PTS divergente | RN-11, RN-12 |
-| evento antigo não é novo; pós-commit | RN-13, RN-22 |
-| C-9, I-1/I-2/I-4, veto | RN-14, RN-15, RN-18 |
-| texto do agente não vira instrução | RN-17 |
-| aviso ou HTTP não é consumo | RN-03, RN-18 |
-| volta e compatibilidade r9.1 → r9.2 | IN-01, IN-02, IN-04 |
+- AC-15 e AC-17 passam também no commit antigo: ali os eventos são entregues um de cada vez. Ficam como contraprova da fila (defeitos plantados "A-1 fila por ordem inversa" e "quem falhou fica na frente").
+- AC-33 é uma corrida real: no commit antigo o resultado de cada atraso varia; a prova determinística da concorrência é AC-34 e AC-36.
+- RN-14 reprova no commit antigo porque a expectativa mudou de propósito: "O D1 já terminou?" deixou de segurar (A-2). O teste ganhou o caso de dúvida material, que segura. Nenhum outro teste antigo foi alterado.
 
-## Achado durante os testes
-A guarda real do D3 recusa escopo `*` e exige 60 min de validade. A primeira versão emitia a ordem, que ficava parada. A pré-checagem passou a conferir isso antes de emitir (RN-06).
+## Encontrado e corrigido durante o trabalho
+1. Evento cuja própria linha não aceita gravação continuava com a vez e segurava a fila (AC-52).
+2. A primeira versão da gramática deixava passar "Está certo?", "Tem mais tela?", "Falta o teste do intervalo?", "Quem aprovou isso?" e "já terminou, para?". Agora seguram e estão no AC-21.
+
+## Não comprovado
+Deno, Supabase e `pg_net` reais; HML; modelo real; existência dos segredos da autoria (V-6). O modelo, o `/fire`, o GitHub, a fila do `pg_net`, as sessões e a passagem do tempo são simulados. Nada foi instalado, ligado, publicado ou gasto.

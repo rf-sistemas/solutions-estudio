@@ -12,5 +12,6 @@ select * from (values
   (7, 'gatilho do ChatGPT (despertar_joana)', case when exists (select 1 from pg_trigger where tgrelid = 'pts_hml.ordem_atividade'::regclass and tgname = 'despertar_joana') then 'existe; segue independente' else 'não existe neste banco' end),
   (8, 'permissão', case when to_regprocedure('public.joana_retorno(text,jsonb)') is null then '-' when has_function_privilege('anon', to_regprocedure('public.joana_retorno(text,jsonb)'), 'execute') or has_function_privilege('authenticated', to_regprocedure('public.joana_retorno(text,jsonb)'), 'execute') then 'FALTA' else 'PASSA: só service_role' end),
   (9, 'marca de ativação', coalesce((select v from c where chave = 'retorno_desde'), '-')),
-  (10, 'autoria (V-6)', coalesce((select v from c where chave = 'retorno_autoria'), '-'))
+  (10, 'autoria (V-6)', coalesce((select v from c where chave = 'retorno_autoria'), '-')),
+  (11, 'uma auditoria por entrega nas duas vias (gatilho)', case when to_regprocedure('public.joana_retorno(text,jsonb)') is null then '-' when exists (select 1 from pg_trigger where tgrelid = 'pts_hml.ordens'::regclass and tgname = 'joana_retorno_unica' and tgenabled = 'O') then 'PASSA' else 'FALTA' end)
 ) x(ordem, item, situacao) order by ordem;

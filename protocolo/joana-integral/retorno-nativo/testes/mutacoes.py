@@ -37,16 +37,38 @@ M = [  # nome, arquivo, trecho, troca, teste
  ("nova conferência na emissão retirada", "sql", "v := joana_memoria._ret_avaliar(r.atividade, true);\n", "v := jsonb_build_object('acao', case op when 'emitir_ordem' then 'emitir' else 'acionar' end, 'ordem_id', (select ordem_id from joana_memoria.retorno_ordens where atividade = r.atividade), 'finalidade', 'auditoria-1', 'commit', repeat('a', 40), 'id', (select id from pts_hml.ordens where ordem_id = (select ordem_id from joana_memoria.retorno_ordens where atividade = r.atividade)));\n", "^RN-15"),
  ("falha do ciclo derruba a Central", "sql", "exception when others then raise warning 'retorno nativo: atividade % fica para a recuperação (%)', new.id, sqlerrm; end;", "end;", "^RN-21"),
  ("recuperação não varre o que o gatilho perdeu", "sql", "if joana_memoria._ret_entrar(x.id, 'recuperacao') then e := e + 1; end if;", "null;", "^RN-03"),
- ("recuperação não chama de novo", "sql", "then perform joana_memoria._ret_chamar(x.atividade); c := c + 1; else", "then c := c + 1; else", "^RN-0[34]"),
+ ("recuperação não chama de novo", "sql", "then perform joana_memoria._ret_chamar(x.atividade); c := c + 1; ja", "then c := c + 1; ja", "^RN-0[34]"),
  ("achado do D3 vai cru", "sql", "coalesce(pts_hml._joana_limpar(translate(regexp_replace(det, '^\\s*PARECER:[^\\n]*', ''), '[]', '()'), 1200),", "coalesce(det,", "^RN-17"),
  ("ordem vencida não é refeita", "sql", "end if; reemitir := true;", "end if; return novo || jsonb_build_object('acao', 'aguardar', 'codigo', 'x');", "^RN-23"),
  ("ordem cancelada é reemitida", "sql", "if z.estado in ('cancelada', 'recusada') then return", "if false then return", "^RN-23"),
  ("aviso muda a situação do pedido", "sql", "r.em - interval '1 millisecond')", "clock_timestamp())", "^RN-01"),
- ("aviso repetido a cada entrega", "sql", "'retorno:' || r.atividade || ':' || coalesce(r.codigo, novo)", "'retorno:' || clock_timestamp()", "^RN-01"),   # equivalente: a trilha já barra a repetição (ver mutacoes.txt)
+ ("aviso repetido a cada falha", "sql", "'retorno:' || r.atividade || ':' || p_chave", "'retorno:' || clock_timestamp()", "^AC-51"),
+ ("A-1 sem a vez na reserva", "sql", "vez := joana_memoria._ret_vez(r.atividade, v->>'para');\n", "vez := null;\n", "^AC-1[1-4]"),
+ ("A-1 reserva viva de outro não conta", "sql", "limit 1; if k is not null then return k; end if;\n  select * into r", "limit 1;\n  select * into r", "^AC-18"),
+ ("A-1 fila por ordem inversa", "sql", "and (x.fila_em, x.atividade) < (r.fila_em, r.atividade)", "and (x.fila_em, x.atividade) > (r.fila_em, r.atividade)", "^AC-15"),
+ ("A-1 quem falhou fica na frente", "sql", "fila_em = case when v->>'codigo' in ('autoria', 'emissao_falhou', 'nao_acionada') then clock_timestamp() else fila_em end,", "fila_em = fila_em,", "^AC-15"),
+ ("A-1 espera longa calada", "sql", "perform joana_memoria._ret_avisar(lento, 'espera'", "perform length('espera'", "^AC-16"),
+ ("A-2 consulta segura como antes", "sql", " and not (l.efeito = 'duvida' and joana_memoria._ret_consulta(e.texto, i.titulo || ' ' || i.objetivo))", "", "^AC-22"),
+ ("A-2 toda dúvida é consulta", "sql", "and joana_memoria._ret_consulta(e.texto, i.titulo || ' ' || i.objetivo))", ")", "^AC-23"),
+ ("A-2 palavra desconhecida passa", "sql", "and not (anda and w = any (ped)) then return false; end if;", "and false then return false; end if;", "^AC-21"),
+ ("A-2 veto também é reclassificado", "sql", "not (l.efeito = 'duvida' and joana_memoria._ret_consulta(e.texto, i.titulo || ' ' || i.objetivo))", "l.efeito = 'duvida'", "^AC-23"),
+ ("A-3 sem trava da tarefa", "sql", "perform pg_advisory_xact_lock(hashtext('joana_retorno:tarefa:' || new.tarefa));", "null;", "^AC-36"),
+ ("A-3 outra via não é conferida", "sql", "if dup is not null then m := 'a entrega '", "if dup is not null and nossa then m := 'a entrega '", "^AC-31"),
+ ("A-3 auditoria concluída não conta", "sql", " or x.estado = 'concluida' and not re)", ")", "^AC-31"),
+ ("A-3 sem vínculo não conta", "sql", "return coalesce(substring(lower(t) from '\\y([0-9a-f]{40})\\y'), ult);", "return coalesce(substring(lower(t) from '\\y([0-9a-f]{40})\\y'), md5(t));", "^AC-31"),
+ ("A-3 qualquer entrega é a mesma", "sql", "is not distinct from alvo order by", "is not null order by", "^AC-35"),
+ ("A-3 correção em dobro passa", "sql", "if dup is not null then m := 'a correção", "if false then m := 'a correção", "^AC-35"),
+ ("A-4 auditoria impedida ignorada", "sql", "if ant.estado = 'impedida' then return", "if false then return", "^AC-41"),
+ ("A-4 espera calada", "sql", "'autoria', 'auditoria_impedida', 'auditoria_em_curso',", "'autoria',", "^AC-4"),
+ ("A-4 parecer antigo gera correção", "sql", "and position('commit=' || alvo in coalesce(b.detalhe, '')) = 0) then", "and false) then", "^AC-42"),
+ ("A-4 mesma entrega auditada de novo", "sql", "if alvo = m[3] then return", "if false then return", "^AC-43"),
+ ("A-5 falha de um derruba todos", "sql", "exception when others then f := f + 1; perform joana_memoria._ret_falhou(x.atividade, sqlerrm); end; end loop;", "end; end loop;", "^AC-51"),
+ ("A-5 falha na entrada derruba todos", "sql", "exception when others then f := f + 1; raise warning 'retorno nativo: a atividade % não entrou (%)', x.id, sqlerrm; end; end loop;", "end; end loop;", "^AC-53"),
+ ("A-5 evento quebrado mantém a vez", "sql", "and not exists (select 1 from joana_memoria.retorno_passos p where p.atividade = x.atividade and p.passo = 'falha' and p.em > clock_timestamp() - interval '10 minutes') order by", "order by", "^AC-52"),
  ("função ignora conflito de autoria", "js", 'if (conferencia.d3) codigo = "conflito_de_interesse"; else if', "if", "^RN-19"),
  ("função não confirma a resposta perdida", "js", "try { c = await f(); } catch { c = await f(); }", "c = null;", "^RN-18"),
 ]
-EQUIV = {"aviso repetido a cada entrega"}
+EQUIV = set()
 def um(k):
     nome, arq, a, b, t = M[k]; db = f"rnm{k}"; env = dict(os.environ, MOLDE_RN="rn")
     if arq == "sql":
@@ -59,8 +81,8 @@ def um(k):
         d = f"{X}/fn{k}/"; shutil.copytree(FN, d); f = d + "retorno.mjs"; s = open(f).read()
         if s.count(a) != 1: return nome, "ÂNCORA", s.count(a)
         open(f, "w").write(s.replace(a, b)); env["FUNCAO_RN"] = d
-    r = subprocess.run(["node", "--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=spec", "--test-name-pattern=" + t, QUI + "/retorno.test.mjs"], capture_output=True, text=True, env=env)
-    falhas = sorted(set(re.findall(r"^✖ ((?:RN|IN)-\d+)", r.stdout, re.M))); ok = re.search(r"^ℹ pass (\d+)", r.stdout, re.M)
+    r = subprocess.run(["node", "--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=spec", "--test-name-pattern=" + t, QUI + ("/achados.test.mjs" if "AC" in t else "/retorno.test.mjs")], capture_output=True, text=True, env=env)
+    falhas = sorted(set(re.findall(r"^✖ ((?:RN|IN|AC)-\d+)", r.stdout, re.M))); ok = re.search(r"^ℹ pass (\d+)", r.stdout, re.M)
     return nome, ("REPROVADO" if falhas else "PASSOU"), ",".join(falhas) or (ok and ok.group(1))
 so = [int(x) for x in sys.argv[1:]] or range(len(M)); ruins = 0
 with ThreadPoolExecutor(6) as ex:

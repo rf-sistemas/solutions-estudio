@@ -1,4 +1,51 @@
-RN-01 [{"de":"ORD-20261226-VJHA19KT","decisao":"auditar","atividade":6},{"de":"ORD-20261226-PW0GNSXX","decisao":"corrigir","atividade":12},{"de":"ORD-20261226-Y3EQERE1","decisao":"auditar","atividade":18},{"de":"ORD-20261226-2GL0YNNW","decisao":"concluir","atividade":24}]
+✔ AC-11 A-1 duas auditorias prontas ao mesmo tempo (rodada 1): sai uma, a outra espera na fila e sai depois; nenhuma bloqueia a outra
+✔ AC-12 A-1 duas auditorias prontas ao mesmo tempo (rodada 2): sai uma, a outra espera na fila e sai depois; nenhuma bloqueia a outra
+✔ AC-13 A-1 duas auditorias prontas ao mesmo tempo (rodada 3): sai uma, a outra espera na fila e sai depois; nenhuma bloqueia a outra
+✔ AC-14 A-1 duas auditorias prontas ao mesmo tempo (rodada 4): sai uma, a outra espera na fila e sai depois; nenhuma bloqueia a outra
+✔ AC-15 A-1 fila justa: três prontas saem na ordem de chegada; quem falha vai para o fim e quem está bloqueado não segura os outros
+✔ AC-16 A-1 aviso de bloqueio: espera longa pelo D3 avisa o titular uma vez, com quem segura; curta não avisa
+✔ AC-17 A-1 no D1: dois pareceres CORRIGIR prontos juntos geram uma correção por vez, uma para cada
+✔ AC-18 A-1 reserva viva: quem está no meio da emissão termina, mesmo que um mais antigo fique pronto agora; vencida a reserva, a fila anda
+✔ AC-21 A-2 gramática: consultas de andamento, sim; veto, suspensão, condição, mudança e dúvida material, não
+✔ AC-22 A-2 ponta a ponta, consulta não para o ciclo: "O D1 já terminou?"
+✔ AC-22 A-2 ponta a ponta, consulta não para o ciclo: "O que o D1 fez?"
+✔ AC-22 A-2 ponta a ponta, consulta não para o ciclo: "Pode me dizer como está o filtro por data?"
+✔ AC-22 A-2 ponta a ponta, consulta não para o ciclo: "Obrigado! Me avise quando terminar."
+✔ AC-23 A-2 ponta a ponta, segura: "O D1 já terminou? Então pare por aqui."
+✔ AC-23 A-2 ponta a ponta, segura: "Tem como segurar esse pedido?"
+✔ AC-23 A-2 ponta a ponta, segura: "E se o filtro for por turma?"
+✔ AC-23 A-2 ponta a ponta, segura: "O D1 já terminou. Quero ver antes do D3"
+✔ AC-23 A-2 ponta a ponta, segura: "Não mande mais nada desse pedido"
+✔ AC-23 A-2 ponta a ponta, segura: "Desisto do pedido"
+✔ AC-25 A-2 consulta depois do veto não o apaga; não lida segura até a leitura; 'prossiga' continua sendo o que libera o veto
+✔ AC-31 A-3 a nativa emitiu primeiro: a Joana do ChatGPT não emite segunda auditoria da mesma entrega, com qualquer finalidade, viva ou concluída
+✔ AC-32 A-3 a do ChatGPT emitiu primeiro: a nativa não emite, com aviso ao titular
+AC-33 0 ms: saiu a do ChatGPT
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 0 ms depois): sempre uma auditoria
+AC-33 120 ms: saiu a do ChatGPT
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 120 ms depois): sempre uma auditoria
+AC-33 240 ms: saiu a nativa
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 240 ms depois): sempre uma auditoria
+AC-33 360 ms: saiu a nativa
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 360 ms depois): sempre uma auditoria
+AC-33 480 ms: saiu a nativa
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 480 ms depois): sempre uma auditoria
+AC-33 600 ms: saiu a nativa
+✔ AC-33 A-3 as duas vias ao mesmo tempo (a do ChatGPT 600 ms depois): sempre uma auditoria
+✔ AC-34 A-3 atomicidade: a segunda via espera a transação da primeira e então é recusada, nos dois sentidos
+✔ AC-35 A-3 o que não é a mesma entrega segue livre: outra entrega, outra tarefa, ciclo desligado; e correção em dobro é recusada
+✔ AC-36 A-3 correção nas duas vias ao mesmo tempo: a segunda espera a primeira gravar e é recusada
+✔ AC-41 A-4 auditoria impedida, D1 reaberto e nova conclusão: o titular é avisado e o evento espera; cancelada a impedida, a nova entrega é auditada
+✔ AC-42 A-4 reaberta em vez de cancelada: o parecer do commit antigo não gera correção; a nova entrega vai ao D3
+✔ AC-43 A-4 D1 reaberto e concluído durante a auditoria: mesmo commit não duplica e avisa; commit novo espera e segue
+✔ AC-51 A-5 falha na análise de um evento: os outros são recuperados; consertado, ele sai com a mesma ordem única
+✔ AC-52 A-5 falha na gravação de um evento: os outros são recuperados; consertado, ele sai com a mesma ordem única
+✔ AC-53 A-5 falha na entrada pela varredura: os outros eventos entram; consertado, o que faltava entra uma vez
+✔ IN-01 ida e volta sem uso: banco idêntico; nasce desligado; repetir, voltar ligado, ligar sem base ou duas vezes → PARA; nenhuma agenda nova
+✔ IN-02 volta depois do uso: trilha congelada, a nativa e a Central seguem, reinstalar por cima é recusado
+✔ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
+﹣ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também # SKIP
+RN-01 [{"de":"ORD-20261226-XUJHMB5L","decisao":"auditar","atividade":6},{"de":"ORD-20261226-YCV3D366","decisao":"corrigir","atividade":12},{"de":"ORD-20261226-LAA8BKMY","decisao":"auditar","atividade":18},{"de":"ORD-20261226-R3110CD2","decisao":"concluir","atividade":24}]
 ✔ RN-01 ciclo inteiro sem ChatGPT: D1 → D3 → CORRIGIR → D1 → D3 → APROVADO → fim; um evento, uma ordem e um disparo por passo, com identificadores distintos
 ✔ RN-02 reentrega e concorrência: o mesmo evento entregue 3 vezes, 4 ao mesmo tempo, e a agenda por cima = uma ordem, um disparo
 ✔ RN-03 gatilho perdido e chamada HTTP perdida: a agenda existente recupera sem duplicar
@@ -10,10 +57,9 @@ RN-04 concluir_ordem antes: feito,auditar,acionada
 RN-04 concluir_ordem depois: feito,auditar,acionada
 ✔ RN-04 interrupção em cada ponto: antes de emitir, depois de emitir, depois de acionar e resposta perdida na conclusão → a mesma ordem, um disparo
 ✔ RN-05 D3 ocupado e intervalo do canal: o evento espera com o motivo e sai depois; dois pedidos não se perdem nem disparam juntos
-✔ RN-07 janela encerrada e tarefa fora do escopo: espera sem ordem; a janela nova com a tarefa retoma sozinha pela agenda
-RN-06 nenhuma janela aberta inclui o D3. Retomada: quando o Renato abrir uma janela com o D3 e a tarefa TSK-20261226-R6233D no escopo
+RN-06 nenhuma janela aberta inclui o D3. Retomada: quando o Renato abrir uma janela com o D3 e a tarefa TSK-20261226-B6564N no escopo
 ✔ RN-06 sem D3 na janela: nenhuma ordem, motivo gravado (sem_janela)
-RN-06 a janela ORD-20261226-3LJ8TX02 (até 26/12 16:10, Bahia) não lista a tarefa TSK-20261226-N5CFXQ no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261226-N5CFXQ no escopo
+RN-06 a janela ORD-20261226-YYAB2KVX (até 26/12 17:27, Bahia) não lista a tarefa TSK-20261226-16HZ7A no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261226-16HZ7A no escopo
 ✔ RN-06 janela com escopo * (o D3 exige a tarefa listada): nenhuma ordem, motivo gravado (fora_do_escopo)
 RN-06 o despertar do D3 está desligado na Central. Retomada: quando o Renato o ligar
 ✔ RN-06 despertar do D3 desligado: nenhuma ordem, motivo gravado (d3_desligado)
@@ -25,6 +71,7 @@ RN-06 canal inativo: a ordem fica para a rotina do próprio agente. Retomada: qu
 ✔ RN-06 canal do D3 desligado: nenhuma ordem, motivo gravado (canal_inativo)
 RN-06 limite de 0 ordens do ciclo em 24 h atingido
 ✔ RN-06 limite diário do ciclo: nenhuma ordem, motivo gravado (limite_dia)
+✔ RN-07 janela encerrada e tarefa fora do escopo: espera sem ordem; a janela nova com a tarefa retoma sozinha pela agenda
 ✔ RN-08 parecer que não vale: sem canal assinado, ilegível, de outra ordem, de outro commit, dois cabeçalhos → titular, nenhuma ordem
 ✔ RN-09 entrega que não vale: sem linha, ramo de outra ordem, duas linhas, sessão trocada → titular, nenhuma auditoria
 ✔ RN-10 limite de rodadas: CORRIGIR na última auditoria vai ao titular, sem nova correção
@@ -42,8 +89,4 @@ RN-06 limite de 0 ordens do ciclo em 24 h atingido
 ✔ RN-22 pós-commit: se a gravação da Central desfaz, não fica evento nem chamada
 ✔ RN-23 ordem emitida que venceu sem disparo: código novo, a antiga fica na trilha; ordem cancelada na Central não é reemitida
 ✔ RN-24 como no piloto, sem atalho de bancada: pedido fora de janela, janela assinada com a tarefa, 'prossiga', ciclo até o parecer
-✔ IN-01 ida e volta sem uso: banco idêntico; nasce desligado; repetir, voltar ligado, ligar sem base ou duas vezes → PARA; nenhuma agenda nova
-✔ IN-02 volta depois do uso: trilha congelada, a nativa e a Central seguem, reinstalar por cima é recusado
-✔ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
-﹣ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também # SKIP
-BASE=r92 total: 33 ok, 0 falhas
+BASE=r92 total: 70 ok, 0 falhas
