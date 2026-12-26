@@ -1,0 +1,69 @@
+# Defeitos plantados: cada um troca UM trecho do SQL ou da função e o teste indicado tem de reprovar. Chamado por mutacoes.sh (bancada já montada).
+import os, re, shutil, subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+RN, X, PSQL, FN, QUI = (os.environ[k] for k in ("RN", "X", "PSQL", "FUNCAO_RN", "QUI")); S = open(RN + "/sql/retorno_nativo.sql").read()
+M = [  # nome, arquivo, trecho, troca, teste
+ ("evento antigo entra na fila", "sql", "or p_atividade <= joana_memoria._ret_cfg('retorno_desde')::bigint then return false", "then return false", "^RN-13"),
+ ("evento de antes de religar vale", "sql", "if r.atividade <= joana_memoria._ret_cfg('retorno_desde')::bigint then", "if false then", "^RN-13"),
+ ("sem prazo máximo do evento", "sql", "if r.em < now() - make_interval(hours => joana_memoria._ret_cfg('retorno_max_horas')::int) then", "if false then", "^RN-13"),
+ ("desligado não segura", "sql", "if not joana_memoria._ret_ligado() then return jsonb_build_object('acao'", "if false then return jsonb_build_object('acao'", "^RN-13"),
+ ("mensagem não lida ignorada", "sql", "nl := joana_memoria._enc_nao_lida(i.protocolo, i.autorizada_seq); if nl is not null", "nl := null; if nl is not null", "^RN-1[45]"),
+ ("veto ignorado", "sql", "else joana_memoria._ret_veto(i) end;", "else null end;", "^RN-14"),
+ ("prossiga de outro pedido libera", "sql", "~ ('\\ymensagem ' || i.seq || '\\y')", "~ 'mensagem'", "^RN-14"),
+ ("parecer sem canal assinado vale", "sql", "if not coalesce((public.pts_central_d4('parecer_autenticado'", "if false and not coalesce((public.pts_central_d4('parecer_autenticado'", "^RN-08"),
+ ("parecer de outra ordem vale", "sql", "m[2] <> o.ordem_id or m[3]", "m[3]", "^RN-08"),
+ ("parecer de outro commit vale", "sql", " or m[3] is distinct from alvo then", " then", "^RN-08"),
+ ("dois pareceres valem", "sql", "or array_length(string_to_array(det, 'PARECER:'), 1) <> 2 or", "or", "^RN-08"),
+ ("ramo alheio vale", "sql", " or m[2] <> 'entrega/' || lower(o.ordem_id) then", " then", "^RN-09"),
+ ("duas entregas valem", "sql", "or array_length(string_to_array(det, 'ENTREGA:'), 1) <> 2 or", "or", "^RN-09"),
+ ("sessão trocada vale", "sql", "or a.sessao is null or a.sessao is distinct from (select", "or false and a.sessao is distinct from (select", "^RN-09"),
+ ("rodadas sem limite", "sql", "if n >= maxr then", "if false then", "^RN-10"),
+ ("impedimento tratado como superado", "sql", "if o.estado <> 'impedida' then return", "if true then return", "^RN-11"),
+ ("PTS divergente ignorado", "sql", "if t.id is null or t.projeto <> i.projeto or t.bloqueio is not null or t.estado not in", "if t.id is null or false and t.estado not in", "^RN-12"),
+ ("Central divergente ignorada", "sql", "if o.estado <> 'concluida' then return", "if false then return", "^RN-12"),
+ ("outra via ignorada", "sql", "x.id > o.id and x.tipo in ('executar', 'auditar', 'revisar')", "false", "^RN-16"),
+ ("ordem de outra via na mesma tarefa entra", "sql", "join joana_memoria.intencoes i on i.id = joana_memoria._ret_intencao(o.ordem_id)\n", "join joana_memoria.intencoes i on i.tarefa = o.tarefa\n", "^RN-16"),
+ ("escopo * aceito para o D3", "sql", "if (j.escopo is not null or g is not null) and not coalesce(j.escopo ? p_tarefa, false) then", "if j.escopo is not null and not (j.escopo ? p_tarefa) then", "^RN-06"),
+ ("saldo não conferido", "sql", "if not coalesce((s->>'pode')::boolean, false) then", "if false then", "^RN-06"),
+ ("limite diário ignorado", "sql", ">= joana_memoria._ret_cfg('retorno_max_dia')::int then", ">= 999 then", "^RN-06"),
+ ("sem pré-checagem da Central", "sql", "el := joana_memoria._ret_elegivel(novo->>'para', r.tarefa, q.ordem_id); if not (el->>'pode')::boolean then", "el := joana_memoria._ret_elegivel(novo->>'para', r.tarefa, q.ordem_id) || jsonb_build_object('fim', now() + interval '3 hours'); if false then", "^RN-(05|07)"),
+ ("código da ordem não é reaproveitado", "sql", "'ordem_id', case when not reemitir then q.ordem_id end)", "'ordem_id', null)", "^RN-04"),
+ ("ordem já acionada é ignorada", "sql", "  if z.id is not null then\n    if z.estado in", "  if false then\n    if z.estado in", "^RN-(04|02)"),
+ ("reserva viva ignorada", "sql", "if r.reserva_ate > clock_timestamp() then return", "if false then return", "^RN-20"),
+ ("reserva alheia emite", "sql", "if r.reserva is null or r.reserva is distinct from p->>'reserva' then", "if false then", "^RN-20"),
+ ("ordem adulterada emitida", "sql", "'joana', q.texto) or q.finalidade", "'joana', x->>'texto') or q.finalidade", "^RN-20"),
+ ("autoria não exigida pelo banco", "sql", "if q.tipo = 'auditar' and (cf->>'commit'", "if false and (cf->>'commit'", "^RN-20"),
+ ("porta sem segredo", "sql", "and s.decrypted_secret = coalesce(p->>'segredo', '')", "", "^RN-20"),
+ ("nova conferência na emissão retirada", "sql", "v := joana_memoria._ret_avaliar(r.atividade, true);\n", "v := jsonb_build_object('acao', case op when 'emitir_ordem' then 'emitir' else 'acionar' end, 'ordem_id', (select ordem_id from joana_memoria.retorno_ordens where atividade = r.atividade), 'finalidade', 'auditoria-1', 'commit', repeat('a', 40), 'id', (select id from pts_hml.ordens where ordem_id = (select ordem_id from joana_memoria.retorno_ordens where atividade = r.atividade)));\n", "^RN-15"),
+ ("falha do ciclo derruba a Central", "sql", "exception when others then raise warning 'retorno nativo: atividade % fica para a recuperação (%)', new.id, sqlerrm; end;", "end;", "^RN-21"),
+ ("recuperação não varre o que o gatilho perdeu", "sql", "if joana_memoria._ret_entrar(x.id, 'recuperacao') then e := e + 1; end if;", "null;", "^RN-03"),
+ ("recuperação não chama de novo", "sql", "then perform joana_memoria._ret_chamar(x.atividade); c := c + 1; else", "then c := c + 1; else", "^RN-0[34]"),
+ ("achado do D3 vai cru", "sql", "coalesce(pts_hml._joana_limpar(translate(regexp_replace(det, '^\\s*PARECER:[^\\n]*', ''), '[]', '()'), 1200),", "coalesce(det,", "^RN-17"),
+ ("ordem vencida não é refeita", "sql", "end if; reemitir := true;", "end if; return novo || jsonb_build_object('acao', 'aguardar', 'codigo', 'x');", "^RN-23"),
+ ("ordem cancelada é reemitida", "sql", "if z.estado in ('cancelada', 'recusada') then return", "if false then return", "^RN-23"),
+ ("aviso muda a situação do pedido", "sql", "r.em - interval '1 millisecond')", "clock_timestamp())", "^RN-01"),
+ ("aviso repetido a cada entrega", "sql", "'retorno:' || r.atividade || ':' || coalesce(r.codigo, novo)", "'retorno:' || clock_timestamp()", "^RN-01"),   # equivalente: a trilha já barra a repetição (ver mutacoes.txt)
+ ("função ignora conflito de autoria", "js", 'if (conferencia.d3) codigo = "conflito_de_interesse"; else if', "if", "^RN-19"),
+ ("função não confirma a resposta perdida", "js", "try { c = await f(); } catch { c = await f(); }", "c = null;", "^RN-18"),
+]
+EQUIV = {"aviso repetido a cada entrega"}
+def um(k):
+    nome, arq, a, b, t = M[k]; db = f"rnm{k}"; env = dict(os.environ, MOLDE_RN="rn")
+    if arq == "sql":
+        if S.count(a) != 1: return nome, "ÂNCORA", S.count(a)
+        f = f"{X}/m{k}.sql"; open(f, "w").write(S.replace(a, b)); os.chmod(f, 0o644); c = PSQL.split()
+        subprocess.run(c + ["-q", "-c", f"create database {db} template jn183"], check=True); r = subprocess.run(c + ["-d", db, "-q", "-v", "ON_ERROR_STOP=1", "-f", f], capture_output=True, text=True)
+        if r.returncode: return nome, "NÃO INSTALA", r.stderr[-200:]
+        env["MOLDE_RN"] = db
+    else:
+        d = f"{X}/fn{k}/"; shutil.copytree(FN, d); f = d + "retorno.mjs"; s = open(f).read()
+        if s.count(a) != 1: return nome, "ÂNCORA", s.count(a)
+        open(f, "w").write(s.replace(a, b)); env["FUNCAO_RN"] = d
+    r = subprocess.run(["node", "--test", "--experimental-strip-types", "--no-warnings", "--test-reporter=spec", "--test-name-pattern=" + t, QUI + "/retorno.test.mjs"], capture_output=True, text=True, env=env)
+    falhas = sorted(set(re.findall(r"^✖ ((?:RN|IN)-\d+)", r.stdout, re.M))); ok = re.search(r"^ℹ pass (\d+)", r.stdout, re.M)
+    return nome, ("REPROVADO" if falhas else "PASSOU"), ",".join(falhas) or (ok and ok.group(1))
+so = [int(x) for x in sys.argv[1:]] or range(len(M)); ruins = 0
+with ThreadPoolExecutor(6) as ex:
+    for nome, sit, d in ex.map(um, so):
+        esperado = "PASSOU" if nome in EQUIV else "REPROVADO"; ruins += sit != esperado; print(f"{'ok ' if sit == esperado else 'XX '} {nome}: {sit} ({d})" + (" · equivalente" if nome in EQUIV else ""), flush=True)
+print(f"BASE={os.environ.get('BASE', 'r91')} defeitos: {len(list(so)) - ruins} como esperado, {ruins} fora"); sys.exit(1 if ruins else 0)

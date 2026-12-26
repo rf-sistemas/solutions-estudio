@@ -1,0 +1,49 @@
+RN-01 [{"de":"ORD-20261226-6H4BWFTZ","decisao":"auditar","atividade":6},{"de":"ORD-20261226-BQD876HC","decisao":"corrigir","atividade":12},{"de":"ORD-20261226-2E436QA4","decisao":"auditar","atividade":18},{"de":"ORD-20261226-HUEBJH6D","decisao":"concluir","atividade":24}]
+✔ RN-01 ciclo inteiro sem ChatGPT: D1 → D3 → CORRIGIR → D1 → D3 → APROVADO → fim; um evento, uma ordem e um disparo por passo, com identificadores distintos
+✔ RN-02 reentrega e concorrência: o mesmo evento entregue 3 vezes, 4 ao mesmo tempo, e a agenda por cima = uma ordem, um disparo
+✔ RN-03 gatilho perdido e chamada HTTP perdida: a agenda existente recupera sem duplicar
+RN-04 emitir_ordem antes: feito,auditar,acionada
+RN-04 emitir_ordem depois: feito,auditar,acionada
+RN-04 acionar_ordem antes: feito,auditar,acionada
+RN-04 acionar_ordem depois: emitida,auditar,retomada_da_central
+RN-04 concluir_ordem antes: feito,auditar,acionada
+RN-04 concluir_ordem depois: feito,auditar,acionada
+✔ RN-04 interrupção em cada ponto: antes de emitir, depois de emitir, depois de acionar e resposta perdida na conclusão → a mesma ordem, um disparo
+✔ RN-05 D3 ocupado e intervalo do canal: o evento espera com o motivo e sai depois; dois pedidos não se perdem nem disparam juntos
+✔ RN-07 janela encerrada e tarefa fora do escopo: espera sem ordem; a janela nova com a tarefa retoma sozinha pela agenda
+RN-06 nenhuma janela aberta inclui o D3. Retomada: quando o Renato abrir uma janela com o D3 e a tarefa TSK-20261226-2RNCB8 no escopo
+✔ RN-06 sem D3 na janela: nenhuma ordem, motivo gravado (sem_janela)
+RN-06 a janela ORD-20261226-3CC9S7RR (até 26/12 16:10, Bahia) não lista a tarefa TSK-20261226-NF893D no escopo assinado. Retomada: quando o Renato assinar uma janela com a tarefa TSK-20261226-NF893D no escopo
+✔ RN-06 janela com escopo * (o D3 exige a tarefa listada): nenhuma ordem, motivo gravado (fora_do_escopo)
+RN-06 o despertar do D3 está desligado na Central. Retomada: quando o Renato o ligar
+✔ RN-06 despertar do D3 desligado: nenhuma ordem, motivo gravado (d3_desligado)
+RN-06 quantidade autorizada na janela já usada (1 de 1). Retomada: quando a Central voltar a aceitar o D3
+✔ RN-06 saldo da janela gasto: nenhuma ordem, motivo gravado (janela)
+RN-06 agente bloqueado pela política: despertar do D3 com guarda d3_despertar (piloto). Retomada: quando a Central voltar a aceitar o D3
+✔ RN-06 agente bloqueado: nenhuma ordem, motivo gravado (bloqueado)
+RN-06 canal inativo: a ordem fica para a rotina do próprio agente. Retomada: quando o canal do D3 for ligado
+✔ RN-06 canal do D3 desligado: nenhuma ordem, motivo gravado (canal_inativo)
+RN-06 limite de 0 ordens do ciclo em 24 h atingido
+✔ RN-06 limite diário do ciclo: nenhuma ordem, motivo gravado (limite_dia)
+✔ RN-08 parecer que não vale: sem canal assinado, ilegível, de outra ordem, de outro commit, dois cabeçalhos → titular, nenhuma ordem
+✔ RN-09 entrega que não vale: sem linha, ramo de outra ordem, duas linhas, sessão trocada → titular, nenhuma auditoria
+✔ RN-10 limite de rodadas: CORRIGIR na última auditoria vai ao titular, sem nova correção
+✔ RN-11 impedimento do D1 e do D3: registrado e levado ao titular, nada reemitido; reaberta e concluída, a ordem volta ao ciclo como evento novo
+✔ RN-12 PTS divergente: tarefa bloqueada ou já encerrada no PTS espera com o estado na trilha; resolvido, segue; 'atribuida' com ordem concluída fica marcada
+✔ RN-13 evento antigo não é novo: conclusão antes de ligar, no intervalo desligado ou com mais de 72 h não gera ordem
+✔ RN-14 I-4 no ciclo: mensagem não lida segura; veto, dúvida e desistência seguram; só 'prossiga' do pedido certo libera
+✔ RN-15 veto entre a reserva e a emissão, ou entre a emissão e o disparo: nada sai
+✔ RN-16 fora da finalidade: ordem que a nativa não emitiu não entra; auditoria já emitida por outra via não é duplicada
+✔ RN-17 texto de agente é dado: instrução, marca de finalidade e veredito plantados não mudam destino, tipo, tarefa nem decisão
+✔ RN-18 aviso não é consumo: confirmar o evento do ChatGPT não trata o evento nativo; tratar o nativo não confirma o do ChatGPT; login_mcp vazio e resposta da nativa pela trava (C-9)
+✔ RN-19 autoria (V-6): sem prova, espera; commit do D3, titular; 'registrar' segue e avisa na ordem; conflito nunca passa
+✔ RN-20 porta: segredo errado, papel sem permissão, atividade alheia e ordem trocada são recusados; sem chave ou com ordem adulterada nada sai
+✔ RN-21 a Central não depende do ciclo: com a fila quebrada, a conclusão é gravada e a recuperação antiga continua; consertada, o evento entra
+✔ RN-22 pós-commit: se a gravação da Central desfaz, não fica evento nem chamada
+✔ RN-23 ordem emitida que venceu sem disparo: código novo, a antiga fica na trilha; ordem cancelada na Central não é reemitida
+✔ RN-24 como no piloto, sem atalho de bancada: pedido fora de janela, janela assinada com a tarefa, 'prossiga', ciclo até o parecer
+✔ IN-01 ida e volta sem uso: banco idêntico; nasce desligado; repetir, voltar ligado, ligar sem base ou duas vezes → PARA; nenhuma agenda nova
+✔ IN-02 volta depois do uso: trilha congelada, a nativa e a Central seguem, reinstalar por cima é recusado
+✔ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
+✔ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também
+BASE=r91 total: 34 ok, 0 falhas
