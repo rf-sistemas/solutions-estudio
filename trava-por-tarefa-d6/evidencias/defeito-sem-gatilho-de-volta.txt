@@ -1,0 +1,13 @@
+PASSOU | antes: sem a trava, a Central aceita a mesma tarefa para D1 e D2; com isso em curso, a instalação recusa e diz quais ordens
+PASSOU | instala; repetir é recusado; nenhuma ordem e nenhuma função existente mudam (fila da Central e retomada do D8 incluídas) | 218 funções conferidas
+PASSOU | tarefa com dev1-claude: a ordem para desenvolvedor-2 é recusada, nada é gravado e a mensagem cabe na resposta da Central | NÃO EMITIR: TAREFA OCUPADA (TSK-20270104-TRVA01) pela ordem ORD-20261226-000125K7 de dev1-claude. Espere ela terminar ou cancele-a
+PASSOU | tarefa com desenvolvedor-2: a ordem para dev1-claude é recusada, nada é gravado e a mensagem cabe na resposta da Central | NÃO EMITIR: TAREFA OCUPADA (TSK-20270104-TRVA02) pela ordem ORD-20261226-00013C8J de desenvolvedor-2. Espere ela terminar ou cancele-a
+PASSOU | não atrapalha o resto: outra tarefa, duas finalidades do mesmo agente, informar, revisar e o D3 na mesma tarefa
+PASSOU | ciclo normal inteiro do D1 e depois do D2 na mesma tarefa: recusado durante, aceito ao concluir
+PASSOU | libera também por cancelamento, impedimento e vencimento de ordem que ninguém recebeu
+PASSOU | ordem vencida com a sessão ainda aberta continua segurando a tarefa; quando a Central a encerra, libera
+FALHOU | volta à vida: reabrir a do D1, ou a sessão antiga dele voltar, é recusado enquanto o D2 trabalha, e aceito depois |  esperado 422, veio 201
+PASSOU | os ciclos automáticos seguem funcionando: retomada de ordem sem sessão, janela e vencidas
+PASSOU | disputa: 10 tarefas, 40 pedidos simultâneos em cada (20 do D1 e 20 do D2): nunca os dois na mesma, sem impasse no banco | 200 aceitas de 400
+PASSOU | disputa entre reabrir a do D1 e emitir para o D2, 30 rodadas: vence um só, sem impasse | D1 30, D2 0
+11 de 12 passaram

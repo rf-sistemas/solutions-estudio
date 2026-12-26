@@ -1,0 +1,11 @@
+5828020476e0d1ad535261675a82f45bec69c3ed184bda441c760cecf4de5ee6  ./LEIA-ME.md
+d9e685614d2551330d1c138483a629e79ca8b7d9ec36bf021207bafa9839235b  ./evidencias/defeito-sem-fila-de-espera.txt
+822634d7b521ad9a797d5c44eb534a1c8bba7c41c170c6f0b6f659b1a06bb153  ./evidencias/defeito-sem-gatilho-de-volta.txt
+affa7f0c3b035dafd6ae32dd0e65de1068baff62093fa9e304cf24e7d0741aed  ./evidencias/defeito-vencida-libera.txt
+0e48846f0886881176d18ceb467849d7f38eeb33606bc564ee5eb61c2ed5d20e  ./evidencias/defeitos.txt
+4ed900045ca346573929fedbbae6784b39c4742dd56a3b868557c29aa05ce065  ./evidencias/testes.txt
+598da86f16fbb6af10bfc19d7cff00941eabaacde5a8f3ddf21a41c97af02cfa  ./sql/conferir.sql
+eb4cc9f07e554f19f03017ac651a8d37675339586bf7c7390b1c8c052cd61e65  ./sql/instalar.sql
+d865e9f0ed70514c73c7679938e0abd344939f15dd8b170e2080e8f1f40bc8bb  ./sql/reverter.sql
+65f15a33eb8883be29cf226293008e9766e08a6f1f94db00547b20194f9e6cb6  ./testes/rodar.sh
+3a14377dbf20cea7b1d39d0500bd348d15f021abbae6c4fbbe36e23cff8f3d97  ./testes/trava.test.mjs
