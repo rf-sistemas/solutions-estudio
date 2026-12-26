@@ -12,7 +12,7 @@ end $$;
 -- V-1a: a mensagem só diz para não DUPLICAR a ordem que já está com o D1? Forma fechada: "não emitir nova/outra ordem" junto de "o D1 já está trabalhando", e nada mais que segure, pergunte ou mude o pedido
 create function joana_memoria._ret_nao_duplicar(p_texto text) returns boolean language sql immutable set search_path = pg_catalog, pg_temp as $f$
   with a as (select joana_memoria._enc_norm(p_texto) n, '\ynao (?:emit(?:ir|a)|cri(?:ar|e)|abr(?:ir|a)|ger(?:ar|e)) (?:uma )?(?:nova|outra) ordem ?[;,.:] ?(?:pois |porque |que )?(?:o d1|a ordem(?: atual)?) (?:ja )?(?:esta|segue) (?:trabalhando|executando|em execucao|em andamento)\y' f)
-  select n ~ f and regexp_replace(n, f, ' ', 'g') !~ '\?|\y(?:d3|auditoria|auditar|parecer|pare|parem|parar|par[ae] (?:tudo|aqui|por aqui|isso)|segur\w*|esper\w*|aguard\w*|adi(?:a|e|ar)|cancel\w*|suspen\w*|desist\w*|nunca|nada|antes|ate|ainda|se|caso|quando|nao (?!havia|houve)\w+|mud\w*|troc\w*|alter\w*|quero|queria|precis\w*|autoriz\w*|melhor)\y' from a $f$;
+  select n ~ f and regexp_replace(n, '^.*' || f, '') ~ '^(?: (?:n[ao]s?|em) [a-z]+)?[ .!]*(?:(?:muito |fico )?(?:obrigad[oa]|valeu|ok|certo|no aguardo)[ ,.!]*)*$' and regexp_replace(n, f, ' ', 'g') !~ '\?|\y(?:d3|auditoria|auditar|parecer|pare|parem|parar|par[ae] (?:tudo|aqui|por aqui|isso)|segur\w*|esper\w*|aguard\w*|adi(?:a|e|ar)|cancel\w*|suspen\w*|desist\w*|nunca|nada|antes|ate|ainda|se|caso|quando|nao (?!havia|houve)\w+|mud\w*|troc\w*|alter\w*|quero|queria|precis\w*|autoriz\w*|melhor|interromp\w*|bloque\w*|encerr\w*|congel\w*|parad[oa]s?|dispens\w*|comigo|eu mesm[oa]|minha revisao|somente|apenas|so (?:eu|depois|com)|deix\w*|remov\w*|inclu\w*|acrescent\w*|adicion\w*|tir(?:e|ar))\y' from a $f$;
 revoke all on function joana_memoria._ret_nao_duplicar(text) from public;
 do $$ declare d text; de text; begin
   -- V-1b: citar o código da tarefa ou da ordem numa pergunta de andamento é o mesmo que dizer "o pedido"
@@ -24,6 +24,6 @@ do $$ declare d text; de text; begin
   d := replace(d, de, '(' || de || ' or joana_memoria._ret_nao_duplicar(e.texto))');
   -- V-2: "prossiga com o pedido da mensagem N" vale de outra conversa do MESMO titular no MESMO projeto, só com o número da mensagem do pedido
   de := $r$where l.protocolo = i.protocolo and l.seq > v.s and l.efeito = 'nenhum'$r$; if position(de in d) = 0 then raise exception 'PARAR: âncora 3'; end if;
-  execute replace(d, de, $r$where (l.protocolo = i.protocolo or (joana_memoria._enc_norm(e.texto) ~ ('\ymensagem ' || i.seq || '\y') and exists (select 1 from estudio_joana.pedidos k where k.protocolo = l.protocolo and k.solicitante = i.solicitante and k.projeto = i.projeto))) and l.seq > v.s and l.efeito = 'nenhum'$r$);
+  execute replace(d, de, $r$where (l.protocolo = i.protocolo or (joana_memoria._enc_norm(e.texto) ~ ('\ymensagem ' || i.seq || '\y') and exists (select 1 from estudio_joana.pedidos k where k.protocolo = l.protocolo and k.solicitante = i.solicitante and k.projeto = i.projeto) and not exists (select 1 from joana_memoria.intencao_leituras w where w.protocolo = l.protocolo and w.seq > l.seq and w.efeito <> 'nenhum'))) and l.seq > v.s and l.efeito = 'nenhum'$r$);
 end $$;
 commit;

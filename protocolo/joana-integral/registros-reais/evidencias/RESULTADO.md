@@ -31,3 +31,14 @@ HML, Deno, Supabase e modelo reais. O modelo, o `/fire`, o GitHub, as sessões d
 | Regressão (`regressao-d9f3e1f.txt`) | nativa 89 ok e as mesmas 2 diferenças intencionais · unidade 100/100 · retorno 71/71 |
 
 Antes da RA-5, dois defeitos plantados da V-2 (titular e número) passavam: a própria conversa já não registra leitura nesses casos, então o IV-4b não provava a regra do banco. A RA-5 grava a leitura à mão e prova que o banco segura sozinho.
+
+## A-1, A-2 e A-3 do parecer D3 `33a8867` (26/12/2026), sobre `69fa77e`
+| Prova | Resultado |
+|---|---|
+| Testes novos sem a correção (`antes-33a8867.txt`) | 7 de 7 reprovam |
+| Suíte com a correção (`testes-33a8867.txt`): RG 11 + RU 5 + IV 13 + RA 12 | 41/41 |
+| Ciclo automático RN/IN/AC (`ciclo-33a8867.txt`) | 71/71 |
+| V-2 integrada do D4 (`testes/joana/v2-continuidade`) | CD-1 a CD-5: 5/5 |
+| Defeitos plantados, só os três novos | 3/3 |
+
+Observação: "Ok, no aguardo." depois da frase segura, porque "aguard…" continua na lista de freios; fica do lado seguro e não mudei a correção do D3.

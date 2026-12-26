@@ -55,6 +55,12 @@ Testes: `testes/achados.test.mjs` (IV-1..IV-4c do D3, sem mudança, e RA-1..RA-5
 
 Instalar (no HML só com autorização): retorno nativo, depois `registros_reais.sql`, depois `retorno_vetos.sql` (PARA se o retorno não estiver ou se já estiver aplicada). Voltar: `retorno_vetos_volta.sql`, depois `registros_reais_volta.sql`.
 
+## A-1, A-2 e A-3 do parecer D3 `33a8867` (26/12, 17:10)
+Aplicada a correção do D3 (`sugestao/aplicar-d1.mjs`), sem mudança, sobre a consolidada `69fa77e`. Ela substitui a regra sugerida em `d9f3e1f`.
+- **A-1:** depois de "não emitir nova ordem; o D1 já está trabalhando" só cabe cortesia, numa lista fechada; a lista de freios cresce. RA-6 (21 continuações) e RA-7a..c (ciclo real).
+- **A-2:** o "prossiga com a mensagem N" vindo de outra conversa perde o valor se ela trouxer veto ou dúvida depois. RA-8 e RA-9 (sem janela do D3, a janela abre depois).
+- **A-3:** `'atualizada_em'` volta à resposta da porta; o comentário `-- L-2` foi para o fim da linha. RA-10.
+
 ## Limites
 - Frase falsa **sem** código de tarefa faz refazer, mas não é cortada; o registro logo abaixo a corrige.
 - Parecer fora do formato fixo (como os "NÃO APTO" antigos) aparece como "sem veredito no formato fixo".

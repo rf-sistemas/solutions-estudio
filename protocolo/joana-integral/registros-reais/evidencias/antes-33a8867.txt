@@ -1,0 +1,8 @@
+✖ RA-6 A-1: depois de 'não emitir nova ordem; o D1 já está trabalhando' só cortesia solta; as 21 continuações com freio, reserva ou mudança do pedido seguram
+✖ RA-7a A-1 no ciclo real: 'Interrompa o ciclo.' depois da frase segura a auditoria
+✖ RA-7b A-1 no ciclo real: 'Homologação só comigo.' depois da frase segura a auditoria
+✖ RA-7c A-1 no ciclo real: 'Use o commit anterior.' depois da frase segura a auditoria
+✖ RA-8 A-2: 'prossiga com a mensagem N' de outra conversa, seguido de veto nela mesma, não solta
+✖ RA-9 A-2 sem janela do D3: soltou pela outra conversa, vetou nela, e quando a janela abre a auditoria não sai
+✖ RA-10 A-3: a porta devolve 'atualizada_em' junto do 'ciclo'
+BASE=r91 FUNC=a da base: 0 ok, 7 falhas

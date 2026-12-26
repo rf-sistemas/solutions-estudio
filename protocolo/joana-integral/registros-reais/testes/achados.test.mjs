@@ -51,3 +51,26 @@ test("RA-5 V-2 no banco vale por si, mesmo que a conversa registre a leitura: de
     await agenda(b); assert.ok(!seguiu(b, x), txt);
   }
 });
+// A-1, A-2 e A-3 (parecer D3 33a8867, correção sugestao/aplicar-d1.mjs)
+const FRASE = "Não emitir nova ordem; o D1 já está trabalhando na correção.";
+const FREIOS = ["Interrompa o ciclo.", "Bloqueie a próxima etapa.", "Encerre depois da entrega.", "Congele o resto.", "O resto fica parado.", "Deixe a revisão comigo.", "Eu mesmo reviso a entrega.", "A revisão é minha.", "Só eu libero o próximo passo.", "Homologação só comigo.", "Deixe o próximo passo comigo.", "Termina aí.", "O ciclo acaba na entrega.", "Dispense a revisão.", "Sem revisão automática.", "Fica por aí.", "Somente a correção, mais ninguém entra.", "Remova o filtro por data.", "Inclua também o filtro por turma.", "Use o commit anterior.", "A entrega vem para mim primeiro."];
+test("RA-6 A-1: depois de 'não emitir nova ordem; o D1 já está trabalhando' só cortesia solta; as 21 continuações com freio, reserva ou mudança do pedido seguram", async () => {
+  const b = await banco(), nd = (t) => sql(b, `select joana_memoria._ret_nao_duplicar($q$${t}$q$)`);
+  for (const t of [FRASE, FRASE + " Obrigado.", FRASE + " Valeu!", FRASE + " Ok, obrigado."]) assert.equal(nd(t), "t", t);
+  const soltas = FREIOS.filter((x) => nd(FRASE + " " + x) === "t"); assert.deepEqual(soltas, [], "continuações que soltaram");
+});
+for (const [k, t] of ["Interrompa o ciclo.", "Homologação só comigo.", "Use o commit anterior."].entries())
+  test(`RA-7${"abc"[k]} A-1 no ciclo real: '${t}' depois da frase segura a auditoria`, async () => { const b = await banco(), x = await pedir(b); await falar(b, x.p, FRASE + " " + t); await d1(b, x.ord); await drenar(b); await agenda(b); assert.deepEqual(fins(b, x.tarefa), [NAT]); });
+test("RA-8 A-2: 'prossiga com a mensagem N' de outra conversa, seguido de veto nela mesma, não solta", async () => {
+  const { b, x } = await presa(), q = N.pedido(b); await falar(b, q, `Prossiga com o pedido da mensagem ${x.seq}.`); await falar(b, q, "Não, pare. Não mande ao D3."); await agenda(b); assert.ok(!seguiu(b, x), JSON.stringify(sit(b, x.ord)));
+});
+test("RA-9 A-2 sem janela do D3: soltou pela outra conversa, vetou nela, e quando a janela abre a auditoria não sai", async () => {
+  const b = await banco({ janela: { [D1]: 6 } }), x = await pedir(b); await falar(b, x.p, "E se o filtro for por turma?"); await d1(b, x.ord); await drenar(b);
+  const q = N.pedido(b); await falar(b, q, `Prossiga com o pedido da mensagem ${x.seq}.`); await agenda(b); await falar(b, q, "Não, pare. Não mande ao D3.");
+  b.run("set session_replication_role = replica; update pts_hml.janelas set encerrada_em = now() where encerrada_em is null"); await N.abrir(b, { [D3]: 2 }, [x.tarefa]); await agenda(b);
+  assert.ok(!seguiu(b, x), JSON.stringify(sit(b, x.ord)));
+});
+test("RA-10 A-3: a porta devolve 'atualizada_em' junto do 'ciclo'", async () => {
+  const b = await banco(), x = await pedir(b); await falar(b, x.p, "Como está o pedido?"); const seq = sql(b, `select max(seq) from estudio_joana.eventos where protocolo='${x.p}' and autor='solicitante'`);
+  const r = await rpcDe(b)("joana_integral_registros", { p: { protocolo: x.p, seq: +seq } }); for (const k of ["atualizada_em", "ciclo", "estado_maestro"]) assert.ok(k in r.tarefas[0], k);
+});

@@ -17,7 +17,10 @@ const B = [["titular não conferido", Q, "pd.solicitante::text <> titular", "fal
   ["V-1b código continua dúvida", "sql/retorno_vetos.sql", "'pedido', 'g');$r$", "'\\&', 'g');$r$", "^IV-2b|^RG-11"],
   ["V-2 desligado", "sql/retorno_vetos.sql", "(l.protocolo = i.protocolo or (", "(l.protocolo = i.protocolo or false and (", "^IV-4a"],
   ["V-2 sem exigir a mensagem N", "sql/retorno_vetos.sql", "(joana_memoria._enc_norm(e.texto) ~ ('\\ymensagem ' || i.seq || '\\y') and exists", "(exists", "^IV-4b|^RA-5"],
-  ["V-2 outro titular solta", "sql/retorno_vetos.sql", "and k.solicitante = i.solicitante", "", "^IV-4b|^RA-5"]];   // d9f3e1f: L-1, L-2, V-1, V-2 (banco)
+  ["V-2 outro titular solta", "sql/retorno_vetos.sql", "and k.solicitante = i.solicitante", "", "^IV-4b|^RA-5"],
+  ["A-1 sem a lista fechada depois da frase", "sql/retorno_vetos.sql", "regexp_replace(n, '^.*' || f, '') ~ '^(?: (?:n[ao]s?|em) [a-z]+)?[ .!]*(?:(?:muito |fico )?(?:obrigad[oa]|valeu|ok|certo|no aguardo)[ ,.!]*)*$' and ", "", "^RA-(6|7)"],
+  ["A-2 veto posterior na outra conversa ignorado", "sql/retorno_vetos.sql", " and not exists (select 1 from joana_memoria.intencao_leituras w where w.protocolo = l.protocolo and w.seq > l.seq and w.efeito <> 'nenhum')", "", "^RA-(8|9)"],
+  ["A-3 comentário engole o campo", Q, " 'atualizada_em', n1.atualizado_em,   -- L-2", "   -- L-2 'atualizada_em', n1.atualizado_em,", "^RA-10"]];   // d9f3e1f: L-1, L-2, V-1, V-2 (banco) · 33a8867: A-1, A-2, A-3
 const lista = (modo === "banco" ? B : U).filter((m) => m[0].includes(process.argv[3] || "")); let mal = 0, i = 0;
 const um = async ([nome, arq, de, para, x, y], k) => { const d = fs.mkdtempSync(path.join(modo === "banco" ? path.join(RR, "..") : os.tmpdir(), ".mut-")); let ok, nota = ""; try { for (const p of ["sql", "funcao", "testes"]) fs.cpSync(path.join(RR, p), path.join(d, p), { recursive: true });
   const f = path.join(d, arq); let t = fs.readFileSync(f, "utf8"); if (!t.includes(de) || (y && !t.includes(x))) { mal++; console.log("✖ alvo ausente: " + nome); return; } t = t.replace(de, () => para); if (y) t = t.replace(x, () => y); fs.writeFileSync(f, t);

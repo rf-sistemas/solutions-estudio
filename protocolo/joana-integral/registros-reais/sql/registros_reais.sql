@@ -44,7 +44,7 @@ begin
               from uni u join pts_hml.tarefas tf on tf.id = u.tarefa),
     num as (select l.*, row_number() over (order by l.g, l.mexida desc nulls last, l.tarefa) n from lig l)
   select (select count(*) from num), coalesce(jsonb_agg(jsonb_build_object('tarefa', n1.tarefa, 'titulo', n1.titulo, 'projeto', n1.projeto, 'executor', n1.executor, 'demanda', n1.demanda,
-      'citada', n1.g = 1, 'do_pedido', n1.do_pedido, 'estado_maestro', n1.estado, 'ciclo', joana_memoria._reg_ciclo(n1.tarefa),   -- L-2 'atualizada_em', n1.atualizado_em,
+      'citada', n1.g = 1, 'do_pedido', n1.do_pedido, 'estado_maestro', n1.estado, 'ciclo', joana_memoria._reg_ciclo(n1.tarefa), 'atualizada_em', n1.atualizado_em,   -- L-2
       'ordens_total', (select count(*) from pts_hml.ordens c where c.tarefa = n1.tarefa and c.tipo <> 'controle'),
       'ordens', (select coalesce(jsonb_agg(q.x order by q.id desc), '[]') from (select o4.id, jsonb_build_object('codigo', o4.ordem_id, 'para', o4.para, 'tipo', o4.tipo, 'estado', o4.estado,
             'finalidade', pts_hml._joana_nome(substring(o4.texto from '^\[finalidade: *([a-z0-9-]{1,60})\]')), 'emitida_em', o4.criada_em, 'expira_em', o4.expira_em, 'vencida', coalesce(o4.expira_em <= agora, false),
