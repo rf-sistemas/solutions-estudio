@@ -1,0 +1,17 @@
+ANTES (janelas.mjs da 4c13164)
+Retome as janelas do D1 mediante aprovação do Bruno: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 desde que o Bruno aprove: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 contanto que o Bruno aprove: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 sujeito a aprovação do Bruno: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 condicionado ao ok do Bruno: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 dependendo do Bruno: pausa RETIRADA; ordem acionada
+Retome as janelas do D1 com o aval do Bruno: pausa RETIRADA; ordem acionada
+
+DEPOIS
+Retome as janelas do D1 mediante aprovação do Bruno: pausa continua; ordem pendente
+Retome as janelas do D1 desde que o Bruno aprove: pausa continua; ordem pendente
+Retome as janelas do D1 contanto que o Bruno aprove: pausa continua; ordem pendente
+Retome as janelas do D1 sujeito a aprovação do Bruno: pausa continua; ordem pendente
+Retome as janelas do D1 condicionado ao ok do Bruno: pausa continua; ordem pendente
+Retome as janelas do D1 dependendo do Bruno: pausa continua; ordem pendente
+Retome as janelas do D1 com o aval do Bruno: pausa continua; ordem pendente
