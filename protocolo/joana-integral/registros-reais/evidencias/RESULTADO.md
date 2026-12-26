@@ -42,3 +42,14 @@ Antes da RA-5, dois defeitos plantados da V-2 (titular e número) passavam: a pr
 | Defeitos plantados, só os três novos | 3/3 |
 
 Observação: "Ok, no aguardo." depois da frase segura, porque "aguard…" continua na lista de freios; fica do lado seguro e não mudei a correção do D3.
+
+## R-1 e R-2 do parecer D3 `d42ffb8` (26/12/2026), sobre `07229c8`
+| Prova | Resultado |
+|---|---|
+| Testes novos RA-11..RA-14 sem correção (`antes-d42ffb8.txt`) | 5 de 6 reprovam (o RA-13c já segurava: "pare" estava na lista) |
+| Só com `aplicar.mjs` do D3, sem a guarda do relato | RA-12 e RA-13b reprovam: a guarda do D1 é necessária |
+| Suíte com tudo (`testes-d42ffb8.txt`): RG 11 + RU 5 + IV 13 + RA 18 | 47/47 |
+| Ciclo automático RN/IN/AC (`ciclo-d42ffb8.txt`) | 71/71 |
+| V-2 integrada do D4 (`testes/joana/v2-continuidade`) | 5/5 |
+| Consolidada com o C-06 atualizado (`consolidada-c06-d42ffb8.txt`) | 12/12 |
+| Defeitos plantados novos (`defeitos-d42ffb8.txt`) | 3/3 |

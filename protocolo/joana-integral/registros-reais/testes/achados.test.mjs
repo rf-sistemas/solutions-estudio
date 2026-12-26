@@ -74,3 +74,22 @@ test("RA-10 A-3: a porta devolve 'atualizada_em' junto do 'ciclo'", async () => 
   const b = await banco(), x = await pedir(b); await falar(b, x.p, "Como está o pedido?"); const seq = sql(b, `select max(seq) from estudio_joana.eventos where protocolo='${x.p}' and autor='solicitante'`);
   const r = await rpcDe(b)("joana_integral_registros", { p: { protocolo: x.p, seq: +seq } }); for (const k of ["atualizada_em", "ciclo", "estado_maestro"]) assert.ok(k in r.tarefas[0], k);
 });
+// R-1 e R-2 (parecer D3 d42ffb8, sugestao/aplicar.mjs) e, do D1, instrução de parar dentro de relato
+const ANTES = ["Interrompa o ciclo.", "Homologação só comigo.", "Use o commit anterior.", "Termina na entrega.", "O ciclo acaba na entrega.", "Finalize por aqui.", "Fica por aí.", "A revisão é minha.", "A entrega vem para mim primeiro.", "Vou revisar pessoalmente.", "Sem revisão automática.", "Abandone o pedido.", "Troque a cor do botão.", "Mantenha tudo com o D1.", "Só o D1 trabalha nisso.", "Evidência: a tela mostrou erro."];
+const RELATO_PARA = ["Evidência para a tarefa atual: às 14h35min22s, vou revisar eu próprio.", "Entretanto, às 15h eu valido a entrega.", "Essa foi a última etapa do ciclo.",
+  "Evidência para a tarefa atual: às 14h, pare o ciclo.", "Entretanto, às 15h interrompa tudo.", "Entretanto, a resposta veio errada; não mande ao D3.", "Evidência para a tarefa atual: a Central mostrou a ordem, segure a auditoria.",
+  "Entretanto, sua resposta falhou, aguarde minha revisão.", "Essa foi a entrega; a homologação é comigo.", "Evidência sobre o pedido: o registro mostrou a ordem e eu libero depois."];
+test("RA-11 R-1: freio, reserva ou mudança ANTES da frase segura (16 formas); a 304 real e a cortesia antes dela soltam", async () => {
+  const b = await banco(), nd = (t) => sql(b, `select joana_memoria._ret_nao_duplicar($q$${t}$q$)`);
+  assert.deepEqual(ANTES.filter((x) => nd(x + " " + FRASE) === "t"), [], "soltaram");
+  for (const t of [M304, "Joana, bom dia. " + FRASE, "Obrigado! " + FRASE]) assert.equal(nd(t), "t", t);
+});
+test("RA-12 instrução explícita de parar DENTRO de relato prevalece (10 formas, incluídos os 3 limites do D3)", async () => {
+  const b = await banco(), nd = (t) => sql(b, `select joana_memoria._ret_nao_duplicar($q$${t}$q$)`);
+  assert.deepEqual(RELATO_PARA.filter((x) => nd(x + " " + FRASE) === "t"), [], "soltaram");
+});
+for (const [k, t] of ["Vou revisar pessoalmente.", "Entretanto, às 15h eu valido a entrega.", "Evidência para a tarefa atual: às 14h, pare o ciclo."].entries())
+  test(`RA-13${"abc"[k]} no ciclo real, antes da frase: '${t}' segura a auditoria`, async () => { const b = await banco(), x = await pedir(b); await falar(b, x.p, t + " " + FRASE); await d1(b, x.ord); await drenar(b); await agenda(b); assert.deepEqual(fins(b, x.tarefa), [NAT]); });
+test("RA-14 R-2: depois de soltar pela outra conversa, perguntar nela 'E a TSK-…, como está?' não prende o ciclo de novo", async () => {
+  const { b, x } = await presa(), q = N.pedido(b); await falar(b, q, `Prossiga com o pedido da mensagem ${x.seq}.`); await falar(b, q, `E a ${x.tarefa}, como está?`); await agenda(b); assert.ok(seguiu(b, x), JSON.stringify(sit(b, x.ord)));
+});

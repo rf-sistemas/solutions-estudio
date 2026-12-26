@@ -1,0 +1,5 @@
+✔ detectado: R-2 pergunta de andamento anula o prossiga
+✔ detectado: R-1 sem a guarda antes da frase
+banco: 2 de 2 detectados
+✔ detectado: D1 relato com instrução de parar passa
+banco: 1 de 1 detectados

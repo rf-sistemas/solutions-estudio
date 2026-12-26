@@ -20,7 +20,10 @@ const B = [["titular não conferido", Q, "pd.solicitante::text <> titular", "fal
   ["V-2 outro titular solta", "sql/retorno_vetos.sql", "and k.solicitante = i.solicitante", "", "^IV-4b|^RA-5"],
   ["A-1 sem a lista fechada depois da frase", "sql/retorno_vetos.sql", "regexp_replace(n, '^.*' || f, '') ~ '^(?: (?:n[ao]s?|em) [a-z]+)?[ .!]*(?:(?:muito |fico )?(?:obrigad[oa]|valeu|ok|certo|no aguardo)[ ,.!]*)*$' and ", "", "^RA-(6|7)"],
   ["A-2 veto posterior na outra conversa ignorado", "sql/retorno_vetos.sql", " and not exists (select 1 from joana_memoria.intencao_leituras w where w.protocolo = l.protocolo and w.seq > l.seq and w.efeito <> 'nenhum')", "", "^RA-(8|9)"],
-  ["A-3 comentário engole o campo", Q, " 'atualizada_em', n1.atualizado_em,   -- L-2", "   -- L-2 'atualizada_em', n1.atualizado_em,", "^RA-10"]];   // d9f3e1f: L-1, L-2, V-1, V-2 (banco) · 33a8867: A-1, A-2, A-3
+  ["A-3 comentário engole o campo", Q, " 'atualizada_em', n1.atualizado_em,   -- L-2", "   -- L-2 'atualizada_em', n1.atualizado_em,", "^RA-10"],
+  ["R-1 sem a guarda antes da frase", "sql/retorno_vetos.sql", " and not exists (select 1 from regexp_split_to_table(", " and false and not exists (select 1 from regexp_split_to_table(", "^RA-1[13]"],
+  ["D1 relato com instrução de parar passa", "sql/retorno_vetos.sql", " or btrim(s) ~ '\\y(?:eu|vou|", " or false and btrim(s) ~ '\\y(?:eu|vou|", "^RA-1[23]"],
+  ["R-2 pergunta de andamento anula o prossiga", "sql/retorno_vetos.sql", " and not (w.efeito = 'duvida' and joana_memoria._ret_consulta(y.texto, i.titulo || ' ' || i.objetivo))", "", "^RA-14"]];   // d9f3e1f: L-1, L-2, V-1, V-2 (banco) · 33a8867: A-1, A-2, A-3 · d42ffb8: R-1, R-2 e relato
 const lista = (modo === "banco" ? B : U).filter((m) => m[0].includes(process.argv[3] || "")); let mal = 0, i = 0;
 const um = async ([nome, arq, de, para, x, y], k) => { const d = fs.mkdtempSync(path.join(modo === "banco" ? path.join(RR, "..") : os.tmpdir(), ".mut-")); let ok, nota = ""; try { for (const p of ["sql", "funcao", "testes"]) fs.cpSync(path.join(RR, p), path.join(d, p), { recursive: true });
   const f = path.join(d, arq); let t = fs.readFileSync(f, "utf8"); if (!t.includes(de) || (y && !t.includes(x))) { mal++; console.log("✖ alvo ausente: " + nome); return; } t = t.replace(de, () => para); if (y) t = t.replace(x, () => y); fs.writeFileSync(f, t);

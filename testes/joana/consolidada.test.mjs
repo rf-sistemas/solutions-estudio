@@ -262,6 +262,7 @@ test("C-05 NOVA CONVERSA com texto E anexo IDÊNTICOS: '+ Nova' abre protocolo B
 
 test("C-06 CONFIRMAÇÃO REAL DE ENTREGA: nenhuma confirmação inventada — 'enviada' até a função começar, 'respondida' com a resposta; trechos só da função", { skip: pular }, async () => {
   const { p, ctx, erros } = await pagina();
+  await p.click("#btNova"); await p.waitForTimeout(20);   // V-2 (D4): página nova continua a conversa mais recente; este teste acompanha uma conversa NOVA
   const m = await enviar(p, "C-06 [lento] mensagem para acompanhar o estado");
   const cedo = await um("select situacao, confirmado_em, confirmacao_origem from estudio_joana.recebimento where evento = $1", [m.seq]);
   assert.equal(cedo.situacao, "pendente"); assert.equal(cedo.confirmado_em, null, "nada de 'recebida' sem prova");

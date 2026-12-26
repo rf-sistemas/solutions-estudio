@@ -61,6 +61,13 @@ Aplicada a correção do D3 (`sugestao/aplicar-d1.mjs`), sem mudança, sobre a c
 - **A-2:** o "prossiga com a mensagem N" vindo de outra conversa perde o valor se ela trouxer veto ou dúvida depois. RA-8 e RA-9 (sem janela do D3, a janela abre depois).
 - **A-3:** `'atualizada_em'` volta à resposta da porta; o comentário `-- L-2` foi para o fim da linha. RA-10.
 
+## R-1 e R-2 do parecer D3 `d42ffb8` (26/12, 17:37)
+Aplicada a correção do D3 (`sugestao/aplicar.mjs`) sobre `07229c8`, e uma guarda do D1 por cima:
+- **R-1 (D3):** antes de "não emitir nova ordem; o D1 já está trabalhando" só cabe cortesia ou relato com começo conhecido, como na mensagem 304. RA-11 (16 formas) e RA-13a.
+- **Parar dentro de relato (D1):** a frase de relato só passa se não trouxer instrução de parar, reservar ou mudar ("eu", "vou", "pare", "segure", "valido", "revisão", "comigo", "ciclo", "não mande"…). Fecha o limite que o D3 registrou ("Entretanto, às 15h eu valido a entrega"). RA-12 (10 formas) e RA-13b/c. A 304 real continua soltando.
+- **R-2 (D3):** na segunda conversa, pergunta de andamento depois do "prossiga" não prende o ciclo de novo; veto e dúvida de verdade continuam prendendo (RA-8, RA-9). RA-14.
+- **C-06** (`testes/joana/consolidada.test.mjs`): toca "+ Nova" antes de enviar, porque com a V-2 do D4 a página nova continua a conversa mais recente.
+
 ## Limites
 - Frase falsa **sem** código de tarefa faz refazer, mas não é cortada; o registro logo abaixo a corrige.
 - Parecer fora do formato fixo (como os "NÃO APTO" antigos) aparece como "sem veredito no formato fixo".

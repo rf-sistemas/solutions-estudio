@@ -1,0 +1,14 @@
+ok 1 - C-01 mensagens CONSECUTIVAS: duas seguidas no mesmo protocolo — cada uma recebe a SUA resposta (responde_a), na tela e no banco
+ok 2 - C-02 FORA DE ORDEM: a 1ª demora (modelo lento), a 2ª responde antes — cada uma fica com a sua (C-3c), nenhuma perdida
+ok 3 - C-03 REENVIO DO MESMO ANEXO no mesmo protocolo: a 2ª mensagem tem o print COMO DELA e a Joana o recebe nas duas
+ok 4 - C-04 IMAGEM SEM TEXTO: só o print, caixa vazia — sai com o texto fixo do C-10, a Joana recebe a imagem e responde
+ok 5 - C-05 NOVA CONVERSA com texto E anexo IDÊNTICOS: '+ Nova' abre protocolo B ≠ A, com o anexo, e a Joana responde B com a imagem (C-8)
+ok 6 - C-06 CONFIRMAÇÃO REAL DE ENTREGA: nenhuma confirmação inventada — 'enviada' até a função começar, 'respondida' com a resposta; trechos só da função
+ok 7 - C-07 INDICADOR DE RECEBIMENTO MANUAL: resposta da Joana integral NÃO acende 'Recebimento manual' (C-9); resposta da Joana pelo ChatGPT acende
+ok 8 - C-08 BLOQUEIO DE IMAGENS APÓS A REVOGAÇÃO: com ciência a imagem sai; revogada, nem a nova nem as anteriores saem e a Joana diz que não recebeu
+ok 9 - C-09 VELOCIDADE: toque em Enviar → resposta DEFINITIVA inteira na tela ≤ 15 s em cada envio (relógio da página; a medição do D7 vai junto quando fecha)
+ok 10 - C-11 HISTÓRICO (PR 20) no banco real: recarregar traz as mensagens da pessoa e as respostas DESTA conversa, na ordem, sem repetir, com o anexo; '+ Nova' não traz a anterior
+ok 11 - C-12 CAIXA RETRÁTIL e RASCUNHO (PR 20): texto e anexo sobrevivem a ocultar/mostrar; o rascunho volta ao recarregar; enviar esvazia só depois do registro
+ok 12 - C-10 fechamento: nenhuma resposta duplicada, nenhuma mensagem sem resposta, nenhuma falha da função em toda a bateria
+# pass 12
+# fail 0

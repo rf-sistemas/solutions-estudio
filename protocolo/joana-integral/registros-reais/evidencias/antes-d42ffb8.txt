@@ -1,0 +1,16 @@
+== sem correção (07229c8)
+BASE=r91 FUNC=a da base: 1 ok, 5 falhas
+✔ RA-13c no ciclo real, antes da frase: 'Evidência para a tarefa atual: às 14h, pare o ciclo.' segura a auditoria
+✖ RA-11 R-1: freio, reserva ou mudança ANTES da frase segura (16 formas); a 304 real e a cortesia antes dela soltam
+✖ RA-12 instrução explícita de parar DENTRO de relato prevalece (10 formas, incluídos os 3 limites do D3)
+✖ RA-13a no ciclo real, antes da frase: 'Vou revisar pessoalmente.' segura a auditoria
+✖ RA-13b no ciclo real, antes da frase: 'Entretanto, às 15h eu valido a entrega.' segura a auditoria
+✖ RA-14 R-2: depois de soltar pela outra conversa, perguntar nela 'E a TSK-…, como está?' não prende o ciclo de novo
+== só aplicar.mjs do D3, sem a guarda do relato
+BASE=r91 FUNC=a da base: 4 ok, 2 falhas
+✔ RA-11 R-1: freio, reserva ou mudança ANTES da frase segura (16 formas); a 304 real e a cortesia antes dela soltam
+✔ RA-13a no ciclo real, antes da frase: 'Vou revisar pessoalmente.' segura a auditoria
+✔ RA-13c no ciclo real, antes da frase: 'Evidência para a tarefa atual: às 14h, pare o ciclo.' segura a auditoria
+✔ RA-14 R-2: depois de soltar pela outra conversa, perguntar nela 'E a TSK-…, como está?' não prende o ciclo de novo
+✖ RA-12 instrução explícita de parar DENTRO de relato prevalece (10 formas, incluídos os 3 limites do D3)
+✖ RA-13b no ciclo real, antes da frase: 'Entretanto, às 15h eu valido a entrega.' segura a auditoria
