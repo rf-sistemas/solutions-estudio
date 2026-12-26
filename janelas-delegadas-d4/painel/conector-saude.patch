@@ -1,0 +1,11 @@
+--- a/index.ts
++++ b/index.ts
+@@ -509,7 +509,7 @@
+         }
+       } catch (_) { confere = false; }
+     }
+-    return json({ ok: true, servidor: VERSAO, joana_chave: { configurada: !!chave, chave_id: chaveId, confere_com_publica: confere, fonte } });
++    return json({ ok: true, servidor: VERSAO, agentes: ["dev1-claude", "desenvolvedor-2", "desenvolvedor-3"], /* D4: a mesma lista do campo "para" de central_ordem */ joana_chave: { configurada: !!chave, chave_id: chaveId, confere_com_publica: confere, fonte } });
+   }
+   const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+   if (!tok) return semAuth("faça o login no Solutions Estúdio");

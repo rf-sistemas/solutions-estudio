@@ -5,9 +5,14 @@
 --  · Terminou uma ordem, a rodada solta a próxima que já estava assinada e pendente, pelo reacionamento que a Central já tem (a função confere a assinatura de novo).
 --  · A passkey é conferida NO BANCO ao registrar e de novo a cada abertura, sobre o texto guardado. Quem tem só a chave de serviço não cria nem amplia delegação.
 --  · Nada é afrouxado: política, bloqueio, teto de 24 h, orçamento, limite do canal e a guarda da JANELA/2 continuam valendo por cima. Vale sempre o menor.
+--  · Capacidade configurável: 24 (hoje), 50, 100 ou 200 acionamentos em 24 h por agente, ligada por uma assinatura do Renato (CAPACIDADE-JANELA/1). Instalar não muda nada: continua 24.
+--    A assinatura acerta junto política (teto_24h, max_janela), canal (limite_dia) e limite diário da nativa. Bloqueio, custo e orçamento não mudam.
+--  · Plano sem recurso (resposta 429 do disparo) não é falha: a ordem espera e a Joana tenta de novo com intervalo crescente.
+--  · Prontidão real (achados do D8): antes de abrir e antes de cada disparo confere interruptor, endereço e token da rotina, identidade na ponte, delegação de ordens da Joana e conector.
+--    O que o banco não enxerga a função pts-hml mede a cada ciclo e registra só sim ou não, com validade de 15 min. Sem conferência recente = não está pronto: a ordem espera, sem gastar acionamento.
 --  · Agente com custo por acionamento maior que zero nunca abre por aqui.
 --  · A janela delegada é uma linha comum de pts_hml.janelas (versão JANELA-D/1): saldo, guarda, retomada e ritmo a leem sem mudar.
---  · Funções existentes alteradas, por trecho conferido: pts_central_janela (6 trechos) e, se instalada, joana_operacional (1). Desligado, o resultado é o mesmo.
+--  · Funções existentes alteradas, por trecho conferido: pts_central_janela (7 trechos), _central_politica (2) e, se instaladas, joana_operacional (1) e d1_janela_pares (1). Desligado e com capacidade 24, o resultado é o mesmo.
 -- Pré-requisitos: JANELA/2; d1_chave_renato() + d1_passkey_banco.sql (8712f73). Volta: janelas_delegadas_volta.sql. Ligar: ligar.sql.
 begin;
 do $$ begin
@@ -18,7 +23,7 @@ do $$ begin
   if exists (select 1 from pts_hml.janelas where encerrada_em is null) then raise exception 'PARAR: há janela aberta; encerre antes'; end if;
 end $$;
 
-insert into pts_hml.config (chave, valor) values ('jd_delegacao', '{"ligado": false, "antecedencia_min": 30, "ocioso_min": 60, "falhas_seguidas": 3, "max_aberturas_24h": 48}');
+insert into pts_hml.config (chave, valor) values ('jd_delegacao', '{"ligado": false, "antecedencia_min": 30, "ocioso_min": 60, "falhas_seguidas": 3, "max_aberturas_24h": 48, "capacidade": 24, "disparos_hora": 30, "prontidao_min": 15}');
 
 create table pts_hml.jd_delegacoes (
   id bigserial primary key, ordem_id text not null unique, ord jsonb not null, assinatura jsonb not null, corpo jsonb not null, ate timestamptz not null,
@@ -28,8 +33,12 @@ create table pts_hml.jd_janelas (   -- de qual delegação veio cada janela, e p
   janela bigint primary key references pts_hml.janelas(id), delegacao bigint not null references pts_hml.jd_delegacoes(id), agente text not null,
   origem text not null, motivo text not null, renova bigint references pts_hml.janelas(id), em timestamptz not null default clock_timestamp());
 create table pts_hml.jd_agentes (   -- ajuste operacional, sempre dentro do assinado
-  agente text primary key, limite_janela int check (limite_janela between 1 and 12), limite_dia int check (limite_dia between 1 and 24), horas int check (horas between 1 and 24),
+  agente text primary key, limite_janela int check (limite_janela between 1 and 200), limite_dia int check (limite_dia between 1 and 200), horas int check (horas between 1 and 24),
   pausado_em timestamptz, pausado_por text, pausa_motivo text, retomado_em timestamptz, recusa text);
+create table pts_hml.jd_capacidades (   -- cada mudança de capacidade, com a assinatura e o que valia antes (a volta usa a primeira)
+  id bigserial primary key, ordem_id text not null unique, ord jsonb not null, assinatura jsonb not null, corpo jsonb not null, anterior jsonb not null, em timestamptz not null default clock_timestamp());
+create table pts_hml.jd_verificacoes (   -- o que só a função enxerga (segredos dela, GitHub, conector). Nunca o valor: só sim ou não e um código curto
+  agente text not null, item text not null check (item in ('rotina', 'ponte', 'ordens_joana', 'conector')), ok boolean not null, motivo text not null check (motivo ~ '^[a-z_]{2,40}$'), em timestamptz not null default clock_timestamp(), primary key (agente, item));
 create table pts_hml.jd_eventos (id bigserial primary key, em timestamptz not null default clock_timestamp(), tipo text not null, agente text, delegacao text, janela text, origem text not null, detalhe text not null);
 create table pts_hml.jd_pedidos (chave text primary key, resposta jsonb not null, em timestamptz not null default clock_timestamp());   -- mensagem repetida não age duas vezes
 
@@ -39,10 +48,10 @@ create function pts_hml._jd_delegacao_imutavel() returns trigger language plpgsq
   return new; end $$;
 create trigger jd_delegacao_imutavel before update or delete on pts_hml.jd_delegacoes for each row execute function pts_hml._jd_delegacao_imutavel();
 do $$ declare t text; begin
-  foreach t in array array['jd_janelas', 'jd_eventos', 'jd_pedidos'] loop
+  foreach t in array array['jd_janelas', 'jd_eventos', 'jd_pedidos', 'jd_capacidades'] loop
     execute format('create trigger %I before update or delete or truncate on pts_hml.%I for each statement execute function pts_hml.imutavel()', t || '_imutavel', t); end loop;
   create trigger jd_delegacoes_sem_truncate before truncate on pts_hml.jd_delegacoes for each statement execute function pts_hml.imutavel();
-  foreach t in array array['jd_delegacoes', 'jd_janelas', 'jd_agentes', 'jd_eventos', 'jd_pedidos'] loop
+  foreach t in array array['jd_delegacoes', 'jd_janelas', 'jd_agentes', 'jd_eventos', 'jd_pedidos', 'jd_capacidades', 'jd_verificacoes'] loop
     execute format('alter table pts_hml.%I enable row level security', t); execute format('revoke all on pts_hml.%I from public, anon, authenticated, service_role', t); end loop;
 end $$;
 
@@ -50,6 +59,10 @@ end $$;
 create function pts_hml._jd_ligado() returns boolean language sql stable set search_path = pts_hml, pg_temp as $$ select coalesce(pts_hml.cfg('jd_delegacao')->'ligado' = 'true'::jsonb, false) $$;
 create function pts_hml._jd_num(k text, padrao int, menor int, maior int) returns int language sql stable set search_path = pts_hml, pg_temp as $$   -- valor torto na configuração cai no padrão
   select case when jsonb_typeof(v) = 'number' and v::text ~ '^\d{1,4}$' and v::text::int between menor and maior then v::text::int else padrao end from (select pts_hml.cfg('jd_delegacao')->k v) x $$;
+-- a única fonte dos máximos: política, janela assinada, janela delegada e tela leem daqui. Valor torto = 24, o de sempre
+create function pts_hml._jd_delegada(p_agente text) returns boolean language sql stable set search_path = pts_hml, pg_temp as $$ select exists (select 1 from pts_hml.janelas j join pts_hml.jd_janelas z on z.janela = j.id where j.encerrada_em is null and j.agentes ? p_agente) $$;
+create function pts_hml._jd_capacidade() returns int language sql stable set search_path = pts_hml, pg_temp as $$ select case when pts_hml.cfg('jd_delegacao')->>'capacidade' in ('50', '100', '200') then (pts_hml.cfg('jd_delegacao')->>'capacidade')::int else 24 end $$;
+create function pts_hml._jd_capacidade_janela() returns int language sql stable set search_path = pts_hml, pg_temp as $$ select case when c = 24 then 12 else c end from (select pts_hml._jd_capacidade() c) x $$;
 create function pts_hml._jd_da_joana(p_janela bigint) returns boolean language sql stable set search_path = pts_hml, pg_temp as $$ select exists (select 1 from pts_hml.jd_janelas where janela = p_janela) $$;
 create function pts_hml._jd_evento(p_tipo text, p_agente text, p_deleg text, p_janela text, p_origem text, p_detalhe text) returns void language sql set search_path = pts_hml, pg_temp as $$
   insert into pts_hml.jd_eventos (tipo, agente, delegacao, janela, origem, detalhe) values (p_tipo, p_agente, p_deleg, p_janela, p_origem, left(p_detalhe, 400)) $$;
@@ -80,10 +93,10 @@ declare l text[] := string_to_array(t, ' | '); n int := coalesce(array_length(l,
 begin
   if t is null or n < 5 or l[1] <> 'DELEGACAO-JANELA/1 joana-nativa' then return '{"erro":"texto fora do formato DELEGACAO-JANELA/1"}'; end if;
   for i in 2 .. n - 3 loop
-    m := regexp_match(l[i], '^(dev1-claude|desenvolvedor-[2-8]) janela=([1-9]\d?) dia=([1-9]\d?) horas=([1-9]\d?)$');
+    m := regexp_match(l[i], '^(dev1-claude|desenvolvedor-[2-8]) janela=([1-9]\d{0,2}) dia=([1-9]\d{0,2}) horas=([1-9]\d?)$');
     if m is null then return jsonb_build_object('erro', 'agente fora do formato: ' || left(l[i], 80)); end if;
     if ag ? m[1] then return jsonb_build_object('erro', 'agente repetido: ' || m[1]); end if;
-    if m[2]::int > 12 or m[3]::int > 24 or m[4]::int > 24 or m[2]::int > m[3]::int then return jsonb_build_object('erro', m[1] || ': janela até 12, dia até 24, horas até 24, e janela não passa de dia'); end if;
+    if m[3]::int > 200 or m[4]::int > 24 or m[2]::int > m[3]::int then return jsonb_build_object('erro', m[1] || ': dia até 200, horas até 24, e janela não passa de dia'); end if;
     ag := ag || jsonb_build_object(m[1], jsonb_build_object('janela', m[2]::int, 'dia', m[3]::int, 'horas', m[4]::int));
   end loop;
   if l[n - 2] = 'projetos *' then pr := 'null'; elsif l[n - 2] ~ '^projetos [a-z0-9][a-z0-9_-]{0,39}(,[a-z0-9][a-z0-9_-]{0,39}){0,19}$' then pr := to_jsonb(string_to_array(substr(l[n - 2], 10), ',')); else return '{"erro":"projetos: \"*\" ou lista separada por vírgula"}'; end if;
@@ -91,11 +104,21 @@ begin
   if l[n] !~ '^ate (permanente|\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)$' then return '{"erro":"falta o prazo (ate permanente, ou ate AAAA-MM-DDTHH:MM:SSZ)"}'; end if;
   return jsonb_build_object('agentes', ag, 'projetos', pr, 'ate', substr(l[n], 5));
 end $$;
+-- "CAPACIDADE-JANELA/1 nivel=100 | desenvolvedor-3 janela=25 dia=50 | dev1-claude janela=50 dia=100 | custo 0" → objeto, ou {"erro": …}
+create function pts_hml._jd_ler_cap(t text) returns jsonb language plpgsql immutable set search_path = pg_catalog, pg_temp as $$
+declare l text[] := string_to_array(t, ' | '); n int := coalesce(array_length(l, 1), 0); m text[]; ag jsonb := '{}'; nv int; begin
+  if t is null or n < 3 or l[1] !~ '^CAPACIDADE-JANELA/1 nivel=(24|50|100|200)$' then return '{"erro":"capacidade: nivel 24, 50, 100 ou 200"}'; end if;
+  nv := substr(l[1], 27)::int; if l[n] <> 'custo 0' then return '{"erro":"a capacidade só vale com custo 0"}'; end if;
+  for i in 2 .. n - 1 loop m := regexp_match(l[i], '^(dev1-claude|desenvolvedor-[2-8]) janela=([1-9]\d{0,2}) dia=([1-9]\d{0,2})$');
+    if m is null then return jsonb_build_object('erro', 'agente fora do formato: ' || left(l[i], 80)); end if; if ag ? m[1] then return jsonb_build_object('erro', 'agente repetido: ' || m[1]); end if;
+    if m[3]::int > nv or m[2]::int > m[3]::int or (nv = 24 and m[2]::int > 12) then return jsonb_build_object('erro', m[1] || ': dia até o nível, e janela não passa de dia' || case when nv = 24 then ' nem de 12' else '' end); end if;
+    ag := ag || jsonb_build_object(m[1], jsonb_build_object('janela', m[2]::int, 'dia', m[3]::int)); end loop;
+  return jsonb_build_object('nivel', nv, 'agentes', ag); end $$;
 create function pts_hml._jd_ate(t text) returns timestamptz language sql stable set search_path = pg_catalog, pg_temp as $$ select case when t = 'permanente' then 'infinity'::timestamptz else t::timestamptz end $$;
 -- null = é exatamente o que o Renato assinou
-create function pts_hml._jd_assinada(o jsonb, a jsonb) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+create function pts_hml._jd_assinada(o jsonb, a jsonb, p_classe text default 'delegacao') returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare c text; m text; begin
-  if jsonb_typeof(o) is distinct from 'object' or o->>'versao' is distinct from 'ORD/1' or o->>'classe' is distinct from 'delegacao' or o->>'emissor' is distinct from 'renato.couto' or o->>'chave_id' is distinct from 'passkey'
+  if jsonb_typeof(o) is distinct from 'object' or o->>'versao' is distinct from 'ORD/1' or o->>'classe' is distinct from p_classe or o->>'emissor' is distinct from 'renato.couto' or o->>'chave_id' is distinct from 'passkey'
      or coalesce(o->>'ordem_id', '') !~ '^ORD-\d{8}-[0-9A-Z]{8}$' or o ?| array['para', 'tipo', 'tarefa', 'referencia'] then return 'só vale delegação assinada pelo Renato com a passkey'; end if;
   c := pts_hml._jd_canonico(o); if c is null then return 'delegação fora do formato ORD/1 (só textos)'; end if;
   m := pts_hml.d1_passkey_confere(c, a); return case when m is not null then 'a passkey do Renato não confere no banco: ' || m end;
@@ -103,7 +126,7 @@ end $$;
 
 -- ---------- o que falta para o agente ter janela (serve para D1 e para incluir D4 a D8 sem mudar código)
 create function pts_hml.jd_prontidao(p_agente text) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
-declare c pts_hml.canais; pl jsonb := pts_hml._central_politica(p_agente); d pts_hml.jd_delegacoes; f jsonb := '[]'; e pts_hml.emissores; vale boolean;
+declare c pts_hml.canais; pl jsonb := pts_hml._central_politica(p_agente); d pts_hml.jd_delegacoes; f jsonb := '[]'; e pts_hml.emissores; vale boolean; dd jsonb := pts_hml.cfg('d3_direto'); x record; ok boolean;
 begin
   select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); vale := d.id is not null;
   select * into c from pts_hml.canais where agente = p_agente; select * into e from pts_hml.emissores where id = c.emissor;
@@ -115,9 +138,46 @@ begin
   if pl is null then f := f || jsonb_build_object('codigo', 'politica', 'falta', 'política válida (teto, máximo por janela, custo, orçamento)', 'quem', 'Renato');
   elsif (pl->>'bloqueado')::boolean then f := f || jsonb_build_object('codigo', 'bloqueado', 'falta', 'agente bloqueado pela política: ' || coalesce(pl->>'motivo', 'sem motivo'), 'quem', 'Renato');
   elsif (pl->>'custo_brl_acionamento')::numeric > 0 then f := f || jsonb_build_object('codigo', 'custo', 'falta', 'a política cobra por acionamento; a delegação só cobre custo zero', 'quem', 'Renato'); end if;
-  return jsonb_build_object('agente', p_agente, 'pronto', f = '[]'::jsonb, 'faltas', f);
+  -- interruptor e perfil: só D4 a D8 passam por eles. Sem a peça de acionamento instalada, não há por onde trabalharem
+  if p_agente ~ '^desenvolvedor-[4-8]$' then
+    if to_regprocedure('pts_hml.d4_ac_ligado()') is null or to_regclass('pts_hml.d4_ac_perfis') is null then f := f || jsonb_build_object('codigo', 'interruptor', 'falta', 'peça de acionamento de D4 a D8 instalada', 'quem', 'D1');
+    elsif not pts_hml.d4_ac_ligado() then f := f || jsonb_build_object('codigo', 'interruptor', 'falta', 'interruptor de acionamento de D4 a D8 ligado', 'quem', 'D1');
+    elsif not exists (select 1 from pts_hml.d4_ac_perfis p where p.agente = p_agente and p.ativo) then f := f || jsonb_build_object('codigo', 'perfil', 'falta', 'perfil de acionamento ativo', 'quem', 'D1'); end if; end if;
+  for x in select * from (values ('rotina', 'endereço e token da rotina nos segredos da função', 'Renato'), ('ponte', 'identidade do agente na ponte', 'D1'), ('ordens_joana', 'agente na delegação de ordens da Joana', 'Renato'), ('conector', 'conector da Joana aceitando o agente', 'D1')) z(item, falta, quem) loop
+    if x.item = 'ponte' and p_agente = 'desenvolvedor-3' and dd->'ativo' = 'true'::jsonb then   -- o D3 responde pelo canal direto: vale a chave ativa dele, que o banco conhece
+      select dd->>'emissor' = c.emissor and (pts_hml.d3_chave_ativa(c.emissor)).seq is not null into ok;
+      if ok is not true then f := f || jsonb_build_object('codigo', 'ponte', 'falta', 'chave ativa do canal direto do D3', 'quem', 'Renato'); end if; continue; end if;
+    select case when v.em <= now() - make_interval(mins => pts_hml._jd_num('prontidao_min', 15, 5, 120)) then null else v.ok end into ok from pts_hml.jd_verificacoes v where v.agente = p_agente and v.item = x.item;
+    if not found then ok := null; end if;
+    if ok is null then f := f || jsonb_build_object('codigo', x.item, 'falta', x.falta || ' (sem conferência recente da função)', 'quem', 'D1', 'conferido', false);
+    elsif not ok then f := f || jsonb_build_object('codigo', x.item, 'falta', x.falta, 'quem', x.quem, 'conferido', true, 'motivo', (select v.motivo from pts_hml.jd_verificacoes v where v.agente = p_agente and v.item = x.item)); end if;
+  end loop;
+  return jsonb_build_object('agente', p_agente, 'pronto', f = '[]'::jsonb, 'faltas', f, 'conferido_em', (select min(v.em) from pts_hml.jd_verificacoes v where v.agente = p_agente));
 end $$;
+-- por que o agente não pode ser acionado AGORA (null = pode): prontidão e, em D4 a D8, pausa, credencial e horário individual do pacote de acionamento
+create function pts_hml._jd_impedido(p_agente text) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$ declare p jsonb := pts_hml.jd_prontidao(p_agente); m text; begin
+  if not (p->>'pronto')::boolean then return 'falta ' || (p #>> '{faltas,0,falta}'); end if;
+  if p_agente ~ '^desenvolvedor-[4-8]$' and to_regprocedure('pts_hml.d4_ac_bloqueio(text,text,text,boolean)') is not null then m := pts_hml.d4_ac_bloqueio(p_agente, null, null, true); if m ~ '^(pausa|credencial|janela_individual):' then return m; end if; end if;
+  return null; end $$;
+-- a função pergunta o que medir (sem itens) e registra o que mediu. Só aperta: nada aqui substitui assinatura, política ou credencial
+create function pts_hml.jd_verificar(p jsonb) returns jsonb language plpgsql security definer set search_path = pts_hml, pg_temp as $$
+declare x jsonb; antes boolean; n int := 0; dd jsonb := pts_hml.cfg('d3_direto'); begin
+  if not (p ? 'itens') then return jsonb_build_object('status', 200, 'agentes', (select coalesce(jsonb_agg(jsonb_build_object('agente', c.agente, 'tipo', c.tipo, 'direto', c.agente = 'desenvolvedor-3' and dd->'ativo' is not distinct from 'true'::jsonb,
+    'selo', (select jsonb_build_object('origem', k.origem, 'env', k.env_nome) from pts_hml.chaves k where k.emissor = c.emissor and k.ativa order by k.chave_id limit 1)) order by c.agente), '[]') from pts_hml.canais c)); end if;
+  if jsonb_typeof(p->'itens') <> 'array' or jsonb_array_length(p->'itens') > 100 then return jsonb_build_object('status', 422, 'erro', 'itens'); end if;
+  for x in select e from jsonb_array_elements(p->'itens') e loop
+    if coalesce(x->>'agente', '') !~ '^(dev1-claude|desenvolvedor-[2-8])$' or coalesce(x->>'item', '') not in ('rotina', 'ponte', 'ordens_joana', 'conector') or jsonb_typeof(x->'ok') is distinct from 'boolean' or coalesce(x->>'motivo', '') !~ '^[a-z_]{2,40}$' then return jsonb_build_object('status', 422, 'erro', 'item fora do formato'); end if; end loop;
+  for x in select e from jsonb_array_elements(p->'itens') e order by e->>'agente', e->>'item' loop
+    select ok into antes from pts_hml.jd_verificacoes where agente = x->>'agente' and item = x->>'item'; if not found then antes := null; end if;
+    insert into pts_hml.jd_verificacoes (agente, item, ok, motivo) values (x->>'agente', x->>'item', (x->>'ok')::boolean, x->>'motivo') on conflict (agente, item) do update set ok = excluded.ok, motivo = excluded.motivo, em = clock_timestamp();
+    if antes is distinct from (x->>'ok')::boolean then n := n + 1; perform pts_hml._jd_evento('prontidao', x->>'agente', null, null, 'rotina', (x->>'item') || case when (x->>'ok')::boolean then ': conferido, certo' else ': falta (' || (x->>'motivo') || ')' end); end if;
+  end loop;
+  return jsonb_build_object('status', 200, 'registrados', jsonb_array_length(p->'itens'), 'mudaram', n); end $$;
 
+-- a ordem é de um pedido que o titular suspendeu (Joana r5) ou cancelou? Com a r4 não há suspensão
+create function pts_hml._jd_suspensa(p_ordem text) returns boolean language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$ declare v boolean := false; begin
+  if p_ordem is null or to_regclass('joana_memoria.intencoes') is null then return false; end if;
+  execute $q$select exists (select 1 from joana_memoria.intencoes i where i.ordem_id = $1 and (i.estado = 'cancelada' or to_jsonb(i)->>'suspensa_em' is not null))$q$ into v using p_ordem; return v; end $$;
 -- há trabalho que precise de janela? ordem em curso ou pendente válida, ou pedido da Joana nativa esperando. O que já esperava quando uma janela fechou por falta de trabalho não conta de novo
 create function pts_hml._jd_precisa(p_agente text) returns text language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare corte timestamptz; v int := coalesce((pts_hml.cfg('central_validade_min_min'))::text::int, 25); r boolean;
@@ -125,9 +185,9 @@ begin
   select max(j.encerrada_em) into corte from pts_hml.janelas j join pts_hml.jd_janelas d on d.janela = j.id where d.agente = p_agente and j.motivo_fim like 'sem trabalho%';
   corte := coalesce(corte, '-infinity');
   if exists (select 1 from pts_hml.ordens o where o.para = p_agente and o.tipo <> 'controle' and o.estado in ('acionada', 'recebida', 'em_execucao') and (o.expira_em is null or o.expira_em > now())) then return 'ordem em curso'; end if;
-  if exists (select 1 from pts_hml.ordens o where o.para = p_agente and o.tipo <> 'controle' and o.estado = 'pendente' and o.ord is not null and o.expira_em > now() + make_interval(mins => v) and greatest(o.criada_em, o.atualizada_em) > corte) then return 'ordem pendente'; end if;
+  if exists (select 1 from pts_hml.ordens o where o.para = p_agente and o.tipo <> 'controle' and o.estado = 'pendente' and o.ord is not null and o.expira_em > now() + make_interval(mins => v) and greatest(o.criada_em, o.atualizada_em) > corte and not pts_hml._jd_suspensa(o.ordem_id)) then return 'ordem pendente'; end if;
   if p_agente = 'dev1-claude' and to_regclass('joana_memoria.intencoes') is not null then
-    execute $q$select exists (select 1 from joana_memoria.intencoes i where i.estado in ('registrada', 'aguardando') and i.em > now() - interval '72 hours' and i.atualizado_em > $1 and coalesce(i.motivo_codigo, 'sem_janela') in ('sem_janela', 'janela_curta', 'janela', 'teto_24h'))$q$ into r using corte;
+    execute $q$select exists (select 1 from joana_memoria.intencoes i where i.estado in ('registrada', 'aguardando') and i.em > now() - interval '72 hours' and i.atualizado_em > $1 and to_jsonb(i)->>'suspensa_em' is null and coalesce(i.motivo_codigo, 'sem_janela') in ('sem_janela', 'janela_curta', 'janela', 'teto_24h'))$q$ into r using corte;
     if r then return 'pedido do titular esperando janela'; end if;
   end if;
   return null;
@@ -140,13 +200,13 @@ create function pts_hml._jd_escopo(p_agente text, cl jsonb) returns jsonb langua
 
 -- quanto cabe agora: o menor entre o assinado, o ajuste, a política, o canal e o que resta das 24 h
 create function pts_hml._jd_limites(p_agente text, cl jsonb) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
-declare g pts_hml.jd_agentes; s jsonb := pts_hml._central_saldo(p_agente); lim_c int; qj int; qd int; h int; cabe int; livre timestamptz;
+declare g pts_hml.jd_agentes; s jsonb := pts_hml._central_saldo(p_agente); lim_c int; iv int; qj int; qd int; h int; cabe int; livre timestamptz;
 begin
-  select * into g from pts_hml.jd_agentes where agente = p_agente; select limite_dia into lim_c from pts_hml.canais where agente = p_agente;
+  select * into g from pts_hml.jd_agentes where agente = p_agente; select limite_dia, intervalo_min into lim_c, iv from pts_hml.canais where agente = p_agente;
   qj := least((cl->>'janela')::int, g.limite_janela, (s->>'max_janela')::int, lim_c); qd := least((cl->>'dia')::int, g.limite_dia, (s->>'teto_24h')::int); h := least((cl->>'horas')::int, g.horas);
   cabe := least(qj, qd - (s->>'usados_24h')::int);
   if cabe < 1 then select x.em + interval '24 hours' into livre from pts_hml.acionamentos_central x where x.agente = p_agente and x.em > now() - interval '24 hours' and pts_hml._janela_consome(x) order by x.em desc offset greatest(qd - 1, 0) limit 1; end if;
-  return jsonb_build_object('janela', qj, 'dia', qd, 'horas', h, 'usados_24h', (s->>'usados_24h')::int, 'cabe', greatest(cabe, 0), 'libera_em', livre);
+  return jsonb_build_object('janela', qj, 'dia', qd, 'horas', h, 'usados_24h', (s->>'usados_24h')::int, 'cabe', greatest(cabe, 0), 'libera_em', livre, 'pratico', least(qd, case when iv > 0 then 1440 / iv end));   -- pratico: o intervalo do canal também limita (30 min = 48 em 24 h)
 end $$;
 
 -- ---------- abrir ou renovar. Quem chama já tem a trava 'central-janela'. Tudo numa transação: a janela antiga só fecha se a nova abrir
@@ -168,19 +228,20 @@ begin
   if g.pausado_em is not null then return jsonb_build_object('status', 409, 'codigo', 'pausado', 'erro', 'as janelas de ' || p_agente || ' estão pausadas: ' || coalesce(g.pausa_motivo, 'sem motivo')); end if;
   pr := pts_hml.jd_prontidao(p_agente);
   if not (pr->>'pronto')::boolean then return jsonb_build_object('status', 403, 'codigo', pr #>> '{faltas,0,codigo}', 'erro', 'janela de ' || p_agente || ' não aberta: falta ' || (pr #>> '{faltas,0,falta}'), 'faltas', pr->'faltas'); end if;
+  m := pts_hml._jd_impedido(p_agente); if m is not null then return jsonb_build_object('status', 409, 'codigo', 'fora_de_hora', 'erro', 'janela de ' || p_agente || ' não aberta agora: ' || m); end if;
   select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now();
   m := pts_hml._jd_assinada(d.ord, d.assinatura); if m is null and (pts_hml._jd_ler(d.ord->>'texto') is distinct from d.corpo or pts_hml._jd_ate(d.corpo->>'ate') is distinct from d.ate) then m := 'o conteúdo guardado não é o do texto assinado'; end if;
   if m is not null then
     insert into pts_hml.alertas (chave, tipo, agente, detalhe) values ('jd:assinatura:' || d.id, 'jd_delegacao_invalida', p_agente, 'delegação ' || d.ordem_id || ' recusada: ' || m) on conflict (chave) do nothing;
     return jsonb_build_object('status', 403, 'codigo', 'assinatura', 'erro', m); end if;
   -- os últimos disparos falharam em sequência: insistir só gastaria saldo. Para até o Renato mandar retomar
-  if (select count(*) = k and bool_and(x.resultado = 'falhou') from (select a.resultado from pts_hml.acionamentos_central a where a.agente = p_agente and a.em > greatest(now() - interval '24 hours', coalesce(g.retomado_em, '-infinity')) order by a.em desc, a.id desc limit k) x) then
+  if (select count(*) = k and bool_and(x.resultado = 'falhou') from (select a.resultado from pts_hml.acionamentos_central a where a.agente = p_agente and a.status_http is distinct from 429 and a.em > greatest(now() - interval '24 hours', coalesce(g.retomado_em, '-infinity')) order by a.em desc, a.id desc limit k) x) then
     m := 'os últimos ' || k || ' acionamentos falharam';
     insert into pts_hml.jd_agentes (agente, pausado_em, pausado_por, pausa_motivo) values (p_agente, clock_timestamp(), 'protecao', m) on conflict (agente) do update set pausado_em = excluded.pausado_em, pausado_por = excluded.pausado_por, pausa_motivo = excluded.pausa_motivo;
     insert into pts_hml.alertas (chave, tipo, agente, detalhe) values ('jd:falhas:' || p_agente || ':' || clock_timestamp(), 'jd_pausa_por_falhas', p_agente, 'janelas de ' || p_agente || ' pausadas: ' || m) on conflict (chave) do nothing;
     perform pts_hml._jd_evento('pausada', p_agente, d.ordem_id, j.ordem_id, 'protecao', m);
     return jsonb_build_object('status', 409, 'codigo', 'pausado', 'erro', 'as janelas de ' || p_agente || ' foram pausadas: ' || m); end if;
-  if (select count(*) from pts_hml.jd_janelas x where x.agente = p_agente and x.em > now() - interval '24 hours') >= pts_hml._jd_num('max_aberturas_24h', 48, 1, 200) then
+  if (select count(*) from pts_hml.jd_janelas x where x.agente = p_agente and x.em > now() - interval '24 hours') >= greatest(pts_hml._jd_num('max_aberturas_24h', 48, 1, 200), case when pts_hml._jd_capacidade() > 24 then pts_hml._jd_capacidade() else 0 end) then
     return jsonb_build_object('status', 409, 'codigo', 'aberturas', 'erro', p_agente || ' já teve o máximo de aberturas em 24 h'); end if;
   l := pts_hml._jd_limites(p_agente, d.corpo->'agentes'->p_agente); q := least((l->>'cabe')::int, p_qtd);
   if (l->>'cabe')::int < 1 then return jsonb_build_object('status', 409, 'codigo', 'sem_saldo', 'erro', p_agente || ' já usou ' || (l->>'usados_24h') || ' de ' || (l->>'dia') || ' acionamentos nas últimas 24 h', 'libera_em', l->'libera_em'); end if;
@@ -237,7 +298,7 @@ begin
         elsif need is not null and need <> 'ordem em curso' and usados >= (j.agentes->>a)::int then r := pts_hml._jd_abrir(a, true, 'rotina', 'quantidade usada, ' || need);
         elsif need is not null and not (coalesce(j.escopo, '[]') @> coalesce(pts_hml._jd_escopo(a, d.corpo), '[]')) then r := pts_hml._jd_abrir(a, true, 'rotina', 'tarefa nova na lista');
         elsif need is not null and j.fim <= now() + ant then r := pts_hml._jd_abrir(a, true, 'rotina', 'perto do fim, ' || need);
-        elsif need is distinct from 'ordem em curso' and j.inicio <= now() - oc and not exists (select 1 from pts_hml.acionamentos_central y where y.agente = a and y.em > now() - oc) then r := pts_hml._jd_fechar(j.id, 'sem trabalho', 'rotina') || '{"codigo":"encerrada"}'; end if;
+        elsif need is distinct from 'ordem em curso' and (need is null or pts_hml._jd_recurso_ate(a) is null) and j.inicio <= now() - oc and not exists (select 1 from pts_hml.acionamentos_central y where y.agente = a and y.em > now() - oc) then r := pts_hml._jd_fechar(j.id, case when need is not null and pts_hml._jd_impedido(a) is not null then 'agente sem prontidão' else 'sem trabalho' end, 'rotina') || '{"codigo":"encerrada"}'; end if;   -- por falta de prontidão a ordem não fica esquecida: a janela reabre quando ele voltar
       end if;
       if r is not null then
         if (r->>'status')::int >= 400 then   -- a mesma recusa repetida a cada minuto só é registrada uma vez
@@ -259,6 +320,17 @@ create function pts_hml._jd_uma_por_agente() returns trigger language plpgsql se
   if exists (select 1 from pts_hml.janelas j, jsonb_object_keys(new.agentes) k where j.encerrada_em is null and j.agentes ? k) then raise exception 'central: já há janela aberta para um destes agentes' using errcode = 'P0001'; end if;
   return new; end $$;
 create trigger jd_uma_por_agente before insert on pts_hml.janelas for each row execute function pts_hml._jd_uma_por_agente();
+-- plano sem recurso: o disparo respondeu 429 (limite por hora ou do plano). Espera 15, 30, 60 e depois 120 min desde a última tentativa; o primeiro aceite zera a conta. Nada aqui pede crédito extra
+create function pts_hml._jd_recurso_ate(p_agente text) returns timestamptz language sql stable security definer set search_path = pts_hml, pg_temp as $$
+  select max(a.em) + make_interval(mins => least(15 * (2 ^ (least(count(*), 5) - 1))::int, 120)) from pts_hml.acionamentos_central a where a.agente = p_agente and a.status_http = 429 and a.em > now() - interval '24 hours'
+    and a.em > coalesce((select max(b.em) from pts_hml.acionamentos_central b where b.agente = p_agente and b.resultado = 'aceito'), '-infinity') $$;
+-- sem isto a Central trataria o 429 como sessão que não abriu: uma nova tentativa e depois impedimento, que só o Renato reabre. Em janela delegada a ordem volta a esperar, sem pausa do agente
+create function pts_hml._jd_sem_recurso() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$ begin
+  if pts_hml._jd_delegada(new.agente) then
+    update pts_hml.ordens set estado = 'pendente', reacionar = false where id = new.ordem and estado = 'acionada';
+    insert into pts_hml.alertas (chave, tipo, agente, detalhe) values ('jd:recurso:' || new.agente || ':' || current_date, 'jd_sem_recurso', new.agente, 'o plano recusou o disparo de ' || new.agente || ' por limite (429); as ordens esperam e a Joana tenta de novo sozinha') on conflict (chave) do nothing; end if;
+  return null; end $$;
+create trigger acionamento_jd_sem_recurso after update on pts_hml.acionamentos_central for each row when (old.resultado = 'pendente' and new.resultado = 'falhou' and new.status_http = 429) execute function pts_hml._jd_sem_recurso();
 -- por que uma janela delegada não pode acionar agora (null = pode, ou a janela não é delegada)
 create function pts_hml._jd_recusa(p_agente text, p_tarefa text) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare j pts_hml.janelas; d pts_hml.jd_delegacoes; l jsonb; pj text; begin
@@ -267,23 +339,30 @@ declare j pts_hml.janelas; d pts_hml.jd_delegacoes; l jsonb; pj text; begin
   select y.* into d from pts_hml.jd_janelas x join pts_hml.jd_delegacoes y on y.id = x.delegacao where x.janela = j.id;
   if not pts_hml._jd_ligado() or d.id is null or d.encerrada_em is not null or d.ate <= now() then return jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'a delegação desta janela não está mais em vigor'); end if;
   if exists (select 1 from pts_hml.jd_agentes where agente = p_agente and pausado_em is not null) then return jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'as janelas de ' || p_agente || ' estão pausadas'); end if;
+  pj := pts_hml._jd_impedido(p_agente); if pj is not null then return jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'a ordem espera, sem gastar acionamento: ' || pj); end if;   -- prontidão real, na hora do disparo
   select projeto into pj from pts_hml.tarefas where id = p_tarefa;
   if jsonb_typeof(d.corpo->'projetos') = 'array' and not (d.corpo->'projetos' ? coalesce(pj, '')) then return jsonb_build_object('motivo', 'escopo', 'detalhe', 'o projeto ' || coalesce(pj, '?') || ' está fora da delegação assinada'); end if;
+  if pts_hml._jd_recurso_ate(p_agente) > now() then return jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'o plano recusou o último disparo por limite; nova tentativa ' || to_char(pts_hml._jd_recurso_ate(p_agente) at time zone 'America/Bahia', 'DD/MM HH24:MI') || ' (Bahia)'); end if;
+  -- o disparo por API de cada rotina aceita 30 por hora (limite do plano, sem excedente pago): acima disso a ordem espera, em vez de receber 429
+  if (select count(*) from pts_hml.acionamentos_central x where x.agente = p_agente and x.em > now() - interval '1 hour') >= pts_hml._jd_num('disparos_hora', 30, 1, 30) then return jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'limite de disparos por hora do plano atingido; a ordem espera'); end if;
   l := pts_hml._jd_limites(p_agente, d.corpo->'agentes'->p_agente);
   if (l->>'usados_24h')::int >= (l->>'dia')::int then return jsonb_build_object('motivo', 'teto_24h', 'detalhe', 'limite de ' || (l->>'dia') || ' acionamentos em 24 h da delegação atingido'); end if;
   return null; end $$;
 create function pts_hml._jd_guarda() returns trigger language plpgsql security definer set search_path = pts_hml, pg_temp as $$ declare r jsonb; begin   -- roda depois de acionamento_guarda, que já tem a trava do agente
   -- a mesma ordem não dispara duas vezes, nem com dois ciclos da função ao mesmo tempo: 1 disparo + 1 por retomada registrada (a regra que o D3 já usa)
   if exists (select 1 from pts_hml.janelas j where j.encerrada_em is null and j.fim > now() and j.agentes ? new.agente and pts_hml._jd_da_joana(j.id))
-     and (select count(*) from pts_hml.acionamentos_central a where a.ordem = new.ordem) > (select count(*) from pts_hml.ordem_atividade f where f.ordem = new.ordem and f.fase = 'retomada') then
+     and (select count(*) from pts_hml.acionamentos_central a where a.ordem = new.ordem and a.status_http is distinct from 429) > (select count(*) from pts_hml.ordem_atividade f where f.ordem = new.ordem and f.fase = 'retomada') then
     raise exception 'central: acionamento de % recusado (repetido): a ordem já foi acionada', new.agente using errcode = 'P0001'; end if;
+  -- entre soltar a ordem e o disparo o titular pode ter suspendido: só trava em janela delegada
+  if pts_hml._jd_delegada(new.agente) and pts_hml._jd_suspensa((select ordem_id from pts_hml.ordens where id = new.ordem)) then raise exception 'central: acionamento de % recusado (suspensa): o titular suspendeu ou cancelou este pedido', new.agente using errcode = 'P0001'; end if;
   r := pts_hml._jd_recusa(new.agente, (select tarefa from pts_hml.ordens where id = new.ordem));
   if r is not null then raise exception 'central: acionamento de % recusado (%): %', new.agente, r->>'motivo', r->>'detalhe' using errcode = 'P0001'; end if;
   return new; end $$;
 create trigger acionamento_jd before insert on pts_hml.acionamentos_central for each row execute function pts_hml._jd_guarda();
 -- com o agente na delegação, falta de saldo ou lista de tarefas desatualizada fazem a ordem ESPERAR (motivo sem_janela), em vez de virar impedimento que só o Renato reabre
-create function pts_hml._jd_saldo(s jsonb, p_agente text, p_tarefa text) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
+create function pts_hml._jd_saldo(s jsonb, p_agente text, p_tarefa text, p_ordem text) returns jsonb language plpgsql stable security definer set search_path = pts_hml, pg_temp as $$
 declare r jsonb := pts_hml._jd_recusa(p_agente, p_tarefa); lista boolean; begin
+  if r is null and pts_hml._jd_delegada(p_agente) and pts_hml._jd_suspensa(p_ordem) then r := jsonb_build_object('motivo', 'sem_janela', 'detalhe', 'o titular suspendeu ou cancelou este pedido'); end if;
   lista := s->>'motivo' = 'escopo' and r is null;   -- fora da lista, mas o projeto é da delegação: a rodada atualiza a lista
   if r is not null and (coalesce((s->>'pode')::boolean, false) or s->>'motivo' = 'escopo') then s := s || jsonb_build_object('pode', false) || r; end if;
   if (lista or s->>'motivo' in ('teto_24h', 'janela')) and pts_hml._jd_ligado() and exists (select 1 from pts_hml.jd_delegacoes d where d.encerrada_em is null and d.ate > now() and d.corpo->'agentes' ? p_agente)
@@ -298,10 +377,11 @@ declare c text; o pts_hml.ordens; fora boolean; begin
   if exists (select 1 from pts_hml.ordens x where x.para = p_agente and x.estado = 'pendente' and x.reacionar) then return null; end if;   -- uma de cada vez por agente
   for c in select x->>'codigo' from jsonb_array_elements(public.pts_central_d4('candidatos_retomada', '{}')->'candidatos') x where x->>'para' = p_agente and (x->>'pode_retomar')::boolean order by (x->>'id')::bigint loop
     select * into o from pts_hml.ordens where ordem_id = c for update;
-    continue when o.estado <> 'pendente' or o.criada_em >= now() - interval '2 minutes' or exists (select 1 from pts_hml.acionamentos_central a where a.ordem = o.id) or pts_hml._jd_recusa(p_agente, o.tarefa) is not null;
+    continue when o.estado <> 'pendente' or o.criada_em >= now() - interval '2 minutes' or exists (select 1 from pts_hml.acionamentos_central a where a.ordem = o.id and a.status_http is distinct from 429) or pts_hml._jd_recusa(p_agente, o.tarefa) is not null;
     if p_agente = 'desenvolvedor-3' and to_regprocedure('pts_hml._d3_despertar_recusa(bigint)') is not null then continue when pts_hml._d3_despertar_recusa(o.id) is not null; end if;
-    if to_regclass('joana_memoria.intencoes') is not null then   -- pedido de que o titular desistiu não sai, e o que a nativa está emitindo agora é dela
-      execute $q$select exists (select 1 from joana_memoria.intencoes i where i.ordem_id = $1 and (i.estado = 'cancelada' or i.reserva_ate > clock_timestamp()))$q$ into fora using c; continue when fora; end if;
+    if to_regclass('joana_memoria.intencoes') is not null then   -- pedido que o titular cancelou ou suspendeu (r5) não sai, e o que a nativa está emitindo agora é dela. A linha fica presa até o fim: um "não encaminhe" simultâneo espera e vê a verdade
+      execute $q$select exists (select 1 from joana_memoria.intencoes where ordem_id = $1) and not exists (select 1 from (select * from joana_memoria.intencoes where ordem_id = $1 for update skip locked) i
+        where i.estado <> 'cancelada' and to_jsonb(i)->>'suspensa_em' is null and coalesce(i.reserva_ate, '-infinity') <= clock_timestamp())$q$ into fora using c; continue when fora; end if;
     update pts_hml.ordens set reacionar = true where id = o.id; perform pts_hml._jd_evento('despachada', p_agente, null, null, 'rotina', 'próxima ordem ' || c || ' (tarefa ' || coalesce(o.tarefa, '?') || ')'); return c; end loop;
   return null; end $$;
 -- a janela assinada pelo Renato prevalece: fecha só as delegadas dos mesmos agentes
@@ -317,7 +397,7 @@ create function pts_hml._jd_encerrar_todas(p_motivo text) returns jsonb language
 
 -- ---------- a porta: public.joana_janelas(op, p), só service_role
 create function public.joana_janelas(op text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pts_hml, pg_temp as $$
-declare o text := coalesce(p->>'origem', 'rotina'); a text := p->>'agente'; d pts_hml.jd_delegacoes; j pts_hml.janelas; r jsonb; m text; c jsonb; v_chave text; ok boolean; x record; ag jsonb := '[]'; v_ord jsonb := p->'ord'; lim jsonb; em timestamptz; ex timestamptz; ult timestamptz;
+declare o text := coalesce(p->>'origem', 'rotina'); a text := p->>'agente'; d pts_hml.jd_delegacoes; j pts_hml.janelas; r jsonb; m text; c jsonb; v_chave text; ok boolean; x record; ag jsonb := '[]'; ant jsonb; pol jsonb; reabrir text[]; v_ord jsonb := p->'ord'; lim jsonb; em timestamptz; ex timestamptz; ult timestamptz;
 begin
   if op = 'situacao' then
     select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now();
@@ -327,12 +407,13 @@ begin
         'janela', case when j.id is not null then jsonb_build_object('codigo', j.ordem_id, 'inicio', j.inicio, 'fim', j.fim, 'quantidade', (j.agentes->>x.agente)::int, 'usados', pts_hml._central_saldo(x.agente)->'usados_janela', 'delegada', pts_hml._jd_da_joana(j.id)) end,
         'pausa', (select jsonb_build_object('em', g.pausado_em, 'por', g.pausado_por, 'motivo', g.pausa_motivo) from pts_hml.jd_agentes g where g.agente = x.agente and g.pausado_em is not null), 'trabalho', pts_hml._jd_precisa(x.agente)));
     end loop;
-    return jsonb_build_object('status', 200, 'ligado', pts_hml._jd_ligado(), 'delegacao', case when d.id is not null then jsonb_build_object('codigo', d.ordem_id, 'permanente', not isfinite(d.ate), 'ate', case when isfinite(d.ate) then d.ate end, 'projetos', d.corpo->'projetos', 'registrada_em', d.registrada_em) end, 'agentes', ag,
+    return jsonb_build_object('status', 200, 'ligado', pts_hml._jd_ligado(), 'capacidade', jsonb_build_object('nivel', pts_hml._jd_capacidade(), 'janela', pts_hml._jd_capacidade_janela(), 'niveis', jsonb_build_array(24, 50, 100, 200)), 'delegacao', case when d.id is not null then jsonb_build_object('codigo', d.ordem_id, 'permanente', not isfinite(d.ate), 'ate', case when isfinite(d.ate) then d.ate end, 'projetos', d.corpo->'projetos', 'registrada_em', d.registrada_em) end, 'agentes', ag,
       'eventos', (select coalesce(jsonb_agg(to_jsonb(e) order by e.id desc), '[]') from (select * from pts_hml.jd_eventos where a is null or agente = a order by id desc limit 20) e));
   elsif op = 'rodada' then return pts_hml.jd_rodada();
+  elsif op = 'verificar' then return pts_hml.jd_verificar(p);
   end if;
 
-  if op not in ('delegar', 'revogar', 'abrir', 'renovar', 'encerrar', 'pausar', 'retomar', 'limitar') then return jsonb_build_object('status', 400, 'erro', 'operação desconhecida'); end if;
+  if op not in ('capacidade', 'delegar', 'revogar', 'abrir', 'renovar', 'encerrar', 'pausar', 'retomar', 'limitar') then return jsonb_build_object('status', 400, 'erro', 'operação desconhecida'); end if;
   -- quem pede. rotina = a própria Joana; conversa = mensagem do titular, conferida no banco; painel = o Renato logado (a função confere o login)
   if o = 'conversa' then
     if coalesce(p->>'seq', '') !~ '^\d{1,18}$' or to_regclass('joana_memoria.config') is null then return jsonb_build_object('status', 403, 'codigo', 'nao_titular', 'erro', 'mensagem do titular não identificada'); end if;
@@ -342,9 +423,9 @@ begin
     v_chave := concat_ws(':', p->>'protocolo', p->>'seq', op, coalesce(a, '*'));
   elsif o = 'painel' then if p->>'humano' is distinct from 'renato.couto' then return jsonb_build_object('status', 403, 'erro', 'só o Renato'); end if;
   elsif o <> 'rotina' then return jsonb_build_object('status', 422, 'erro', 'origem desconhecida'); end if;
-  if op = 'delegar' and o <> 'painel' or op in ('revogar', 'pausar', 'retomar') and o = 'rotina' then return jsonb_build_object('status', 403, 'codigo', 'so_renato', 'erro', op || ' é decisão do Renato'); end if;
+  if op in ('delegar', 'capacidade') and o <> 'painel' or op in ('revogar', 'pausar', 'retomar') and o = 'rotina' then return jsonb_build_object('status', 403, 'codigo', 'so_renato', 'erro', op || ' é decisão do Renato'); end if;
   if op in ('abrir', 'renovar', 'encerrar', 'pausar', 'retomar', 'limitar') and coalesce(a, '') !~ '^(dev1-claude|desenvolvedor-[2-8])$' then return jsonb_build_object('status', 422, 'erro', 'agente'); end if;
-  if (p->>'quantidade') !~ '^\d{1,2}$' or (p->>'horas') !~ '^\d{1,2}$' then return jsonb_build_object('status', 422, 'erro', 'quantidade e horas são números inteiros'); end if;
+  if (p->>'quantidade') !~ '^\d{1,3}$' or (p->>'horas') !~ '^\d{1,2}$' then return jsonb_build_object('status', 422, 'erro', 'quantidade e horas são números inteiros'); end if;
   perform pg_advisory_xact_lock(hashtext('central-janela'));   -- uma mudança de janela por vez, a mesma trava do abrir assinado
   if v_chave is not null then select resposta into r from pts_hml.jd_pedidos q where q.chave = v_chave; if found then return r || '{"repetida":true}'; end if; end if;
 
@@ -355,6 +436,9 @@ begin
     begin em := (v_ord->>'emitida_em')::timestamptz; ex := (v_ord->>'expira_em')::timestamptz; exception when others then return jsonb_build_object('status', 422, 'erro', 'datas da assinatura'); end;
     if em is null or ex is null or em > now() + interval '2 minutes' or ex <= now() or ex > em + interval '24 hours' then return jsonb_build_object('status', 409, 'codigo', 'assinatura_vencida', 'erro', 'a assinatura tem de ser registrada dentro da validade dela (até 24 h)'); end if;
     c := pts_hml._jd_ler(v_ord->>'texto'); if c ? 'erro' then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', c->>'erro'); end if;
+    select k.key || ': janela até ' || pts_hml._jd_capacidade_janela() || ' e dia até ' || pts_hml._jd_capacidade() || ', a capacidade ligada hoje; para mais, assine antes a capacidade' into m from jsonb_each(c->'agentes') k
+      where (k.value->>'janela')::int > pts_hml._jd_capacidade_janela() or (k.value->>'dia')::int > pts_hml._jd_capacidade() order by k.key limit 1;
+    if m is not null then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', m); end if;
     begin ult := pts_hml._jd_ate(c->>'ate'); exception when others then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', 'data final inválida'); end;
     if ult <= now() + interval '1 hour' then return jsonb_build_object('status', 422, 'codigo', 'prazo', 'erro', 'a delegação com data final vale pelo menos 1 hora'); end if;
     -- assinatura feita antes de uma revogação ou de outra delegação não ressuscita depois
@@ -365,6 +449,36 @@ begin
     for x in select k.id, z.agente from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null order by k.id loop   -- janelas da delegação anterior passam para a nova, ou fecham
       r := pts_hml._jd_abrir(x.agente, true, 'painel', 'nova delegação'); if (r->>'status')::int <> 201 then perform pts_hml._jd_fechar(x.id, 'não cabe na nova delegação: ' || coalesce(r->>'codigo', '?'), 'painel'); end if; end loop;
     return jsonb_build_object('status', 201, 'codigo', 'delegada', 'delegacao', d.ordem_id, 'permanente', not isfinite(d.ate), 'ate', case when isfinite(d.ate) then d.ate end, 'agentes', (select jsonb_agg(pts_hml.jd_prontidao(k) order by k) from jsonb_object_keys(c->'agentes') k));
+  elsif op = 'capacidade' then   -- uma assinatura acerta tudo o que limita: nível, política, canal e limite diário da nativa
+    m := pts_hml._jd_assinada(v_ord, p->'assinatura', 'capacidade'); if m is not null then return jsonb_build_object('status', 403, 'codigo', 'assinatura', 'erro', m); end if;
+    if exists (select 1 from pts_hml.jd_capacidades where ordem_id = v_ord->>'ordem_id') then return jsonb_build_object('status', 200, 'codigo', 'ja_registrada', 'nivel', pts_hml._jd_capacidade()); end if;
+    begin em := (v_ord->>'emitida_em')::timestamptz; ex := (v_ord->>'expira_em')::timestamptz; exception when others then return jsonb_build_object('status', 422, 'erro', 'datas da assinatura'); end;
+    if em is null or ex is null or em > now() + interval '2 minutes' or ex <= now() or ex > em + interval '24 hours' then return jsonb_build_object('status', 409, 'codigo', 'assinatura_vencida', 'erro', 'a assinatura tem de ser registrada dentro da validade dela (até 24 h)'); end if;
+    if exists (select 1 from pts_hml.jd_capacidades z where (z.ord->>'emitida_em')::timestamptz >= (v_ord->>'emitida_em')::timestamptz) then return jsonb_build_object('status', 409, 'codigo', 'assinatura_antiga', 'erro', 'esta assinatura é anterior à última mudança de capacidade: assine uma nova'); end if;
+    c := pts_hml._jd_ler_cap(v_ord->>'texto'); if c ? 'erro' then return jsonb_build_object('status', 422, 'codigo', 'texto', 'erro', c->>'erro'); end if;
+    pol := pts_hml.cfg('central_politica'); a := null;
+    select k into a from jsonb_object_keys(c->'agentes') k where pts_hml._central_politica(k) is null or not exists (select 1 from pts_hml.canais where agente = k) limit 1;
+    if a is not null then return jsonb_build_object('status', 422, 'codigo', 'agente', 'erro', a || ' ainda não tem canal e política na Central'); end if;
+    if exists (select 1 from pts_hml.janelas k where k.encerrada_em is null and not pts_hml._jd_da_joana(k.id)) then return jsonb_build_object('status', 409, 'codigo', 'janela_do_renato', 'erro', 'há janela assinada pelo Renato aberta: ela guarda os limites antigos e os devolveria ao fechar; encerre antes'); end if;
+    for x in select agente from pts_hml.canais order by agente loop perform pg_advisory_xact_lock(hashtext('central-acionamento:' || x.agente)); end loop;
+    select array_agg(z.agente order by z.agente) into reabrir from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null;
+    for x in select k.id from pts_hml.janelas k join pts_hml.jd_janelas z on z.janela = k.id where k.encerrada_em is null order by k.id loop perform pts_hml._jd_fechar(x.id, 'mudança de capacidade', 'painel'); end loop;
+    ant := '{}'; ult := now();
+    for x in select k.key ag, coalesce((c #>> array['agentes', k.key, 'dia'])::int, least((k.value->>'teto_24h')::int, (c->>'nivel')::int)) dia, coalesce((c #>> array['agentes', k.key, 'janela'])::int, least((k.value->>'max_janela')::int, case when c->>'nivel' = '24' then 12 else (c->>'nivel')::int end)) jan, k.value v
+      from jsonb_each(pol) k where pts_hml._central_politica(k.key) is not null order by k.key loop   -- quem não foi citado só é reduzido se passar do nível novo
+      continue when x.dia = (x.v->>'teto_24h')::int and x.jan = (x.v->>'max_janela')::int and not (c->'agentes' ? x.ag);
+      ant := ant || jsonb_build_object(x.ag, jsonb_build_object('teto_24h', x.v->'teto_24h', 'max_janela', x.v->'max_janela', 'limite_dia', (select limite_dia from pts_hml.canais where agente = x.ag)));
+      pol := jsonb_set(jsonb_set(pol, array[x.ag, 'teto_24h'], to_jsonb(x.dia)), array[x.ag, 'max_janela'], to_jsonb(least(x.jan, x.dia)));
+      update pts_hml.canais set limite_dia = least(x.jan, x.dia) where agente = x.ag; end loop;
+    if to_regclass('joana_memoria.config') is not null and c->'agentes' ? 'dev1-claude' then
+      execute $q$select valor from joana_memoria.config where chave = 'encaminhar_max_dia'$q$ into lim;
+      if lim is not null then ant := ant || jsonb_build_object('_nativa', lim); execute $q$update joana_memoria.config set valor = to_jsonb($1) where chave = 'encaminhar_max_dia'$q$ using (c #>> '{agentes,dev1-claude,dia}')::int; end if; end if;
+    ant := ant || jsonb_build_object('_nivel', pts_hml._jd_capacidade());
+    update pts_hml.config set valor = valor || jsonb_build_object('capacidade', (c->>'nivel')::int) where chave = 'jd_delegacao'; update pts_hml.config set valor = pol where chave = 'central_politica';
+    insert into pts_hml.jd_capacidades (ordem_id, ord, assinatura, corpo, anterior) values (v_ord->>'ordem_id', v_ord, p->'assinatura', c, ant);
+    perform pts_hml._jd_evento('capacidade', null, v_ord->>'ordem_id', null, 'painel', 'até ' || (c->>'nivel') || ' em 24 h: ' || (select string_agg(k.key || ' janela=' || (k.value->>'janela') || ' dia=' || (k.value->>'dia'), ', ' order by k.key) from jsonb_each(c->'agentes') k));
+    foreach a in array coalesce(reabrir, '{}') loop perform pts_hml._jd_abrir(a, false, 'painel', 'nova capacidade'); end loop;
+    return jsonb_build_object('status', 201, 'codigo', 'capacidade', 'nivel', pts_hml._jd_capacidade(), 'agentes', c->'agentes');
   elsif op = 'revogar' then
     for x in select agente from pts_hml.canais order by agente loop perform pg_advisory_xact_lock(hashtext('central-acionamento:' || x.agente)); end loop;   -- espera o acionamento em gravação e barra o seguinte
     update pts_hml.jd_delegacoes set encerrada_em = clock_timestamp(), encerrada_por = o, motivo = left(coalesce(p->>'motivo', 'revogada pelo Renato'), 200) where encerrada_em is null returning * into d;
@@ -390,7 +504,7 @@ begin
     select * into d from pts_hml.jd_delegacoes where encerrada_em is null and ate > now(); lim := d.corpo->'agentes'->a;
     if lim is null then return jsonb_build_object('status', 403, 'codigo', 'fora_da_delegacao', 'erro', a || ' não está em delegação em vigor'); end if;
     for x in select k, (p->>k) v from unnest(array['janela', 'dia', 'horas']) k loop
-      if x.v is not null and (x.v !~ '^[1-9]\d?$' or x.v::int > (lim->>x.k)::int) then return jsonb_build_object('status', 422, 'codigo', 'acima_do_assinado', 'erro', x.k || ' de ' || a || ' vai de 1 a ' || (lim->>x.k) || ' (assinado)'); end if; end loop;
+      if x.v is not null and (x.v !~ '^[1-9]\d{0,2}$' or x.v::int > (lim->>x.k)::int) then return jsonb_build_object('status', 422, 'codigo', 'acima_do_assinado', 'erro', x.k || ' de ' || a || ' vai de 1 a ' || (lim->>x.k) || ' (assinado)'); end if; end loop;
     insert into pts_hml.jd_agentes (agente, limite_janela, limite_dia, horas) values (a, (p->>'janela')::int, (p->>'dia')::int, (p->>'horas')::int) on conflict (agente) do update set limite_janela = excluded.limite_janela, limite_dia = excluded.limite_dia, horas = excluded.horas;
     perform pts_hml._jd_evento('limites', a, d.ordem_id, null, o, 'janela=' || coalesce(p->>'janela', 'assinado') || ' dia=' || coalesce(p->>'dia', 'assinado') || ' horas=' || coalesce(p->>'horas', 'assinado')); r := jsonb_build_object('status', 200, 'codigo', 'limitado', 'agente', a, 'limites', pts_hml._jd_limites(a, lim));
   end if;
@@ -412,9 +526,13 @@ do $$ declare x record; d text; begin
     ('public.pts_central_janela(text,jsonb)', $a$  elsif op = 'ciclo' then$a$, $b$  elsif op = 'ciclo' then
     perform pg_advisory_xact_lock(hashtext('central-janela'));   -- D4: mesma ordem de travas da rodada das delegadas$b$),
     ('public.pts_central_janela(text,jsonb)', $a$    if coalesce((s->>'pode')::boolean, false) then return jsonb_build_object('pode', true, 'saldo', s); end if;$a$,
-      $b$    s := pts_hml._jd_saldo(s, o.para, o.tarefa);   -- D4: limites da delegação, só em janela delegada
+      $b$    s := pts_hml._jd_saldo(s, o.para, o.tarefa, o.ordem_id);   -- D4: limites da delegação, só em janela delegada
     if coalesce((s->>'pode')::boolean, false) then return jsonb_build_object('pode', true, 'saldo', s); end if;$b$),
     ('public.pts_central_janela(text,jsonb)', $a$'inicio',inicio,'fim',fim) from pts_hml.janelas where encerrada_em is null),$a$, $b$'inicio',inicio,'fim',fim) from pts_hml._jd_vista(false)),$b$),
+    ('public.pts_central_janela(text,jsonb)', $a$'quantidade_max', 12, 'teto24_max', 24)$a$, $b$'quantidade_max', pts_hml._jd_capacidade_janela(), 'teto24_max', pts_hml._jd_capacidade())$b$),
+    ('pts_hml._central_politica(text)', $a$(pl->>'teto_24h')::numeric not between 1 and 24$a$, $b$(pl->>'teto_24h')::numeric not between 1 and pts_hml._jd_capacidade()$b$),
+    ('pts_hml._central_politica(text)', $a$(pl->>'max_janela')::numeric not between 1 and 12$a$, $b$(pl->>'max_janela')::numeric not between 1 and pts_hml._jd_capacidade_janela()$b$),
+    ('pts_hml.d1_janela_pares(text)', $a$=\d{1,2}( [a-z0-9-]{3,40}=\d{1,2})*$a$, $b$=(\d{1,2}|[1-9]\d{2})( [a-z0-9-]{3,40}=(\d{1,2}|[1-9]\d{2}))*$b$),
     ('public.joana_operacional(jsonb)', $a$select * into j from janelas where encerrada_em is null and fim > now() order by id desc limit 1;$a$, $b$select * into j from pts_hml._jd_vista(true);$b$)) v(f, a, b) loop
     continue when to_regprocedure(x.f) is null;
     d := pg_get_functiondef(x.f::regprocedure); insert into pts_hml.jd_original (funcao, definicao) values (x.f, d) on conflict do nothing;

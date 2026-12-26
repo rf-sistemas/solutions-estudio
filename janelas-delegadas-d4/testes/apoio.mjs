@@ -1,14 +1,18 @@
-// apoio: a Joana nativa real (r4 + encaixe) com a delegação. Simulados: modelo, /fire, relógio e a passkey (fictícia)
+// apoio: a Joana nativa real (r5 ou r4, com o encaixe) com a delegação. Simulados: modelo, /fire, relógio e a passkey (fictícia)
 import { randomBytes, createHash } from "node:crypto"; import { execFileSync } from "node:child_process"; import assert from "node:assert/strict";
 export const L = await import(process.env.A183), { A, D1, sql, js, rpcDe, escrever, pedido, resposta, emissor, modelo, CHAMA, OK, atender, criarEncaminhador } = L;
 export const J = await import(process.env.FUNCAO + "janelas.mjs"), DL = await import(process.env.CLI), PK = await import(process.env.ASSINAR);
 export const D3 = "desenvolvedor-3", D4 = "desenvolvedor-4", D6 = "desenvolvedor-6", AG = { [D1]: { janela: 6, dia: 24, horas: 12 }, [D3]: { janela: 4, dia: 6, horas: 12 } };
 const [cmd, ...arg] = process.env.PSQL.split(" ");
-export async function banco({ molde = process.env.MD, delegar: d = true, d3 = false, agentes = AG, ...o } = {}) {
+export async function banco({ molde = process.env.MD, delegar: d = true, d3 = false, agentes = AG, medido = true, ...o } = {}) {
   const b = await A.novo({ molde, janela: null, ligado: d3 }); b.run("update joana_memoria.config set valor = 'true' where chave = 'encaminhar'"); b.rpc = rpcDe(b); b.jj = (op, p = {}) => b.rpc("joana_janelas", { op, p });
   b.arq = (f) => { try { return execFileSync(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-f", process.env.SQLJ + "/" + f], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { throw new Error(/ERROR:\s+(.*)/.exec(e.stderr)?.[1] ?? e.stderr); } };
   b.run("update pts_hml.config set valor = valor #- '{desenvolvedor-3,motivo}' || jsonb_build_object('desenvolvedor-3', (valor->'desenvolvedor-3') || '{\"bloqueado\": false}') where chave = 'central_politica'");   // no laboratório o D3 fica liberado
+  if (!d3) b.run("update pts_hml.config set valor = valor || '{\"ativo\": false}' where chave = 'd3_direto'");   // sem o canal direto ligado, a identidade do D3 é a medida pela função
+  if (medido && molde === process.env.MD) await medida(b, [D1, D3]);
   if (d) { const r = await delegar(b, { agentes, ...o }); assert.equal(r.status, 201, JSON.stringify(r)); } return b; }
+/** o que a função mediria e registraria no ciclo (o prontidao.test.mjs usa a medição real) */
+export const ITENS = ["rotina", "ponte", "ordens_joana", "conector"], medida = async (b, agentes, x = {}) => { const r = await b.jj("verificar", { itens: agentes.flatMap((agente) => ITENS.map((item) => ({ agente, item, ok: !(item in x), motivo: x[item] ?? "certo" }))) }); assert.equal(r.status, 200, JSON.stringify(r)); return r; };
 let n = 0; export const cod = () => A.K.novoIdOrdem();
 export function ordem(o = {}, m = {}) { const agora = m.agora ?? Date.now(); return { ...DL.montarOrdem({ agentes: AG, ate: null, ...o }, { agora, ordem_id: cod() }), ...(m.mexer || {}) }; }
 export const assinar = (ord, x) => PK.assinarPasskey(DL.canonico(ord), x);
@@ -33,4 +37,6 @@ export const pendente = (b, ag, { tipo = ag === D3 ? "auditar" : "executar", val
 export const jan = async (b, agente, p = {}) => { const r = await b.jj("abrir", { agente, ...p }); assert.equal(r.status, 201, JSON.stringify(r)); return r; };
 /** dados FICTÍCIOS que D1 e Renato cadastrariam para incluir mais um desenvolvedor */
 export const incluir = (b, ag) => b.run(`insert into pts_hml.agentes select (jsonb_populate_record(g, jsonb_build_object('id', '${ag}'))).* from pts_hml.agentes g where id = '${D3}' on conflict do nothing; insert into pts_hml.emissores select (jsonb_populate_record(e, jsonb_build_object('id', '${ag}-hml'))).* from pts_hml.emissores e where id = (select emissor from pts_hml.canais where agente = '${D3}'); insert into pts_hml.canais select (jsonb_populate_record(c, jsonb_build_object('agente', '${ag}', 'emissor', '${ag}-hml'))).* from pts_hml.canais c where agente = '${D3}';
-  update pts_hml.config set valor = valor || jsonb_build_object('${ag}', valor->'${D1}') where chave = 'central_politica'`);
+  update pts_hml.config set valor = valor || jsonb_build_object('${ag}', valor->'${D1}') where chave = 'central_politica';
+  create table if not exists pts_hml.d4_ac_perfis (agente text primary key, ativo boolean); insert into pts_hml.d4_ac_perfis values ('${ag}', true); create or replace function pts_hml.d4_ac_ligado() returns boolean language sql stable as $$ select true $$;
+  insert into pts_hml.jd_verificacoes (agente, item, ok, motivo) select '${ag}', i, true, 'certo' from unnest(array['rotina', 'ponte', 'ordens_joana', 'conector']) i`);

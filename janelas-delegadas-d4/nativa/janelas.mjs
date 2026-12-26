@@ -20,7 +20,7 @@ export function analisarJanela(texto) {
     const ags = agentesDe(f), todos = /\b(?:todas as janelas|todos os desenvolvedores|todos|todas)\b/.test(f), solta = new RegExp(`janelas?(?: (?:de acionamento|dos desenvolvedores|agora|por favor|joana|por \\d+ ?h(?:oras?)?|com \\d+ (?:acionamentos?|ordens)))*[.!?]*$`).test(f);
     if (!ags.length && !todos && !solta) continue;   // "abra uma janela de confirmação na tela" é do produto
     if (TRAVA.test(f) || (/\?$/.test(f) && !/\b(?:pode|poderia)\b/.test(f)) || !(ags.length || todos)) { duvida ??= f; continue; }
-    resto.pop(); const h = /\b(\d{1,2}) ?(?:h|hs|horas?)\b/.exec(f), q = /\b(\d{1,2}) (?:acionamentos?|ordens|ordem|disparos?)\b/.exec(f);
+    resto.pop(); const h = /\b(\d{1,2}) ?(?:h|hs|horas?)\b/.exec(f), q = /\b(\d{1,3}) (?:acionamentos?|ordens|ordem|disparos?)\b/.exec(f);
     achados.push({ op: v[0], agentes: todos && !ags.length ? "todos" : ags, horas: h ? +h[1] : null, quantidade: q ? +q[1] : null });
   }
   if (duvida || achados.length > 1) return { duvida: true, trecho: duvida ?? "mais de um comando na mesma mensagem" };
@@ -65,7 +65,7 @@ export function textoJanelas(s) {
 /** linha final, escrita pelo servidor */
 export function reciboJanela(j) {
   if (j.incerto) return "Registro: comando de janela NÃO confirmado: a Central não respondeu. Nada pode ser afirmado; peça de novo.";
-  if (j.duvida) return `Registro: nenhuma janela foi alterada. Não ficou claro o trecho "${j.duvida.replace(/"/g, "").slice(0, 90)}". Diga, por exemplo, "abra a janela do D1" ou "encerre a janela do D3".`;
+  if (j.duvida) return `Registro: nenhuma janela foi alterada. Não ficou claro o trecho "${j.duvida.replace(/"/g, "").slice(0, 90)}". Diga, por exemplo, "abra a janela do D1" ou "encerre a janela do D3". As janelas da delegação seguem automáticas; para parar, diga "pause as janelas do D1".`;
   if (j.nenhum) return "Registro: nenhuma janela foi alterada: não há desenvolvedor na delegação em vigor.";
   return "Registro: " + j.feitos.map(({ op, agente, r, incerto }) => { const n = nome(agente);
     if (incerto) return `${agente ? "janela do " + n : "delegação"}: resultado NÃO confirmado`;

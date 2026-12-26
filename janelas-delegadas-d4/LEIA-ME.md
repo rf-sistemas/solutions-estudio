@@ -1,6 +1,6 @@
 # D4 · janelas delegadas à Joana nativa (TSK-20261217-G1EB1T)
 
-Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r4 do D1 (`7049125`).
+Laboratório. Nada aplicado no HML nem em produção, sem PR, sem despesa. Nasce desligado. Base `88d94fd`; Joana nativa v1.8.3-r5 do D1 (`ee03e69`), e ainda a r4 (`7049125`). Complementa a `7006dcd`.
 
 ## O que muda
 Hoje toda janela exige a passkey do Renato, só existe uma por vez, e ordem que ficou pendente não sai sozinha.
@@ -15,7 +15,32 @@ Com a peça, o Renato assina **uma** delegação e a Joana cuida do resto:
 | Agentes juntos | D1 e D3 têm janelas próprias e são acionados ao mesmo tempo |
 | Tetos configuráveis | Vale o menor entre o assinado, o ajuste (`limitar`), a política da Central e o canal. Quantidade usada renova; teto do dia faz a ordem **esperar**, não ficar impedida |
 | Continuidade | Terminou uma ordem, a próxima já assinada e pendente volta para a fila de reacionamento que a Central já tem. A função confere a assinatura de novo antes de disparar |
-| Demais desenvolvedores | `jd_prontidao(agente)` diz o que falta (canal, credencial, política, delegação). Cadastrado isso, funciona sem mudar código |
+| Capacidade 24, 50, 100 ou 200 | Uma assinatura do Renato muda o nível. Ver abaixo |
+| Prontidão real | Conferida antes de abrir e antes de cada disparo. Ver abaixo |
+| Demais desenvolvedores | `jd_prontidao(agente)` diz o que falta e com quem está. Cadastrado isso, funciona sem mudar código |
+
+## Capacidade
+`CAPACIDADE-JANELA/1 nivel=100 | desenvolvedor-3 janela=20 dia=50 | dev1-claude janela=50 dia=100 | custo 0`
+
+- Instalar não muda nada: continua 24 em 24 h e 12 por janela. Para usar mais, o Renato assina **a capacidade e depois a delegação** com os novos números.
+- Uma assinatura acerta junto a política (`teto_24h`, `max_janela`), o limite do canal, o limite diário da nativa e os máximos que a tela e o validador leem. Bloqueio, custo e orçamento não mudam. Janelas da Joana abertas são trocadas na mesma transação. Com janela do Renato aberta, é recusada.
+- Agente não citado só muda se estiver acima do nível novo. Reduzir vale na hora. A volta devolve os valores de antes.
+- **O plano continua mandando.** Cada rotina aceita 30 disparos por hora e a conta, 100 (https://code.claude.com/docs/en/routines). Acima de 30 por hora a ordem espera. Se o plano recusar (429), ela volta a esperar 15, 30, 60 e depois 120 min, sem impedimento nem pausa.
+- O intervalo do canal também limita: 10 min dá até 144 por dia, 30 min dá 48. `pratico`, na situação, mostra o número real.
+- **Despesa:** a peça não compra nada. Com os créditos de uso da conta Claude ligados, porém, o excedente do plano seria cobrado. O Renato precisa conferir que estão desligados antes de subir o nível.
+
+## Prontidão real (achados 1 a 3 do D8)
+| Item | Quem confere | Falta quando |
+|---|---|---|
+| Interruptor e perfil (D4 a D8) | banco | peça ausente, interruptor desligado ou perfil inativo. Pausa, credencial e horário individual também seguram |
+| Endereço e token da rotina | função | ausente ou fora do formato |
+| Identidade na ponte | função | arquivo `ponte/v2/chaves/<rotina>.json` ausente, de outro agente, inativo ou sem chaves, ou selo ausente. O D3 usa o canal direto: vale a chave ativa no banco |
+| Delegação de ordens da Joana | função | assinatura do arquivo não confere, agente fora da lista ou chave dela vencida |
+| Conector da Joana | função | fora do ar ou sem o agente na lista |
+
+- A função mede a cada ciclo (2 min) e grava só sim ou não e um código curto; segredo nenhum sai dela. A conferência vale 15 min (`prontidao_min`). Vencida ou nunca feita, conta como não pronto.
+- Com item faltando: a janela não abre, a ordem não é solta, o disparo é recusado **antes** de registrar, nada é gasto e nada vira impedimento. Quando o item volta, a ordem sai sozinha.
+- `central.ts` da proposta confere endereço e token antes de registrar, inclusive em janela assinada pelo Renato. Nela, fora da delegação, a ordem fica pendente e a retomada continua a de hoje.
 
 ## Proteções
 - A passkey é conferida no banco ao registrar e a cada abertura. A chave de serviço sozinha não cria nem amplia delegação.
@@ -26,27 +51,37 @@ Com a peça, o Renato assina **uma** delegação e a Joana cuida do resto:
 ## Arquivos
 - `sql/janelas_delegadas.sql` (núcleo), `retomada_nativa.sql` (opcional: chama a nativa para pedido que nem ordem tem ainda), `ligar.sql`, `desligar.sql`, `conferir.sql`
 - `sql/janelas_delegadas_volta.sql`, `retomada_nativa_volta.sql`
-- `nativa/janelas.mjs` + `nativa/nativa-r4.patch`: proposta ao D1 sobre `encaminhar.mjs` e `index.ts`. O código do D1 não foi alterado
+- `nativa/janelas.mjs` + `nativa/nativa-r5.patch` (ou `nativa-r4.patch`): proposta ao D1 sobre `encaminhar.mjs` e `index.ts`. O código do D1 não foi alterado
+- `painel/capacidade-painel.patch` e `painel/prontidao-edge.patch` + `prontidao.mjs`: propostas ao D1 para `ordens-core.mjs`, `atividade.html` e a função `pts-hml`, nesta ordem. Entram na `8712f73` e na v2.14-d3 (`8c5430d`); o `main` tem a função mais antiga e não serve de base
+- `painel/conector-saude.patch`: uma linha na saúde do conector (v28), com a lista de agentes que ele aceita. D1, D2 e D3 não dependem dela; ao incluir D4 a D8, atualizar essa lista junto
 - `cliente/delegacao.mjs`: texto, ordem e rotas para a tela (D7) e a função `pts-hml` (D1)
-- `testes/rodar.sh` (59), `mutacoes.sh` (40; `PARTE=0 DE=2` divide), `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
+- `testes/rodar.sh` (94 na r5, 91 com `NATIVA_V=r4`), `mutacoes.sh` (87; `PARTE=0 DE=4` divide), `regressao.sh` (`MODO=ligado|desligado`), `estado-hml.sh`; saídas em `evidencias/`
 
 ## Ordem de instalação (só com autorização do Renato)
-1. `d1_chave_renato()` e `d1_passkey_banco.sql` (`8712f73`), que ainda não estão no HML. 2. Nenhuma janela aberta. 3. `janelas_delegadas.sql` e `conferir.sql` (tudo `t`).
-4. Rotas do painel e tela de assinatura. 5. Função nativa com o encaixe; depois `retomada_nativa.sql`. 6. O Renato assina a delegação. 7. `ligar.sql`.
+1. `d1_chave_renato()`, `d1_passkey_banco.sql` e, se for usado, `d1_janela_passkey.sql` (`8712f73`), que ainda não estão no HML. O último entra **antes** desta peça; se entrar depois, o `conferir.sql` acusa.
+2. Nenhuma janela aberta. 3. `janelas_delegadas.sql` e `conferir.sql` (tudo `t`).
+4. Função `pts-hml` com as duas propostas e as rotas do painel; tela de assinatura. Sem a medição da função nenhum agente fica pronto e a Joana não abre janela. As janelas assinadas pelo Renato seguem como hoje.
+5. Função nativa com o encaixe; depois `retomada_nativa.sql`. 6. O Renato assina a capacidade (se quiser mais de 24) e a delegação. 7. `jd_prontidao` de cada agente sem faltas. 8. `ligar.sql`.
+
+D4 a D8: antes, o pacote de acionamento e o cadastro do D7 (`a9b6654`). O roteiro do D7 cita a Central v2.13; a base certa é a **v2.14-d3**, senão o D3 perde o canal direto (achado 4 do D8; dono, D7). `dia_inteiro.sql` do D7 já está incorporado e deve ser pulado (achado 5).
 
 ## Reversão
 - Parar na hora: `desligar.sql` fecha só as janelas da Joana. Quem já está trabalhando termina.
 - Remover: sem janela aberta, `janelas_delegadas_volta.sql`. Funções, permissões, gatilhos, configuração e agenda voltam idênticos; a trilha fica em `d4_guarda`. Com a retomada instalada, a volta geral também a remove.
-- A função nativa volta com a r4 do D1. O encaixe com o banco removido também funciona: segue como hoje.
+- A função nativa volta com a r5 (ou r4) do D1. O encaixe com o banco removido também funciona: segue como hoje.
 
 ## Para o D3 olhar com atenção
 1. **Lista de tarefas do D3.** A guarda dele exige a tarefa no escopo assinado pelo Renato. Na janela delegada a lista sai das ordens assinadas para o D3, dentro dos projetos da delegação. É uma assinatura do Renato para o conjunto, e não mais uma por tarefa.
 2. **Ordem pendente sai sozinha.** A JANELA/2 dizia que não. Vale só em janela delegada, para ordem válida e nunca acionada.
 3. **Quem abre.** O banco não confere a assinatura Ed25519 da Joana. Dentro da delegação, basta a chave de serviço para abrir; os limites assinados é que contêm.
 4. **Disparo repetido (achado, já existia).** Dois ciclos da função `pts-hml` ao mesmo tempo podiam disparar a mesma ordem duas vezes. A trava nova impede isso nas janelas delegadas. Nas demais continua como está, e um ciclo sobreposto ainda pode registrar impedimento por intervalo numa ordem recém-disparada: dono, D1.
+5. **Falta de prontidão nunca impede.** A ordem espera até vencer. O motivo aparece na situação e em um evento por mudança.
+6. **Achado na r5 (dono, D1).** "Não encaminhe esse pedido nem abra a janela do D1" escapa do veto da r5, por causa do "nem". Com "ainda e não abra" funciona. O encaixe não abre janela nesse caso, mas o pedido pode ser encaminhado.
 
 ## Limites
-- A Central aceita no máximo 12 acionamentos por janela e 24 em 24 h por agente (`_central_politica`). A peça não mexe nisso; passar de 24 pede decisão do Renato.
+- O token da rotina é conferido por existir e o endereço pelo formato. Saber se o token é aceito exigiria um disparo de verdade.
+- A falta na lista de ordens da Joana segura o agente também para ordens assinadas pelo próprio Renato, dentro das janelas da Joana.
+- A rota do ciclo em `index.ts` foi conferida por leitura do texto; a medição e a `central.ts` foram executadas. Nada rodou em Deno publicado.
 - O intervalo mínimo de cada canal continua valendo entre uma ordem e outra. A validade da ordem não é estendida: vencida enquanto espera, precisa de nova.
 - O D3 não acorda com duas ordens dele abertas ao mesmo tempo (regra atual dele). Se as duas chegarem antes de ele acordar, esperam.
 - Testado em PostgreSQL 16. Modelo, disparo, relógio e passkey são simulados.
