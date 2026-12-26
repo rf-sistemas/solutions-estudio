@@ -1,0 +1,10 @@
+PASSOU | 50 emissões da mesma demanda ao mesmo tempo: entra 1 | 1
+PASSOU | 50 acionamentos da mesma ordem: sai 1 | 1
+PASSOU | 40 ordens diferentes, 20 de cada, disputando: 1 sessão do D1 e 1 do D2 | "D1 1, D2 1"
+PASSOU | nenhum impasse no banco (deadlock) nem erro inesperado | []
+FALHOU | 80 tentativas de mexer na ordem do outro (D1 na do D2 e D2 na do D1): 0 aceitas | 40
+PASSOU | conclusão repetida 10 vezes ao mesmo tempo em cada um: vale 1 por ordem | "D1 1, D2 1"
+PASSOU | ACHADO: a mesma tarefa com a mesma finalidade é aceita para D1 e D2 ao mesmo tempo | [true,true]
+PASSOU | com a trava por tarefa proposta: de 40 pedidos dos dois na mesma tarefa, entra 1 | 1
+PASSOU | 200 ciclos completos de cada um, os dois juntos, sem falha | "400 concluídas, 0 falhas, 35.9 s, p95 329 ms por ciclo"
+PASSOU | teto assinado de 210: insistindo depois dele, nenhum acionamento passa | [210,210]
