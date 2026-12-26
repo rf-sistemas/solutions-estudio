@@ -35,6 +35,7 @@ function montarAna(b) {
   let offline = false;
   const chamar = async (m, cam, corpo) => { if (offline) throw new Error("sem internet"); const r = await rotaEstudioJoana(m, cam, corpo === undefined ? null : JSON.stringify(corpo), { id: ANA, nome: "Ana Fictícia" }, b.rpcAsync, storage, criarConferenciaCadastro(b.rpcAsync, CHAVE_TESTE)); return { status: r.status, j: r.corpo }; };
   const mem = new Map(); const guarda = { ler: (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), pôr: (k, v) => (v === null ? mem.delete(k) : mem.set(k, JSON.stringify(v))) };
+  guarda.pôr("joana_nova:ana:teste", "2026-01-01T00:00:00.000Z");   // V-2: estes testes abrem um pedido NOVO ("+ Nova"); sem isso, o aparelho vazio continuaria a conversa que a Ana já tem no servidor
   const aparelho = new Map();   // o IndexedDB do D8 (conteúdo dos anexos por SHA-256)
   const canal = criarCanalJoanaD4({ cliente: criarCliente({ chamar, guarda, aleatorio: (n) => new Uint8Array(n).map(() => Math.floor(Math.random() * 256)) }), guarda, lerAnexo: async (h) => aparelho.get(h) || null });
   return { canal, armazem, aparelho, cair: (v) => (offline = v) };
