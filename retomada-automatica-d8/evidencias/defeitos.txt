@@ -1,0 +1,28 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ defeito 1 pego por RT-01: ignora o intervalo
+✔ defeito 2 pego por RT-01: não guarda que já avisou desta situação
+✔ defeito 3 pego por RT-02: interruptor ignorado
+✔ defeito 4 pego por RT-03: janela perto do fim ainda acorda
+✔ defeito 5 pego por RT-03: canal desligado ignorado
+✔ defeito 6 pego por RT-03: credencial vencida ignorada
+✔ defeito 7 pego por RT-03: tarefa bloqueada conta como trabalho
+✔ defeito 8 pego por RT-03: decisão do Renato em aberto ignorada
+✔ defeito 9 pego por RT-03: aviso do motor tratado como decisão
+✔ defeito 10 pego por RT-04: saldo e teto ignorados
+✔ defeito 11 pego por RT-05: tarefa com ordem viva é oferecida
+✔ defeito 12 pego por RT-06: sugere tarefa nova com ordem esperando
+✔ defeito 13 pego por RT-08: sem a trava de ciclo e sem a chave de aviso único
+✔ defeito 14 pego por RT-09: lembrete sem fim
+✔ defeito 15 pego por RT-09: lembra quem já olhou a fila
+✔ defeito 16 pego por RT-10: não espera o evento do D1
+✔ defeito 17 pego por RT-10: interrompe a Joana em atividade
+✔ defeito 18 pego por RT-11: avisa parado com alguém trabalhando
+✔ defeito 19 pego por RT-12: sem distância mínima entre avisos
+✔ defeito 20 pego por RT-13: repete junto com o D1
+✔ defeito 21 pego por RT-14: entrega aviso que já não vale
+✔ defeito 22 pego por RT-15: marca como avisado sem assinatura
+✔ defeito 23 pego por RT-16: endereço esgotado nunca mais é tentado
+✔ defeito 24 pego por RT-18: texto livre entra no evento
+✔ defeito 25 pego por RT-20: oferece ordem de outro emissor
+defeitos: 25 pegos de 25

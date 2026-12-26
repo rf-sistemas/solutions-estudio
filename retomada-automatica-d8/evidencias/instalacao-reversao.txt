@@ -1,0 +1,38 @@
+== base montada: v5.10 (ORDEM.txt) + fixtures do D1; jbase = base + JANELA/2
+== coantes: o que já existe; cobase: + coordenação
+✔ IR-01 sem o despertar do D1, não instala
+✔ IR-02 ligar sem instalar é recusado
+✔ IR-03 instala desligada: sem agenda e o ciclo não faz nada
+✔ IR-04 instalar de novo é recusado
+✔ IR-05 ligar sem a assinatura da Joana é recusado
+✔ IR-06 ninguém além do dono lê ou executa
+✔ IR-07 ligada: uma agenda de 1 minuto
+✔ IR-08 remover ligada é recusado
+✔ IR-09 desligar duas vezes e remover não dá erro
+✔ IR-10 depois da volta: estrutura, permissões, configuração e agendas idênticas às de antes
+✔ IR-11 instala de novo depois da volta
+✔ IR-12 a proposta ao D1 recusa um arquivo que já tem o evento
+✔ IR-13 encaixa também sobre a versão com o evento da vigia
+✔ IR-14 os dois núcleos passam na checagem do Deno
+✔ IR-15 nada fora desta pasta mudou
+✔ RT-01 a parada de 26/12: o intervalo do D3 termina e a Joana é acordada uma vez, com os dois liberados; nada se repete em 3 h
+✔ RT-02 contraprova: sem a retomada ligada, a mesma noite termina sem nenhum evento
+✔ RT-03 cada condição sozinha cala o evento; com todas de volta, ele sai
+✔ RT-04 saldo: quantidade da janela e teto de 24 h calam; quando o teto libera vaga, o evento sai
+✔ RT-05 desenvolvedor trabalhando não é chamado, nem a tarefa em que há ordem viva; ordem impedida espera decisão
+✔ RT-06 ordem emitida dentro do intervalo fica pendente: o evento manda retomar a MESMA; retomada, ela sai uma vez e nada se repete
+✔ RT-07 Joana reage duas vezes ao mesmo evento, ao mesmo tempo: uma ordem só
+✔ RT-08 dez ciclos ao mesmo tempo: um aviso, um pedido
+✔ RT-09 sem confirmação: um lembrete depois de 15 min e mais nada; se ela já olhou a fila, nem o lembrete
+✔ RT-10 evento de desenvolvedor aberto ou Joana trabalhando: espera; se o evento do D1 se perder, a retomada cobre depois de 45 min
+✔ RT-11 ela viu que podia seguir e não seguiu: um aviso depois de 30 min parado, e só com ninguém trabalhando
+✔ RT-12 fato novo gera aviso novo; janela nova também; no máximo um a cada 10 min
+✔ RT-13 entrega: pedido perdido volta com o mesmo código; falha do ChatGPT é refeita pelo ciclo do D1; nunca chega duas vezes
+✔ RT-14 a situação muda antes da entrega: o aviso velho é encerrado e nem a nova tentativa do D1 o leva
+✔ RT-15 assinatura: sem ela nada é marcado como avisado; duas conversas, só a mais recente; endereço cancelado, vai ao novo
+✔ RT-16 endereço que esgotou as 5 tentativas: tenta de hora em hora enquanto valer, com o mesmo código
+✔ RT-17 o evento não age: ordens, acionamentos, janelas, tarefas e política ficam idênticos, e nada é chamado além do canal da Joana
+✔ RT-18 evento só com códigos: texto escrito por agente não entra, e o conteúdo segue o formato publicado
+✔ RT-19 desligar no meio: o pedido a caminho é recusado e o D1 não o refaz; religar não repete o que já foi entregue
+✔ RT-20 quem ficou com ordem válida que não pode sair (fora do escopo) não recebe sugestão de outra; ordem de outro emissor também não é oferecida
+casos: 20 aprovados, 0 reprovados

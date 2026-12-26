@@ -1,0 +1,35 @@
+#!/bin/bash
+# D8 · retomada automática: PostgreSQL 16 DESCARTÁVEL (só socket local), montado pelo laboratório do D4 sem alterá-lo. Nada alcança o HML.
+# Uso (raiz): bash retomada-automatica-d8/testes/rodar.sh [filtro]      SO=casos|instalacao|mutacoes      DENO=<deno 2.1+> acrescenta a checagem da borda
+export PORTA=${PORTA:-56431}; cd "$(dirname "$0")/../.."; source coordenacao-d4/testes/conjunto/base.sh; set +eu +o pipefail; F=0; A=retomada-automatica-d8; SQL=$A/sql/retomada.sql
+for c in 3ff0307 e085645; do git cat-file -e $c^{commit} 2>/dev/null || git fetch -q origin claude/d1-despertar-joana; done
+git show 3ff0307:supabase/prova/prova_eventos_v02.sql > "$TMP/v02.sql"; git show e085645:protocolo/despertar-joana/sql/despertar_joana_v03.sql > "$TMP/v03.sql"; git show e085645:protocolo/despertar-joana/funcao/nucleo.ts > "$TMP/n0.ts"
+node $A/edge/encaixar-retomada.mjs "$TMP/n0.ts" "$TMP/nucleo.ts" || exit 1; chmod a+r "$TMP"/*.sql "$TMP"/*.ts; export D8_NUCLEO=$TMP/nucleo.ts D8_PASTA=$A/sql D4_PSQL="$PSQL"
+$PSQL -q -c "create database d8antes template junto"; ap d8antes "$TMP/v02.sql" "$TMP/v03.sql" $A/testes/base.sql; $PSQL -q -c "create database d8base template d8antes"; ap d8base $SQL
+aplica() { $PSQL -d "$1" -q -v ON_ERROR_STOP=1 -f "$2" 2>&1 >/dev/null | sed -n 's/.*ERROR:  //p' | head -1; }
+ok() { if [ "$2" = "$3" ]; then echo "✔ $1"; else echo "✖ $1: esperado '$3', obtido '${2:0:300}'"; F=1; fi; }
+retrato() { run_pg "$PGBIN/pg_dump -h $TMP -p $PORTA --schema-only -d $1" | grep -vE '^\\(un)?restrict' | sha256sum; q $1 "select md5(string_agg(chave||valor, ',' order by chave)) from pts_hml.config; select md5(coalesce(string_agg(jobname||schedule||command, ',' order by jobname),'')) from cron.job"; }
+casos() { # casos <base de saída> [filtro] : 4 partes ao mesmo tempo
+  local k pids=(); export PARTES=4; for k in 0 1 2 3; do PARTE=$k node --test --test-force-exit --experimental-strip-types --no-warnings --test-reporter=spec ${2:+--test-name-pattern="$2"} $A/testes/retomada.test.mjs > "$1.$k" 2>&1 & pids+=($!); done; for k in "${pids[@]}"; do wait $k; done
+  for k in 0 1 2 3; do sed '/failing tests/,$d' "$1.$k"; done | grep -E '^(✔|✖) RT-' | sed 's/ ([0-9.]*ms)//' | sort -k2; }
+if [ "${SO:-instalacao}" = instalacao ] && [ -z "${1:-}" ]; then
+  $PSQL -q -c "create database i1 template d8antes" -c "create database i2 template junto"; antes=$(retrato i1); assina="insert into prova_eventos.assinaturas (id, user_id, nome, url, host, segredo, verificada_em, refresh_before) values ('sub_x', gen_random_uuid(), 'solutions.estudio.retomada', 'https://x.y', 'x.y', 's', now(), now() + interval '1 day')"
+  ok "IR-01 sem o despertar do D1, não instala" "$(aplica i2 $SQL)" "PARAR: falta o despertar da Joana v0.3"
+  ok "IR-02 ligar sem instalar é recusado" "$(aplica i1 $A/sql/retomada_ligar.sql)" "PARAR: falta retomada.sql"
+  ok "IR-03 instala desligada: sem agenda e o ciclo não faz nada" "$(aplica i1 $SQL)$(q i1 "select retomada_d8.ciclo()::text || (select count(*) from cron.job where jobname like 'd8%')")" '{"ligado": false}0'
+  ok "IR-04 instalar de novo é recusado" "$(aplica i1 $SQL)" "PARAR: retomada automática já instalada"
+  ok "IR-05 ligar sem a assinatura da Joana é recusado" "$(aplica i1 $A/sql/retomada_ligar.sql)" "PARAR: a Joana ainda não assinou solutions.estudio.retomada"
+  ok "IR-06 ninguém além do dono lê ou executa" "$(q i1 "select count(*) from pg_proc p, unnest(array['anon','authenticated','service_role']) r where p.pronamespace = 'retomada_d8'::regnamespace and has_function_privilege(r, p.oid, 'execute')")$(q i1 "select bool_or(has_schema_privilege(r, 'retomada_d8', 'usage')) from unnest(array['anon','authenticated','service_role']) r")" 0f
+  q i1 "$assina" >/dev/null; aplica i1 $A/sql/retomada_ligar.sql; ok "IR-07 ligada: uma agenda de 1 minuto" "$(q i1 "select schedule||' '||command from cron.job where jobname = 'd8-retomada'")" "* * * * * select retomada_d8.ciclo()"
+  ok "IR-08 remover ligada é recusado" "$(aplica i1 $A/sql/retomada_volta.sql)" "PARAR: desligue antes com retomada_desligar.sql"
+  ok "IR-09 desligar duas vezes e remover não dá erro" "$(aplica i1 $A/sql/retomada_desligar.sql)$(aplica i1 $A/sql/retomada_desligar.sql)$(aplica i1 $A/sql/retomada_volta.sql)" ""
+  ok "IR-10 depois da volta: estrutura, permissões, configuração e agendas idênticas às de antes" "$([ "$(retrato i1)" = "$antes" ] && echo igual)" igual
+  ok "IR-11 instala de novo depois da volta" "$(aplica i1 $SQL)" ""
+  node $A/edge/encaixar-retomada.mjs "$TMP/nucleo.ts" "$TMP/n2.ts" 2>/dev/null; ok "IR-12 a proposta ao D1 recusa um arquivo que já tem o evento" "$?" 1
+  node alertas-vigia-d8/proposta-d1/encaixar-eventos.mjs "$TMP/n0.ts" "$TMP/nv.ts" && node $A/edge/encaixar-retomada.mjs "$TMP/nv.ts" "$TMP/nvr.ts"; ok "IR-13 encaixa também sobre a versão com o evento da vigia" "$?$(grep -c 'EVENTO_VIGIA, EVENTO_RETOMADA\]' "$TMP/nvr.ts")" 01
+  [ -z "${DENO:-}" ] || { NO_COLOR=1 "$DENO" check "$TMP/nucleo.ts" "$TMP/nvr.ts" > "$TMP/check" 2>&1; ok "IR-14 os dois núcleos passam na checagem do Deno" "$?" 0; }
+  ok "IR-15 nada fora desta pasta mudou" "$(git status --porcelain | grep -v " $A" | head -3)$(git diff --name-only d96edb6 | grep -v "^$A" | head -3)" ""
+fi
+if [ "${SO:-casos}" = casos ]; then casos "$TMP/s" "${1:-}" | tee "$TMP/r"; grep -q '^✖' "$TMP/r" && F=1; [ -s "$TMP/r" ] || { F=1; head -30 "$TMP/s.0"; }; for k in 0 1 2 3; do sed -n '/failing tests/,$p' "$TMP/s.$k" | head -${LINHAS:-30}; done; echo "casos: $(grep -c '^✔' "$TMP/r") aprovados, $(grep -c '^✖' "$TMP/r") reprovados"; fi
+if [ "${SO:-}" = mutacoes ]; then . $A/testes/mutacoes.sh; fi
+exit $F
