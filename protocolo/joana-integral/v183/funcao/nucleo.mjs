@@ -19,7 +19,7 @@
 // (public.estudio_joana 'responder'), que mantém a cadeia de eventos. Nada de credencial aqui: tudo injetado.
 import { FERRAMENTA_ENCAMINHAR, textoEncaminhamentos, recibo, prova, situacaoReal } from "./encaminhar.mjs";
 import { promessas, cortarPromessas, REFAZER_PROMESSA, RE_PEDE_CONFIRMACAO, REFAZER_CONFIRMACAO, estadosLidos, trechosLidos } from "./intencao.mjs";
-export const VERSAO = "JOANA-INTEGRAL/1.8.3-r7";
+export const VERSAO = "JOANA-INTEGRAL/1.8.3-r8";
 const RE_FALA_ENC = /\b(?:encaminh|emit|emiss|acion|ordem|ordens|tarefa|d1|dev ?1|desenvolvedor|cancel|dispar|fila|suspen)/, semAcentoN = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const PAUSA_RASCUNHO_MS = 200, MAX_TEXTO = 4000, MAX_RODADAS_FERRAMENTA = 2;
 

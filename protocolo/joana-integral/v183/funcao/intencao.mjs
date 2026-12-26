@@ -57,6 +57,9 @@ const CONTRADIZ = /\b(?:mas|porem|so que|contudo|todavia|entretanto|no entanto|e
 //   dito sobre o próprio pedido ("Desisti.", "Está cancelado.", "Mudei de ideia, não precisa.") e adiamento explícito ("a partir de segunda", "deixe para amanhã")
 //   anulam a autorização: nada sai sem pergunta. "cancelamento de matrícula", "não precisa de login" e "as provas de amanhã" continuam sendo produto
 const RESSALVA_COMANDO = /\b(?:se|mediante|desde que|contanto que|condicionad\w*|sujeit[oa] a|dependendo d\w*|desisti|desisto|mudei de ideia|(?:deix[ae]|fica|ficar|vamos deixar)(?: isso)? (?:pra|para) (?:la|depois|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|outro dia|outra hora|outro momento|a proxima (?:semana|vez)|o proximo (?:mes|ano|dia)|semana que vem|mes que vem|o ano que vem)|(?:em|num|noutro) outro momento|esquec[ea] (?:isso|o pedido|esse pedido)|nao quero mais|a partir d[eao]|adie|aguarde|espere|mais (?:pra|para) (?:frente|tarde)|outra hora)\b|\bnao precisa(?: mais)?[.!]*(?:$|[.!;])|(?:^|[.!;]\s*)(?:(?:ja )?(?:esta|foi|fica|ficou) )?(?:tudo )?cancelad[oa]s?[.!]*\s*(?:$|[.!;])/;
+// r8 J-3 (correção do D3, nota 28; parecer BR4PA912): aprovação, aval, autorização, liberação ou espera por alguém no pedido é condição: pergunta, no comando do começo e no do fim.
+//   Custo medido pelo D3: um pedido de produto que use essas palavras ("tela de aprovação") também pergunta
+const CONDICAO_AVAL = /\b(?:aprov\w*|aval|autoriz\w*|liber\w*|aguard\w*)\b/;
 // normalização do contrato: igual a _enc_norm no banco. Não tira citação: o texto citado antes do comando impede o comando
 const normEnc = (t) => String(t ?? "").normalize("NFC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ \t\r]+/g, " ").replace(/^[ \n]+|[ \n]+$/g, "");
 export const temComando = (texto) => { const n = normEnc(texto); return COMANDO.test(n) || COMANDO_FIM.test(n); };
@@ -64,6 +67,7 @@ export const temComando = (texto) => { const n = normEnc(texto); return COMANDO.
 export function comando(texto) {
   const n = normEnc(texto), m = COMANDO.exec(n);
   if (analisar(texto).veto) return false;
+  if (CONDICAO_AVAL.test(m ? norm(n.slice(m[0].length)) : norm(texto))) return false;   // r8 J-3
   if (m) { const corpo = norm(n.slice(m[0].length)); return corpo.length >= 5 && !/\?\s*$/.test(corpo) && !CONTRADIZ.test(corpo) && !RESSALVA_COMANDO.test(corpo); }
   return COMANDO_FIM.test(n) && analisar(texto).classe === "acao" && simples(norm(texto).replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "").replace(COMANDO_FIM, "").trim());
 }
@@ -75,12 +79,17 @@ const RE_CORTESIA = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|muito|obrig
 // r7 J-1 (correção do D3, sem mudança): só é neutra a pergunta de ESTADO em forma fechada, sem espera, cancelamento, negação ou autorização.
 //   "Tem como segurar esse pedido?", "Quando eu autorizar você encaminha?" e "Está cancelado?" seguram; "Como está o pedido?" e "Já saiu a ordem?" não mexem
 const RE_INFORMACAO = new RegExp(INI + "(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)(?:(?:como (?:esta|estao|ficou|vai|anda)|qual|quais|quantos?|quantas?|onde)\\b|(?:o pedido |a ordem )?(?:ja |ainda )?(?:foi|esta|estao|saiu|comecou|comecaram|terminou)\\b)[^.!;\\n]*\\?$|" + INI + "e (?:o|a) (?:pedido|ordem|tarefa)\\?$");
+// r8 J-1 (correção do D3, nota 28): começar como pergunta de estado não basta ("Já saiu? Posso desistir?"): TODAS as palavras têm de ser de estado. Palavra desconhecida segura,
+//   e o "prossiga" retoma. Só a saudação do começo ("Oi, Joana, …"), que a r7 já aceitava, sai antes da conferência
+const ESTADO = /^(?:joana|e|o|a|os|as|do|da|de|no|na|em|para|pro|ao|com|meu|esse|este|essa|como|qual|quais|quantos|quantas|onde|esta|estao|ficou|vai|anda|ja|ainda|foi|foram|saiu|comecou|comecaram|terminou|terminaram|pedido|pedidos|ordem|ordens|tarefa|tarefas|estado|status|situacao|andamento|fila|d1)$/;
+const SAUDACAO = /^(?:(?:oi|ola|bom dia|boa tarde|boa noite|joana|por favor|por gentileza|ok|certo)\b[,!:]? ?)+/;
+const soEstado = (t) => (t.replace(SAUDACAO, "").match(/[a-z0-9]+/g) || []).every((w) => ESTADO.test(w));
 /** r6 I-4: o efeito desta mensagem sobre o que o titular autorizou ANTES dela: nenhum | duvida | veto | desistencia */
 export function leitura(texto, { pendentes = [] } = {}) {
   const a = analisar(texto, { pendentes }), t = norm(texto);
   if (a.classe === "desistir") return "desistencia";
   if (a.veto) return a.veto.tipo === "duvida" || a.pediaAcao ? "duvida" : "veto";
-  if (a.classe === "retomar" || comando(texto) || confirmacao(texto) || RE_CORTESIA.test(t) || RE_INFORMACAO.test(t)) return "nenhum";
+  if (a.classe === "retomar" || comando(texto) || confirmacao(texto) || RE_CORTESIA.test(t) || (RE_INFORMACAO.test(t) && soEstado(t))) return "nenhum";
   return ["acao", "exclusiva"].includes(a.classe) && simples(t.replace(/[.!]+$/, "").replace(/^(?:joana|ok|certo|por favor)[, ]+/, "")) ? "nenhum" : "duvida";
 }
 const numeroCitado = (t) => /\bmensagem (\d{1,18})\b/.exec(t)?.[1], tarefaCitada = (t) => /\btsk-\d{8}-[0-9a-z]{6}\b/.exec(t)?.[0];

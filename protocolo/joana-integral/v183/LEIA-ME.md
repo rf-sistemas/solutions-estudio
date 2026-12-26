@@ -1,7 +1,33 @@
-# Joana nativa v1.8.3-r7 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026)
+# Joana nativa v1.8.3-r8 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 pelo D6)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r8 (TSK-20261225-WR6XAD, feita pelo D6 a pedido da Joana):** corrige só J-1 e as condições de J-3 do parecer D3 ORD-20261226-BR4PA912 sobre `53fdbcc`, com o código e os casos das notas 27 e 28 do Maestro. Delta: `git diff 53fdbcc0e0d28ac80406f63523dc6722c9c0e0e9 -- protocolo/joana-integral/v183`. O comportamento muda só em `funcao/intencao.mjs`; `atender.mjs` e `nucleo.mjs` mudam só o número da versão. Banco, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas e conferir duplicidade (`begin read only`); nada foi gravado lá.
+
+## r8: o que mudou por achado
+| Achado | Correção | Prova |
+|---|---|---|
+| **J-1** "Já saiu? Posso desistir?" era neutra | Correção do D3 (nota 28): a pergunta só é neutra se **todas** as palavras forem de estado. Palavra desconhecida segura, e o "prossiga" retoma | R8-01 a R8-03; CT-20 (as 6 frases da nota 28 e 2 do D6: lida 0/0/0; só gravada 1/0/0 e suspensa); CT-21; sonda BR-01 do D3 sem disparo |
+| **J-3** "…, com o aval do Bruno" saía | Correção do D3 (nota 28): `aprov*`, `aval`, `autoriz*`, `liber*` e `aguard*` no corpo fazem perguntar | R8-04, R8-05; CT-22 (as 5 frases da nota 28 e 7 do D6: 0/0/0 e pergunta; depois do "sim", 1/1/1); sonda BR-03 do D3 |
+| **J-2** | Não mudou. Código intocado | R7-02, CT-17; sonda BR-04 do D3 idêntica à da r7 |
+
+**Dois ajustes do D6 sobre o código do D3, para o D3 conferir:**
+1. **Saudação (J-1).** A lista do D3 não tem "oi" nem "bom dia". Com ela pura, "Oi, Joana, como está o pedido?", que a r7 aceitava, passaria a suspender o pedido. A saudação do começo é retirada antes da conferência; o resto da frase segue a regra do D3 inteira (R8-02, R8-03).
+2. **Comando no fim (J-3).** A mesma trava vale para "Crie o mural com o aval do Bruno e encaminhe ao D1", que na r7 também saía (R8-04, CT-22).
+
+**Medição:** com "Encaminhe ao D1:", saem 0 dos 199 vetos conhecidos. Dos 194 legítimos, 108 saem direto (na r7, 111), o número que o D3 previu. O R7-04 foi atualizado.
+
+**Custos e limites conhecidos:**
+- Pergunta de estado com palavra fora da lista agora suspende o pedido parado: "Qual a previsão?", "Já está pronto?", "Como está o pedido da mensagem 12?", "Qual o estado da ordem, por favor?". Volta com "prossiga".
+- Pedido de produto com essas palavras ("tela de aprovação de férias") pergunta antes de sair.
+- Condição dita com outras palavras **ainda sai**: "com o ok do Bruno", "com anuência do Renato", "com a permissão do Renato", "Falta o Bruno validar", "Depende do Bruno", "À espera do Bruno". O D3 não as testou; a lista não foi ampliada por conta própria.
+- "Retiro o pedido.", "Volto atrás." e "Ignore." no comando ainda saem: risco que o D3 aceitou.
+- Data solta: opção (a) mantida. Decisão do Renato.
+
+**Contraprovas:** `r7-j1-pergunta-qualquer-neutra` retira também a trava nova, que cobre as mesmas frases. Novas: 5 de unidade e 3 de laboratório.
+
+**Resultados (`saidas/r8-*.txt`):** unidade 95/95; laboratório PG16 80/80 (CT-20 a CT-22 novos); contraprovas de unidade 43/43 e de laboratório 62/62; `r8-sondas-d3.txt` traz as sondas BR-01 a BR-04 do D3 sem alteração; `r8-testes-novos-no-codigo-r7.txt` mostra os testes novos falhando na r7. HML, Deno, modelo real e interface continuam sem prova.
 
 **Revisão r7 (TSK-20261225-WR6XAD):** corrige só J-1, J-2 e J-3 (parte 1) do parecer D3 ORD-20261225-TSTSZDD3 sobre `0f85090`, com os casos das notas 22 e 23 do Maestro. Delta: `git diff 0f850902c074298969cdd212dc26fa59f033bd11 -- protocolo/joana-integral/v183`. A mudança de código é toda em `funcao/intencao.mjs`. Banco, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas 22 e 23 da tarefa (`pts_hml.eventos`, `begin read only`); nada foi gravado lá.
 
@@ -204,6 +230,8 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 9. **Aceite da r6 (substitui os itens 8a e 8d):** (a) "Desenvolva X" sem comando: nenhuma TSK, a resposta pergunta; "Obrigado": nada; (b) "Encaminhe ao D1: desenvolva X. Detalhe Y.": 1 TSK e 1 ORD sem pergunta, e a ordem cita a mensagem e o hash; (c) dois pedidos parados, "Não encaminhe nada ainda", abrir janela, "Prossiga com <título do primeiro>": só ele vira ORD; `select seq, estado, suspensa_por, autorizada_seq, autorizada_por from joana_memoria.intencoes` confirma; (d) mandar o comando e, em seguida, antes da resposta, "Não encaminhe": nenhuma ORD; (e) com pedido parado, "Isso fica para depois": resposta diz que suspendeu e como retomar. **Parar e desligar** (Reversão, passo 1) se sair qualquer ordem sem comando, "sim" ou "prossiga".
 
 10. **Aceite da r7 (J-1, J-2, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Tem como segurar esse pedido?": nenhuma ORD; (b) com dois pedidos parados, "Não acione o D1 ainda por causa do filtro": os dois suspensos; aberta a janela, nenhuma ORD; "Não encaminhe o relatório de notas ainda" suspende só o relatório; (c) "Encaminhe ao D1: crie o mural de avisos. Desisti." e "…, se o Bruno aprovar": nenhuma TSK, a Joana pergunta; "Encaminhe ao D1: crie o cancelamento de matrícula": 1 TSK e 1 ORD, sem pergunta.
+
+11. **Aceite da r8 (J-1, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Já saiu? Posso desistir?": nenhuma ORD, pedido suspenso; "prossiga": 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno": nenhuma TSK, a Joana pergunta; "sim": 1 TSK e 1 ORD.
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`

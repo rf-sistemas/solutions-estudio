@@ -45,7 +45,13 @@ T=r6 caso r6-ignora-titulo funcao/intencao.mjs 'return x ? parados.filter((i) =>
 T=r6 caso r6-ignora-mensagem funcao/intencao.mjs 'if (n || k) return parados.filter' 'if (false) return parados.filter' R6-05
 A2='if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];' B2='' T=r6 caso r6-nada-poupa funcao/intencao.mjs 'nada|nenhum[a]?|' '' R6-06   # r7: a trava J-2 também barra "nada"; saem juntas
 # r7 (parecer D3 TSTSZDD3): unidade, em r7.test.mjs
-T=r7 caso r7-j1-pergunta-qualquer-neutra funcao/intencao.mjs '"(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)' '"' R7-01
+A2=' && soEstado(t)' B2='' T=r7 caso r7-j1-pergunta-qualquer-neutra funcao/intencao.mjs '"(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)' '"' R7-01
 T=r7 caso r7-j2-motivo-poupa funcao/intencao.mjs 'if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];' '' R7-02
 T=r7 caso r7-j2-numero-sem-trava funcao/intencao.mjs 'const alvo = n || k ? [...(n ? [n] : []), ...(k ? k.split("-") : [])] :' 'const alvo = n || k ? ["pedido", "da", "mensagem", "tsk", "causa", "acione", "d1", ...(n ? [n] : []), ...(k ? k.split("-") : [])] :' R7-02
 T=r7 caso r7-j3-ressalva-ignorada funcao/intencao.mjs ' && !RESSALVA_COMANDO.test(corpo); }' '; }' R7-03
+# r8 (parecer D3 BR4PA912): unidade, em r8.test.mjs. Na r7-j1 a trava nova sai junto, porque cobre as mesmas frases
+T=r8 caso r8-j1-comeca-como-estado funcao/intencao.mjs ' && soEstado(t)' '' R8-01
+T=r8 caso r8-j1-basta-uma-palavra funcao/intencao.mjs '|| []).every((w) => ESTADO.test(w));' '|| []).some((w) => ESTADO.test(w));' R8-01
+T=r8 caso r8-j1-sem-saudacao funcao/intencao.mjs 't.replace(SAUDACAO, "").match' 't.match' R8-02
+T=r8 caso r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO_AVAL.test(' 'if (false && CONDICAO_AVAL.test(' R8-04
+T=r8 caso r8-j3-so-no-comeco funcao/intencao.mjs 'if (CONDICAO_AVAL.test(m ?' 'if (m && CONDICAO_AVAL.test(m ?' R8-04

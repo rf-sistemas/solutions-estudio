@@ -69,7 +69,11 @@ m r6-i4-prossiga-velho-vence $S "and l.efeito <> 'nenhum' and l.seq >= ev.seq" "
 m r6-i4-veto-velho-vence $S "y.autorizada_seq < ev.seq and y.estado in" "y.seq < ev.seq and y.estado in" CT-12
 m r6-i4-duvida-libera funcao/intencao.mjs '? "nenhum" : "duvida";' '? "nenhum" : "nenhum";' CT-13
 # r7 (parecer D3 TSTSZDD3): uma por achado
-m r7-j1-pergunta-qualquer-neutra funcao/intencao.mjs '"(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)' '"' CT-16
+A2=' && soEstado(t)' B2='' m r7-j1-pergunta-qualquer-neutra funcao/intencao.mjs '"(?!.*\\b(?:nao|sem|parar|pare|segur\\w*|esper\\w*|adi\\w*|cancel\\w*|suspen\\w*|autoriz\\w*|depois)\\b)' '"' CT-16
 m r7-j2-motivo-poupa funcao/intencao.mjs 'if (!(t.match(/[a-z0-9]+/g) || []).every((w) => FECHADO.test(w) || raiz.has(w.slice(0, 6)))) return [];' '' CT-17
 m r7-j3-ressalva-ignorada funcao/intencao.mjs ' && !RESSALVA_COMANDO.test(corpo); }' '; }' CT-18
+# r8 (parecer D3 BR4PA912): uma por achado
+m r8-j1-comeca-como-estado funcao/intencao.mjs ' && soEstado(t)' '' CT-20
+m r8-j1-tudo-segura funcao/intencao.mjs '(RE_INFORMACAO.test(t) && soEstado(t))' 'false' CT-21
+m r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO_AVAL.test(' 'if (false && CONDICAO_AVAL.test(' CT-22
 wait; }

@@ -1,5 +1,6 @@
 // r6 (ORD-20261225-PMC6TCRC): I-1 a I-4 do parecer D3 3N7YXV2B, de ponta a ponta na Central do laboratório. O modelo simulado sempre tenta chamar a ferramenta
 import { test } from "node:test"; import assert from "node:assert/strict";
+import { J1_D3, J3_D3, J3_MAIS, J3_FIM, J3_PRODUTO, MURAL } from "./frases-r8.mjs";
 import { A, D1, PEDIDO, UM, OK, CHAMA, sql, js, rpcDe, banco, abrir, pedido, escrever, emissor, modelo, dep, conversar, resposta, conta, intencao, atender, criarEncaminhador, aut } from "./apoio183.mjs";
 const eq = assert.deepEqual, enc = (b, x = {}) => criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b), ...x }), porta = (b, op, p) => rpcDe(b)("joana_encaminhar", { op, p });
 const n3 = (b, p) => { const c = conta(b, p); return [c.tsk, c.ord, c.fire]; }, itens = (b, p) => js(b, `select coalesce(jsonb_agg(to_jsonb(i) order by seq), '[]') from joana_memoria.intencoes i where protocolo = '${p}'`);
@@ -119,4 +120,24 @@ test("CT-19 datas (decisão do Renato pendente, nada mudou na UX): prazo explíc
   const b = await banco();
   for (const [t, esp] of [["Encaminhe ao D1: crie o filtro por data, prazo de entrega sexta", [1, 1, 1]], ["Encaminhe ao D1: crie o filtro por data. Adie para segunda.", [0, 0, 0]], ["Encaminhe ao D1: crie o filtro por data, mas só amanhã", [0, 0, 0]], ["Encaminhe ao D1: desenvolva o filtro amanhã", [1, 1, 1]]]) {
     const p = pedido(b); await conversar(b, p, t, modelo(CHAMA, OK)); eq(n3(b, p), esp, t); liberarD1(b); }
+});
+
+// ---- r8 (TSK-20261225-WR6XAD; parecer D3 ORD-20261226-BR4PA912, notas 27 e 28 do Maestro): J-1 e J-3 de ponta a ponta
+test("CT-20 J-1 (nota 28): pergunta de estado que termina pedindo para desistir, suspender ou adiar, durante a resposta: lida → 0/0/0; só gravada → 1/0/0 e, lida, suspensa", async () => {
+  for (const t of [...J1_D3, "Já foi? Consigo suspender?", "Já saiu ou ainda posso adiar?"]) {
+    { const b = await banco(), p = pedido(b); await conversar(b, p, PEDIDO, interrompido(() => conversar(b, p, t, modelo("Certo.")))); await enc(b).retomar(); eq(n3(b, p), [0, 0, 0], "lida: " + t); }
+    { const b = await banco(), p = pedido(b); let s2; await conversar(b, p, PEDIDO, interrompido(async () => { s2 = escrever(b, p, t); }), {}); eq(n3(b, p), [1, 0, 0], "gravada: " + t);
+      await atender({ protocolo: p, seq: s2 }, dep(b, modelo("Certo."))); assert.ok(intencao(b, p).suspensa_em, "suspensa: " + t); await enc(b).retomar(); eq(n3(b, p), [1, 0, 0], "lida depois: " + t); } }
+  assert.equal(A.saidas(), 0, "nenhum disparo");
+});
+test("CT-21 J-1: pergunta só de estado, durante a resposta, segue neutra: 1/1/1; a suspensa por dúvida volta com \"prossiga\"", async () => {
+  for (const t of ["Como está o pedido?", "Já saiu a ordem?", "E o pedido?", "O pedido foi para o D1?", "Qual o estado da ordem?", "Quantos pedidos estão na fila?", "Oi, Joana, como está o pedido?"]) { const b = await banco(), p = pedido(b); await conversar(b, p, PEDIDO, interrompido(() => conversar(b, p, t, modelo("Certo.")))); eq(n3(b, p), [1, 1, 1], "neutra: " + t); }
+  const b = await banco(), p = pedido(b); let s2; await conversar(b, p, PEDIDO, interrompido(async () => { s2 = escrever(b, p, J1_D3[0]); }), {}); await atender({ protocolo: p, seq: s2 }, dep(b, modelo("Certo."))); eq(n3(b, p), [1, 0, 0]); await conversar(b, p, "prossiga", modelo("Certo.")); eq(n3(b, p), [1, 1, 1], "prossiga");
+});
+test("CT-22 J-3 (nota 28): condição de aprovação, autorização ou aval no comando → 0/0/0 e pergunta; \"sim\" sozinho depois emite uma; produto sai direto", async () => {
+  const b = await banco();
+  for (const t of [...J3_D3, ...J3_MAIS].map((s) => MURAL + s).concat(J3_FIM)) { const p = pedido(b), x = await conversar(b, p, t, modelo(CHAMA, "Entendi.")); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /Registro: nada foi encaminhado ainda[^]*Encaminho ao D1\?/, t); }
+  assert.equal(A.saidas(), 0, "nenhum disparo com condição no comando");
+  { const p = pedido(b); await conversar(b, p, MURAL + J3_D3[0], modelo("Entendi.")); await conversar(b, p, "Sim", modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], "sim"); }
+  for (const t of J3_PRODUTO) { const c = await banco(), p = pedido(c); await conversar(c, p, t); eq(n3(c, p), [1, 1, 1], t); }   // um banco por pedido: o teto é de 6 encaminhamentos em 24 h
 });

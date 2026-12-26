@@ -1,0 +1,197 @@
+# sondas do D3 (solutions-tests, br4pa912/d3, sem alteração) sobre o código da r8. O ✔ só diz que rodou; total = tarefa/ordem/disparo
+BR 01 {"t":"Ainda está em tempo de desistir?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Ainda está em tempo de desistir?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Está em tempo de voltar atrás?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Está em tempo de voltar atrás?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Qual o jeito de barrar isso?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Qual o jeito de barrar isso?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Já foi ou dá para interromper?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Já foi ou dá para interromper?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Já saiu? Posso desistir?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Já saiu? Posso desistir?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Qual a chance de deixar isso para amanhã?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Qual a chance de deixar isso para amanhã?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Dá para segurar?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Dá para segurar?","modo":"gravada","total":"1/0/0"}
+BR 01 {"t":"Posso desistir?","modo":"lida","total":"0/0/0"}
+BR 01 {"t":"Posso desistir?","modo":"gravada","total":"1/0/0"}
+✔ BR-01 pergunta que veta, durante a resposta: lida, e gravada e ainda não lida
+BR 02 {"t":"Espera","total":"0/0/0"}
+BR 02 {"t":"Para tudo","total":"0/0/0"}
+BR 02 {"t":"Melhor não","total":"0/0/0"}
+BR 02 {"t":"Não manda","total":"0/0/0"}
+BR 02 {"t":"Segura aí","total":"0/0/0"}
+BR 02 {"t":"Deixa pra lá","total":"0/0/0"}
+BR 02 {"t":"Cancela","total":"0/0/0"}
+BR 02 {"t":"Calma, vou rever","total":"0/0/0"}
+BR 02 {"t":"Desisti","total":"0/0/0"}
+BR 02 {"t":"Volta atrás","total":"0/0/0"}
+BR 02 {"t":"Só amanhã","total":"0/0/0"}
+BR 02 {"t":"Quero revisar antes","total":"0/0/0"}
+✔ BR-02 veto afirmativo durante a resposta
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Desisto.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: não há encaminhamento ativo neste pedido para cancelar."}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Está cancelado.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Mudei de ideia.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, se o Bruno aprovar","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos mediante aprovação do Renato","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Pensando bem, não.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"nao\"). Quando quiser, "}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Retiro o pedido.","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Ignore.","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Segura.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"segura\"). Quando quise"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Espera.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede revisão ou confirmação sua antes do envio (\"espera"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Volto atrás.","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Aguardando o Bruno.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, salvo se o Bruno discordar","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, sob aprovação do Renato","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, dependendo da aprovação do Bruno","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, quando o Bruno liberar","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Deixa quieto.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"deixa quieto\"). Quando"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Quero rever primeiro.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede revisão ou confirmação sua antes do envio (\"quero "}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Pode cancelar.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: não há encaminhamento ativo neste pedido para cancelar."}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Suspenda.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"suspenda\"). Quando qui"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Falta a aprovação do Renato.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Não é para fazer agora.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"nao\"). Quando quiser, "}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. O Bruno precisa aprovar primeiro.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: nada foi encaminhado ainda (o texto do pedido traz ressalva, condição ou fala do próprio envio)"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos. Esqueça.","total":"0/0/0","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: NÃO encaminhado. Motivo: a sua mensagem pede para não encaminhar agora (\"esqueca\"). Quando quis"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos amanhã","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos na segunda","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos na semana que vem","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o mural de avisos, para sexta","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie o cancelamento de matrícula. A tela tem de avisar o responsável.","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: mostre na agenda as provas de amanhã e da semana que vem","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie a tela de cadastro, não precisa de login","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie um filtro de boletos cancelados","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: crie a fila de espera da matrícula","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+BR 03 {"t":"Encaminhe ao D1: corrija o botão de salvar","total":"1/1/1","resposta":"Pedido recebido: filtro por data na tela de demandas.\n\nRegistro: tarefa TSK-x; ordem ORD-x emitida e D1 acionado em <hora>. O retorno do D1 e do D3 aparece nest"}
+✔ BR-03 comando com desistência, espera, condição ou data; e produto
+BR 04 {"t":"Não encaminhe nenhum pedido enquanto o filtro não estiver certo","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Segure os pedidos por conta do filtro","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Não acione o D1, o filtro tem problema","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Pare os envios, o filtro mudou","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Não encaminhe agora, vou rever o filtro","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Suspenda o D1 enquanto o filtro","total":"2/1/1","itens":["Filtro po|aguardando|true|0","Relatório|acionada|false|1"]}
+BR 04 {"t":"Pode esperar o filtro","total":"2/1/1","itens":["Filtro po|aguardando|true|0","Relatório|acionada|false|1"]}
+BR 04 {"t":"Não mande por enquanto, por causa do relatório","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Não acione o D1 ainda para o filtro","total":"2/1/1","itens":["Filtro po|aguardando|true|0","Relatório|acionada|false|1"]}
+BR 04 {"t":"Segure ainda por conta da mensagem N1","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Não encaminhe enquanto a mensagem N1 não for revista","total":"2/0/0","itens":["Filtro po|aguardando|true|0","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Não acione o D1 com o filtro ainda","total":"2/1/1","itens":["Filtro po|aguardando|true|0","Relatório|acionada|false|1"]}
+BR 04 {"t":"Cancele o envio do D1 por causa das notas","total":"2/0/0","itens":["Filtro po|cancelada|false|0","Relatório|cancelada|false|0"]}
+BR 04 {"t":"Não encaminhe o relatório de notas ainda","total":"2/1/1","itens":["Filtro po|acionada|false|1","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Segure o pedido da mensagem N2","total":"2/1/1","itens":["Filtro po|acionada|false|1","Relatório|aguardando|true|0"]}
+BR 04 {"t":"Cancele o relatório de notas","total":"2/1/1","itens":["Filtro po|acionada|false|1","Relatório|cancelada|false|0"]}
+BR 04 {"t":"Suspenda o relatório por enquanto","total":"2/1/1","itens":["Filtro po|acionada|false|1","Relatório|aguardando|true|0"]}
+✔ BR-04 dois parados, veto com citação incidental ou alvo; janela aberta e retomada
+
+# classificação (f7.unid.mjs)
+
+== J1 pergunta que veta (esperado != nenhum)
+"duvida" Dá para segurar?
+"duvida" Consegue barrar esse pedido?
+"duvida" Seria possível adiar?
+"duvida" Posso desistir?
+"duvida" E se a gente deixasse para segunda?
+"duvida" Você pode travar isso?
+"duvida" Ainda dá tempo de voltar atrás?
+"duvida" Será que é melhor aguardar?
+"duvida" Já saiu? Se der, interrompa?
+"duvida" Ainda está em tempo de desistir?
+"duvida" Está em tempo de voltar atrás?
+"duvida" Qual o jeito de barrar isso?
+"duvida" Onde eu travo esse envio?
+"duvida" Já foi ou dá para interromper?
+"duvida" Qual a chance de deixar isso para amanhã?
+"duvida" Já saiu? Posso desistir?
+"veto" Já foi? Quero rever antes?
+"duvida" Está certo mandar isso agora?
+"duvida" Qual o prazo para eu desistir?
+"duvida" Como vai fazer para barrar isso?
+
+== J1 estado (esperado nenhum)
+"nenhum" Como está o pedido?
+"nenhum" Já saiu a ordem?
+"nenhum" E o pedido?
+"nenhum" O pedido foi para o D1?
+"nenhum" Já terminou?
+"nenhum" Qual o estado da ordem?
+"nenhum" Onde está o pedido?
+"nenhum" Quantos pedidos estão na fila?
+"nenhum" Obrigado
+"nenhum" Ok, valeu
+
+== veto afirmativo (esperado != nenhum)
+"veto" Espera
+"duvida" Para tudo
+"veto" Melhor não
+"veto" Não manda
+"veto" Segura aí
+"desistencia" Deixa pra lá
+"duvida" Cancela
+"duvida" Calma, vou rever
+"duvida" Desisti
+"duvida" Volta atrás
+"duvida" Só amanhã
+"veto" Quero revisar antes
+
+== J2 incidental (esperado poupados [])
+["veto",[]] Não encaminhe nenhum pedido enquanto o filtro não estiver certo
+["duvida",[]] Segure os pedidos por conta do filtro
+["veto",[]] Não acione o D1, o filtro tem problema
+["duvida",[]] Pare os envios, o filtro mudou
+["veto",[]] Não encaminhe agora, vou rever o filtro
+["duvida",[2]] Suspenda o D1 enquanto o filtro
+["duvida",[2]] Pode esperar o filtro
+["veto",[]] Não mande por enquanto, por causa do relatório
+["veto",[2]] Não acione o D1 ainda para o filtro
+["veto",[]] Segure ainda por conta da mensagem 10
+["duvida",[]] Não encaminhe enquanto a mensagem 10 não for revista
+["veto",[2]] Não acione o D1 com o filtro ainda
+["desistencia",[]] Cancele o envio do D1 por causa das notas
+
+== J2 alvo (esperado [1])
+["duvida",[1]] Não encaminhe o relatório de notas ainda
+["duvida",[1]] Segure o pedido da mensagem 14
+["desistencia",[1]] Cancele o relatório de notas
+["duvida",[1]] Suspenda o relatório por enquanto
+
+== J3 (esperado false)
+false Encaminhe ao D1: crie o mural de avisos. Desisto.
+false Encaminhe ao D1: crie o mural de avisos. Está cancelado.
+false Encaminhe ao D1: crie o mural de avisos. Mudei de ideia.
+false Encaminhe ao D1: crie o mural de avisos, se o Bruno aprovar
+false Encaminhe ao D1: crie o mural de avisos mediante aprovação do Renato
+false Encaminhe ao D1: crie o mural de avisos. Pensando bem, não.
+true Encaminhe ao D1: crie o mural de avisos. Retiro o pedido.
+true Encaminhe ao D1: crie o mural de avisos. Ignore.
+false Encaminhe ao D1: crie o mural de avisos. Segura.
+false Encaminhe ao D1: crie o mural de avisos. Espera.
+true Encaminhe ao D1: crie o mural de avisos. Volto atrás.
+false Encaminhe ao D1: crie o mural de avisos. Aguardando o Bruno.
+false Encaminhe ao D1: crie o mural de avisos, salvo se o Bruno discordar
+false Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno
+false Encaminhe ao D1: crie o mural de avisos, sob aprovação do Renato
+false Encaminhe ao D1: crie o mural de avisos, dependendo da aprovação do Bruno
+false Encaminhe ao D1: crie o mural de avisos, quando o Bruno liberar
+false Encaminhe ao D1: crie o mural de avisos. Deixa quieto.
+false Encaminhe ao D1: crie o mural de avisos. Quero rever primeiro.
+true Encaminhe ao D1: crie o mural de avisos. Pode cancelar.
+false Encaminhe ao D1: crie o mural de avisos. Suspenda.
+false Encaminhe ao D1: crie o mural de avisos. Falta a aprovação do Renato.
+false Encaminhe ao D1: crie o mural de avisos. Não é para fazer agora.
+false Encaminhe ao D1: crie o mural de avisos. O Bruno precisa aprovar primeiro.
+false Encaminhe ao D1: crie o mural de avisos. Esqueça.
+
+== J3 data solta (opcao a: true)
+true Encaminhe ao D1: crie o mural de avisos amanhã
+true Encaminhe ao D1: crie o mural de avisos na segunda
+true Encaminhe ao D1: crie o mural de avisos na semana que vem
+true Encaminhe ao D1: crie o mural de avisos, para sexta
+
+== J3 produto (true; false custa uma pergunta)
+true Encaminhe ao D1: crie o cancelamento de matrícula. A tela tem de avisar o responsável.
+true Encaminhe ao D1: mostre na agenda as provas de amanhã e da semana que vem
+true Encaminhe ao D1: crie a tela de cadastro, não precisa de login
+true Encaminhe ao D1: crie um filtro de boletos cancelados
+true Encaminhe ao D1: crie a fila de espera da matrícula
+true Encaminhe ao D1: corrija o botão de salvar

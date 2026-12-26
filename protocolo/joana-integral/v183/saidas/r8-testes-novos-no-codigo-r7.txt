@@ -1,0 +1,10 @@
+# testes novos da r8 rodados contra o código da r7 (funcao/ de 53fdbcc). R8-02 e R8-05 passam: são o que não pode mudar
+✖ CT-20 J-1 (nota 28): pergunta de estado que termina pedindo para desistir, suspender ou adiar, durante a resposta: lida → 0/0/0; só gravada → 1/0/0 e, lida, suspensa
+✖ CT-21 J-1: pergunta só de estado, durante a resposta, segue neutra: 1/1/1; a suspensa por dúvida volta com "prossiga"
+✖ CT-22 J-3 (nota 28): condição de aprovação, autorização ou aval no comando → 0/0/0 e pergunta; "sim" sozinho depois emite uma; produto sai direto
+total: 3 ok, 3 falhas
+✖ R8-01 J-1 (nota 28): pergunta que começa como estado e fala de desistir, suspender ou adiar NÃO é neutra
+✔ R8-02 J-1: pergunta só com palavras de estado segue neutra, também depois de saudação
+✖ R8-03 J-1: saudação ou cortesia no começo não esconde o pedido para segurar
+✖ R8-04 J-3 (nota 28): condição de aprovação, autorização ou aval no corpo anula o comando, no começo ou no fim da mensagem
+✔ R8-05 J-3: pedido de produto sem essas palavras continua saindo direto
