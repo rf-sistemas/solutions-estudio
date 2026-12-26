@@ -1,6 +1,7 @@
 // r6 (ORD-20261225-PMC6TCRC): I-1 a I-4 do parecer D3 3N7YXV2B, de ponta a ponta na Central do laboratório. O modelo simulado sempre tenta chamar a ferramenta
 import { test } from "node:test"; import assert from "node:assert/strict";
 import { J1_D3, J3_D3, J3_MAIS, J3_FIM, J3_PRODUTO, MURAL } from "./frases-r8.mjs";
+import * as N9 from "./frases-r9.mjs"; import { MARCA_CONFIRMAR } from "../funcao/intencao.mjs";
 import { A, D1, PEDIDO, UM, OK, CHAMA, sql, js, rpcDe, banco, abrir, pedido, escrever, emissor, modelo, dep, conversar, resposta, conta, intencao, atender, criarEncaminhador, aut } from "./apoio183.mjs";
 const eq = assert.deepEqual, enc = (b, x = {}) => criarEncaminhador({ rpc: rpcDe(b), emitir: emissor(b), ...x }), porta = (b, op, p) => rpcDe(b)("joana_encaminhar", { op, p });
 const n3 = (b, p) => { const c = conta(b, p); return [c.tsk, c.ord, c.fire]; }, itens = (b, p) => js(b, `select coalesce(jsonb_agg(to_jsonb(i) order by seq), '[]') from joana_memoria.intencoes i where protocolo = '${p}'`);
@@ -21,7 +22,7 @@ test("CT-02 contrato no banco: sem autorização, com hash trocado, com mensagem
   eq([n3(b, p), n3(b, q)], [[0, 0, 0], [0, 0, 0]]);
 });
 test("CT-03 I-2: adiamento em pedido simples pergunta (0/0/0); o comando explícito sai sem \"sim\" adicional, mesmo composto, e leva a prova da autorização na ordem", async () => {
-  const b = await banco(); for (const t of ["Desenvolva o filtro por data amanhã", "Desenvolva o filtro por data mediante aprovação do Renato", "Desenvolva o filtro por data a partir de segunda", "Encaminhe ao D1 amanhã: desenvolva o filtro por data"]) { const p = pedido(b), x = await conversar(b, p, t); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /comece com "Encaminhe ao D1:".*Encaminho ao D1\?/); }
+  const b = await banco(); for (const t of ["Desenvolva o filtro por data amanhã", "Desenvolva o filtro por data mediante aprovação do Renato", "Desenvolva o filtro por data a partir de segunda", "Encaminhe ao D1 amanhã: desenvolva o filtro por data"]) { const p = pedido(b), x = await conversar(b, p, t); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /mediante/.test(t) ? /«[^»]*mediante aprovação do Renato»\)\. .*Só "sim" não basta/ : /comece com "Encaminhe ao D1:".*Encaminho ao D1\?/); }
   const p = pedido(b), x = await conversar(b, p, "Encaminhe ao D1: crie um calendário de provas sem fins de semana. As cores são por turma."); eq(conta(b, p), UM); assert.doesNotMatch(x.resposta, /Encaminho ao D1\?/);
   const i = intencao(b, p); assert.ok(sql(b, `select texto from pts_hml.ordens where ordem_id = '${i.ordem_id}'`).includes(`autorizada pela mensagem ${x.seq} (comando, sha256 ${i.autorizada_sha256.slice(0, 16)})`)); eq([i.autorizada_seq, i.autorizada_sha256], [x.seq, aut(b, x.seq).sha256]);
 });
@@ -134,10 +135,46 @@ test("CT-21 J-1: pergunta só de estado, durante a resposta, segue neutra: 1/1/1
   for (const t of ["Como está o pedido?", "Já saiu a ordem?", "E o pedido?", "O pedido foi para o D1?", "Qual o estado da ordem?", "Quantos pedidos estão na fila?", "Oi, Joana, como está o pedido?"]) { const b = await banco(), p = pedido(b); await conversar(b, p, PEDIDO, interrompido(() => conversar(b, p, t, modelo("Certo.")))); eq(n3(b, p), [1, 1, 1], "neutra: " + t); }
   const b = await banco(), p = pedido(b); let s2; await conversar(b, p, PEDIDO, interrompido(async () => { s2 = escrever(b, p, J1_D3[0]); }), {}); await atender({ protocolo: p, seq: s2 }, dep(b, modelo("Certo."))); eq(n3(b, p), [1, 0, 0]); await conversar(b, p, "prossiga", modelo("Certo.")); eq(n3(b, p), [1, 1, 1], "prossiga");
 });
-test("CT-22 J-3 (nota 28): condição de aprovação, autorização ou aval no comando → 0/0/0 e pergunta; \"sim\" sozinho depois emite uma; produto sai direto", async () => {
+test("CT-22 J-3 (nota 28; r9 muda o \"sim\"): condição de aprovação, autorização ou aval no comando → 0/0/0 e pergunta; \"sim\" sozinho depois NÃO emite; produto sai direto", async () => {
   const b = await banco();
-  for (const t of [...J3_D3, ...J3_MAIS].map((s) => MURAL + s).concat(J3_FIM)) { const p = pedido(b), x = await conversar(b, p, t, modelo(CHAMA, "Entendi.")); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /Registro: nada foi encaminhado ainda[^]*Encaminho ao D1\?/, t); }
+  for (const t of [...J3_D3, ...J3_MAIS].map((s) => MURAL + s).concat(J3_FIM)) { const p = pedido(b), x = await conversar(b, p, t, modelo(CHAMA, "Entendi.")); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /Registro: nada foi encaminhado ainda: o pedido traz uma condição \(«[^»]+»\)/, t); }
   assert.equal(A.saidas(), 0, "nenhum disparo com condição no comando");
-  { const p = pedido(b); await conversar(b, p, MURAL + J3_D3[0], modelo("Entendi.")); await conversar(b, p, "Sim", modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], "sim"); }
+  { const p = pedido(b); await conversar(b, p, MURAL + J3_D3[0], modelo("Entendi.")); await conversar(b, p, "Sim", modelo(CHAMA, OK)); eq(n3(b, p), [0, 0, 0], "sim"); }
   for (const t of J3_PRODUTO) { const c = await banco(), p = pedido(c); await conversar(c, p, t); eq(n3(c, p), [1, 1, 1], t); }   // um banco por pedido: o teto é de 6 encaminhamentos em 24 h
+});
+
+// ---- r9 (TSK-20261225-WR6XAD; parecer D3 ORD-20261226-VUCSEF2B, notas 32 e 33 do Maestro): I-1 e I-2 de ponta a ponta
+test("CT-23 I-1 (nota 33): condição dita com outras palavras, no começo ou no fim → 0/0/0, e a pergunta cita a condição", async () => {
+  const b = await banco(); for (const t of N9.I1_D3) { const p = pedido(b), x = await conversar(b, p, t, modelo(CHAMA, "Entendi.")); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /o pedido traz uma condição \(«[^»]*(?:Bruno|Renato|direção)[^»]*»\)\. Essa condição já foi cumprida ou dispensada\?/, t); }
+  for (const t of N9.I1_MAIS) { const p = pedido(b); await conversar(b, p, t, modelo(CHAMA, "Entendi.")); eq(n3(b, p), [0, 0, 0], t); } assert.equal(A.saidas(), 0);
+});
+test("CT-24 I-2 (nota 33): 4 pedidos condicionados x \"sim\", \"pode\", \"confirmo\" → 0/0/0, sem oferecer a ferramenta; a Joana pergunta de novo, citando a condição", async () => {
+  const b = await banco(), nega = async (c, r) => { const p = pedido(b); await conversar(b, p, c, modelo("Entendi.")); const m = modelo(CHAMA, "Certo."), y = await conversar(b, p, r, m); eq(n3(b, p), [0, 0, 0], c + " / " + r); assert.match(y.resposta, /o pedido traz uma condição \(«/, r); assert.ok(!JSON.stringify(m.vistos[0].tools || []).includes("encaminhar_desenvolvimento"), r); };
+  for (const c of N9.I2_COND) for (const r of N9.I2_GENERICAS) await nega(c, r); for (const r of [...N9.I2_GENERICAS_MAIS, "O Bruno aprovou", "A Maria aprovou, encaminhe ao D1"]) await nega(N9.I2_COND[0], r);
+  for (const r of ["O Bruno não aprovou, encaminhe ao D1", "Acho que o Bruno aprovou, encaminhe ao D1", "Obrigado", "ok", "prossiga"]) { const p = pedido(b); await conversar(b, p, N9.I2_COND[0], modelo("Entendi.")); await conversar(b, p, r, modelo(CHAMA, "Certo.")); eq(n3(b, p), [0, 0, 0], r); }
+  assert.equal(A.saidas(), 0);
+});
+test("CT-25 I-2, saída válida (nota 33): a resposta que diz que a condição foi cumprida ou dispensada → 1/1/1, também depois de um \"sim\"; repetir não duplica; a tarefa leva a resposta", async () => {
+  for (const [r, c] of N9.LIBERA) { const b = await banco(), p = pedido(b); await conversar(b, p, c, modelo("Entendi.")); eq(n3(b, p), [0, 0, 0]); await conversar(b, p, r, modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], c + " / " + r); eq(intencao(b, p).autorizada_por, "condicao"); }
+  const b = await banco(), p = pedido(b); await conversar(b, p, N9.I2_COND[0], modelo("Entendi.")); await conversar(b, p, "sim", modelo(CHAMA, "Certo.")); await conversar(b, p, "O Bruno aprovou", modelo(CHAMA, "Certo.")); eq(n3(b, p), [0, 0, 0]);
+  const x = await conversar(b, p, N9.VALIDA_D3, modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], "depois do sim"); assert.match(sql(b, `select envelope::text from pts_hml.tarefas where id = '${intencao(b, p).tarefa}'`), new RegExp(`CONDIÇÃO DO PEDIDO: o titular a deu por resolvida na mensagem ${x.seq}`));
+  await conversar(b, p, N9.VALIDA_D3, modelo(CHAMA, OK)); await conversar(b, p, "sim", modelo(CHAMA, OK)); eq(n3(b, p), [1, 1, 1], "repetir");
+});
+test("CT-26 I-1 e I-2 no banco: mesmo que a função peça, 'registrar' recusa pedido condicionado com comando, com \"sim\", com resposta que não resolve, sem a pergunta ou com outra conversa no meio", async () => {
+  const b = await banco(), reg = async (p, seq, por, av) => { const r = await porta(b, "registrar", { protocolo: p, seq, ...CHAMA.args, autorizacao: aut(b, seq, por, av) }); return [r.status, r.codigo]; }, NAO = [409, "sem_autorizacao"], T = N9.I2_COND[0];
+  for (const t of [T, N9.I1_D3[0], N9.I1_D3[11]]) { const p = pedido(b), x = escrever(b, p, t); eq(await reg(p, x, "comando", x), NAO, t); }
+  for (const r of ["sim", "O Bruno aprovou", "A Maria aprovou, encaminhe ao D1", "O Bruno não aprovou, encaminhe ao D1"]) { const p = pedido(b), x = await conversar(b, p, T, modelo("Entendi.")), y = escrever(b, p, r); for (const por of ["confirmacao", "condicao", "comando"]) eq(await reg(p, x.seq, por, y), NAO, por + ": " + r); }
+  { const p = pedido(b), x = escrever(b, p, T), y = escrever(b, p, N9.VALIDA_D3); eq(await reg(p, x, "condicao", y), NAO, "sem a pergunta"); }
+  { const p = pedido(b), x = await conversar(b, p, T, modelo("Entendi.")); await conversar(b, p, "Como está o painel?", modelo("Bem.")); eq(await reg(p, x.seq, "condicao", escrever(b, p, N9.VALIDA_D3)), NAO, "outra conversa no meio"); }
+  // cada trava sozinha: a pergunta comum da r8 já gravada na conversa + "sim"; e outra mensagem no meio ainda sem resposta (a última fala da Joana é a pergunta da condição)
+  { const p = pedido(b), x = escrever(b, p, T); sql(b, `select estudio_joana._evento('${p}', 'resposta_joana', 'joana', 'x', $t$${MARCA_CONFIRMAR(x)}$t$, '{"responde_a": "${x}"}', 'lab:r8-${p}')->>'seq'`); eq(await reg(p, x, "confirmacao", escrever(b, p, "sim")), NAO, "pergunta comum da r8 e sim"); }
+  { const p = pedido(b), x = await conversar(b, p, T, modelo("Entendi.")); escrever(b, p, "Como está o painel?"); eq(await reg(p, x.seq, "condicao", escrever(b, p, N9.VALIDA_D3)), NAO, "outra mensagem no meio, ainda sem resposta"); }
+  { const p = pedido(b), x = await conversar(b, p, COMPOSTO, modelo("Entendi.")); eq(await reg(p, x.seq, "condicao", escrever(b, p, "Condição cumprida, encaminhe ao D1")), NAO, "pedido sem condição"); }
+  { const p = pedido(b), x = await conversar(b, p, T, modelo("Entendi.")); eq((await reg(p, x.seq, "condicao", escrever(b, p, N9.VALIDA_D3)))[0], 201, "contraprova: a resposta válida registra"); }
+});
+test("CT-27 I-2: conversa que já seguiu não reabre a condição e diz o que fazer; veto durante a liberação vence; duas condições na conversa: a resposta vale só para a última pergunta", async () => {
+  const b = await banco(); { const p = pedido(b); await conversar(b, p, N9.I2_COND[0], modelo("Entendi.")); await conversar(b, p, "Obrigado", modelo("De nada.")); for (const t of [N9.VALIDA_D3, "Encaminhe ao D1: esse pedido"]) { const x = await conversar(b, p, t, modelo(CHAMA, "Certo.")); eq(n3(b, p), [0, 0, 0], t); assert.match(x.resposta, /NÃO encaminhado\. Motivo: o pedido da mensagem \d+ traz uma condição \(«com o aval do Bruno»\)/, t); } }
+  { const p = pedido(b); await conversar(b, p, N9.I2_COND[0], modelo("Entendi.")); await conversar(b, p, N9.VALIDA_D3, interrompido(() => conversar(b, p, "Não encaminhe", modelo("Certo.")))); eq(n3(b, p), [0, 0, 0], "veto durante a liberação"); }
+  assert.equal(A.saidas(), 0);
+  { const p = pedido(b); await conversar(b, p, N9.I2_COND[0], modelo("Entendi.")); const y = await conversar(b, p, "Encaminhe ao D1: crie o relatório de notas, com o ok da Maria", modelo("Entendi.")); await conversar(b, p, "A Maria deu o ok, encaminhe ao D1", modelo(REL, "Certo.")); eq(n3(b, p), [1, 1, 1]); eq(intencao(b, p).seq, y.seq); }
 });

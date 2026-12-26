@@ -34,7 +34,7 @@ caso n2-ressalva-vira-negacao funcao/intencao.mjs 'const x = s.replace(RE_RESSAL
 # r5 (parecer D3 KA0B2JD8): unidade, em r5.test.mjs
 T=r5 caso r5-direto-aceita-tudo funcao/intencao.mjs 'if (analisar(texto).veto) return false;' 'return true;' R5-0   # r6: o alvo é o comando
 T=r5 caso r5-confirmacao-solta funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' R5-04
-T=r5 caso r5-marca-em-qualquer-linha funcao/encaminhar.mjs '.trim().split("\n").pop().includes(' '.includes(' R5-05
+A2='fim.includes(MARCA_CONFIRMAR(P.seq)) : ' B2='String(joana.texto).includes(MARCA_CONFIRMAR(P.seq)) : ' T=r5 caso r5-marca-em-qualquer-linha funcao/encaminhar.mjs 'if (!fim.includes(MARCA_CONFIRMAR(P.seq))) {' 'if (!String(joana.texto).includes(MARCA_CONFIRMAR(P.seq))) {' R5-05   # r9: a marca é conferida em dois pontos
 T=r5 caso r5-titular-no-meio-ignorado funcao/encaminhar.mjs 'while (k >= 0 && antes[k].autor !== "solicitante")' 'while (k >= 0 && antes[k].autor !== "solicitante" && false)' R5-05
 # r6 (parecer D3 3N7YXV2B): unidade, em r6.test.mjs
 T=r6 caso r6-confirma-cortesia funcao/intencao.mjs 'RE_CONFIRMA.test(t); };' 'RE_CONFIRMA.test(t) || RE_CORTESIA.test(t); };' R6-01
@@ -53,5 +53,12 @@ T=r7 caso r7-j3-ressalva-ignorada funcao/intencao.mjs ' && !RESSALVA_COMANDO.tes
 T=r8 caso r8-j1-comeca-como-estado funcao/intencao.mjs ' && soEstado(t)' '' R8-01
 T=r8 caso r8-j1-basta-uma-palavra funcao/intencao.mjs '|| []).every((w) => ESTADO.test(w));' '|| []).some((w) => ESTADO.test(w));' R8-01
 T=r8 caso r8-j1-sem-saudacao funcao/intencao.mjs 't.replace(SAUDACAO, "").match' 't.match' R8-02
-T=r8 caso r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO_AVAL.test(' 'if (false && CONDICAO_AVAL.test(' R8-04
-T=r8 caso r8-j3-so-no-comeco funcao/intencao.mjs 'if (CONDICAO_AVAL.test(m ?' 'if (m && CONDICAO_AVAL.test(m ?' R8-04
+T=r8 caso r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' '' R8-04
+T=r8 caso r8-j3-so-no-comeco funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' 'if (m && CONDICAO.test(n)) return false;' R8-04
+# r9 (parecer D3 VUCSEF2B): unidade, em r9.test.mjs
+T=r9 caso r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|anuenci\w*|permiss\w*|concord\w*' '' R9-01
+T=r9 caso r9-i1-falta-solta funcao/intencao.mjs '(?:falta(?:m|ndo)?|quando' '(?:quando' R9-01
+T=r9 caso r9-i2-qualquer-nome funcao/intencao.mjs 'VOCABULARIO.test(w) || P.has(w)' 'true' R9-03
+T=r9 caso r9-i2-negacao-libera funcao/intencao.mjs 'const LIBERA = /^(?!(?:.|\n)*\b' 'const LIBERA = /^(?!(?:.|\n)*\bzzz' R9-03
+T=r9 caso r9-i2-pergunta-comum-serve funcao/encaminhar.mjs 'if ((cond = condicao(P.texto)) === null ?' 'if ((cond = null) === null ?' R9-04
+T=r9 caso r9-i2-conversa-no-meio funcao/encaminhar.mjs '!(insiste(antes[k].texto) || referencia(antes[k].texto))' 'false' R9-04

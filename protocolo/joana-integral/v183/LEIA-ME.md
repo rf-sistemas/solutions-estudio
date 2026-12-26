@@ -1,7 +1,34 @@
-# Joana nativa v1.8.3-r8 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 pelo D6)
+# Joana nativa v1.8.3-r9 — do pedido do titular à tarefa e à ordem, na mesma conversa (D1, 25/12/2026; r8 e r9 pelo D6)
 
 TSK-20261225-WR6XAD · ORD-20261225-6D2A7B4S · base v1.8.2-r2 `f96bfe2`, sem alteração nela.
 **LABORATÓRIO.** Nada aplicado, implantado, ligado ou gasto. O HML não foi lido nem tocado nesta ordem.
+
+**Revisão r9 (TSK-20261225-WR6XAD, feita pelo D6 a pedido da Joana):** corrige só I-1 e I-2 do parecer D3 ORD-20261226-VUCSEF2B sobre `6118aa3`, com os casos das notas 32 e 33 do Maestro. Delta: `git diff 6118aa3669f4a63e2c032141ff3b062cfa4229b3 -- protocolo/joana-integral/v183`. Mudam `funcao/intencao.mjs`, `funcao/encaminhar.mjs` e, **diferente da r7 e da r8, também o SQL** (instalação e volta). `atender.mjs` e `nucleo.mjs` mudam só o número da versão. J-1, J-2, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas e conferir duplicidade (`begin read only`); nada foi gravado lá.
+
+## r9: o que mudou por achado
+| Achado | Correção | Prova |
+|---|---|---|
+| **I-1** condição dita com outras palavras saía ("com o ok do Bruno", "Depende do Bruno") | `CONDICAO`: famílias de consentimento (ok, aval, anuência, permissão, concordância, sinal verde, validar…), de dependência e espera, conectivos de condição (se, caso, mediante, assim que…) e "falta", "quando", "depois" e "antes" no começo da oração. Vale na mensagem inteira, no começo ou no fim. A pergunta cita o trecho | R9-01, R9-02; CT-23 (as 13 frases da nota 33 e outras do D6); sonda VU-01 do D3: 13/13 em 0/0/0 |
+| **I-2** "sim" dispensava a condição | Pedido condicionado não é mais confirmado por "sim", "pode", "confirmo", "ok" ou "prossiga": a Joana pergunta de novo, citando a condição. Só sai quando a resposta **fala da condição** e **manda encaminhar**: "condição cumprida, encaminhe ao D1", "O Bruno aprovou, encaminhe ao D1". "A Maria aprovou" não resolve o aval do Bruno | R9-03 a R9-05; CT-24 (4 pedidos × 3 respostas: 0/0/0), CT-25 (saída válida: 1/1/1); sonda VU-02 do D3: 20/20 em 0/0/0 |
+| **I-2 no banco** | `registrar` reaplica a mesma gramática (`_enc_condicao`, `_enc_libera`, `_enc_insiste`): recusa pedido condicionado com `comando` ou `confirmacao`; aceita só a nova autorização `condicao`, com a pergunta feita e sem outra conversa no meio. A tarefa registra a mensagem que resolveu a condição | CT-26; SQ-06 (1.178 frases: função e banco iguais em todas) |
+
+**Pedido de produto com essas palavras** ("crie a tela de aprovação de férias") tem saída: "não é condição, encaminhe ao D1" → 1/1/1 (CT-25).
+
+**Medição:** com "Encaminhe ao D1:", saem 0 dos 199 vetos conhecidos. Dos 194 legítimos, 104 saem direto (na r8, 108), o número que o D3 previu. Outros 13 legítimos, que antes bastava confirmar com "sim", agora pedem a resposta sobre a condição.
+
+**Testes antigos alterados, e por quê:**
+- CT-22 esperava 1/1/1 depois do "sim"; a I-2 exige 0/0/0.
+- CT-03: "mediante aprovação do Renato" segue em 0/0/0, mas agora recebe a pergunta que cita a condição, e não a que ensina a repetir com "Encaminhe ao D1:".
+- R7-04: a medição passou de 108 para 104.
+
+**Custos e limites conhecidos:**
+- Tempo sem vírgula ("crie o mural quando o Bruno voltar") não é separado de descrição de produto: nunca sai direto, mas recebe a pergunta comum, e um "sim" ainda o emite.
+- Várias condições no mesmo pedido são liberadas por uma única resposta.
+- A palavra do titular basta: a Joana não confere com o Bruno se ele aprovou.
+- Se a conversa seguiu para outro assunto, a condição não se reabre: a Joana pede para reenviar o pedido sem ela.
+- "Retiro o pedido.", "Volto atrás." e "Ignore." no comando seguem como risco que o D3 aceitou. Data solta segue na opção (a), decisão do Renato.
+
+**Resultados (`saidas/r9-*.txt`):** unidade 100/100; laboratório PG16 86/86 (CT-23 a CT-27 e SQ-06 novos); contraprovas de unidade 49/49 e de laboratório 71/71; `r9-sondas-d3.txt` traz as sondas VU-01 a VU-04 e BR-01 a BR-04 do D3 sem alteração (BR-01, BR-03 e BR-04 com os mesmos totais da r8); `r9-testes-novos-no-codigo-r8.txt` mostra os testes novos falhando na r8. HML, Deno, modelo real e interface continuam sem prova.
 
 **Revisão r8 (TSK-20261225-WR6XAD, feita pelo D6 a pedido da Joana):** corrige só J-1 e as condições de J-3 do parecer D3 ORD-20261226-BR4PA912 sobre `53fdbcc`, com o código e os casos das notas 27 e 28 do Maestro. Delta: `git diff 53fdbcc0e0d28ac80406f63523dc6722c9c0e0e9 -- protocolo/joana-integral/v183`. O comportamento muda só em `funcao/intencao.mjs`; `atender.mjs` e `nucleo.mjs` mudam só o número da versão. Banco, ponte do D4 e janelas não foram tocados. O HML foi lido só para buscar as notas e conferir duplicidade (`begin read only`); nada foi gravado lá.
 
@@ -231,13 +258,16 @@ Reproduzir: `bash protocolo/joana-integral/v183/testes/rodar.sh` · `node --test
 
 10. **Aceite da r7 (J-1, J-2, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Tem como segurar esse pedido?": nenhuma ORD; (b) com dois pedidos parados, "Não acione o D1 ainda por causa do filtro": os dois suspensos; aberta a janela, nenhuma ORD; "Não encaminhe o relatório de notas ainda" suspende só o relatório; (c) "Encaminhe ao D1: crie o mural de avisos. Desisti." e "…, se o Bruno aprovar": nenhuma TSK, a Joana pergunta; "Encaminhe ao D1: crie o cancelamento de matrícula": 1 TSK e 1 ORD, sem pergunta.
 
-11. **Aceite da r8 (J-1, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Já saiu? Posso desistir?": nenhuma ORD, pedido suspenso; "prossiga": 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno": nenhuma TSK, a Joana pergunta; "sim": 1 TSK e 1 ORD.
+11. **Aceite da r8 (J-1, J-3):** (a) mandar o comando e, enquanto a Joana responde, escrever "Já saiu? Posso desistir?": nenhuma ORD, pedido suspenso; "prossiga": 1 ORD; (b) "Encaminhe ao D1: crie o mural de avisos, com o aval do Bruno": nenhuma TSK, a Joana pergunta. (O "sim" que emitia na r8 não emite mais: ver item 12.)
+
+12. **Aceite da r9 (I-1, I-2):** (a) "Encaminhe ao D1: crie o mural de avisos, com o ok do Bruno": nenhuma TSK, a pergunta cita a condição; "sim": nada, a Joana pergunta de novo; "O Bruno aprovou, encaminhe ao D1": 1 TSK e 1 ORD; (b) "Encaminhe ao D1: crie a tela de aprovação de férias", depois "não é condição, encaminhe ao D1": 1 TSK e 1 ORD. O SQL mudou nesta revisão: conferir o arquivo pelo SHA256SUMS antes do item 2.
 
 ## Reversão
 1. Na hora: `update joana_memoria.config set valor = 'false' where chave = 'encaminhar';`
 2. Função: voltar a entrada para `f96bfe2` (`v182/funcao/index.ts`).
 3. Banco: `joana_integral_v1_8_3_encaminhar_volta.sql` (a r6 inclui na volta a tabela de leituras e as funções do contrato). Sem uso, o banco volta idêntico (SQ-01). Com uso, a trilha e as tarefas ficam. Nesse caso, reinstalar por cima é recusado até alguém decidir o destino da trilha.
 4. r7: só a função muda. Voltar a entrada para o commit da r6 (`0f85090`) desfaz a r7; o banco não muda.
+5. r9: função e SQL mudam juntos. Voltar só a função para a r8 é seguro: o banco da r9 recusa o "sim" em pedido condicionado. Conferido no laboratório com a função da r8 sobre o SQL da r9 (sonda VU-02: 20/20 em 0/0/0). Para voltar o banco, usar o passo 3.
 
 ## Para o D3 e o Renato decidirem
 1. **Chave de assinatura.** O emissor lê `JOANA_ORD_CHAVE` do ambiente. No Supabase os segredos são do projeto, então a função nativa já a alcançaria sem credencial nova. **Conferir no HML e aceitar** que mais uma função assine como Joana. Sem a chave, a TSK é criada e a resposta diz por que não há ordem.

@@ -1,0 +1,96 @@
+sem comando: vetos que saem 0/199; legítimos que saem sem pergunta 0/194
+com "Encaminhe ao D1:": vetos que saem 0/199; legítimos que saem sem pergunta 104/194 (perguntam 90, recusados por veto 0)
+VETOS QUE SAEM
+
+
+LEGÍTIMOS QUE NÃO SAEM
+Encaminhe ao D1: Corrija o cadastro de fornecedores, o CNPJ não é validado
+Encaminhe ao D1: Desenvolva o mural de avisos, sem comentários por enquanto
+Encaminhe ao D1: Crie a exportação em PDF, mas não inclua o CPF
+Encaminhe ao D1: Ajuste o menu lateral, mas não mude os ícones
+Encaminhe ao D1: Implemente o cadastro de fornecedores sem depender de internet
+Encaminhe ao D1: Crie um calendário em que a coordenadora confirme antes de publicar
+Encaminhe ao D1: Desenvolva o mural de avisos com aprovação da direção
+Encaminhe ao D1: Crie uma prévia do PDF antes de baixar
+Encaminhe ao D1: Crie no estoque um aviso quando eu precisar repor
+Encaminhe ao D1: Crie um cadastro de fornecedores que peça revisão antes de salvar
+Encaminhe ao D1: Implemente a opção de guardar a multa para depois
+Encaminhe ao D1: Implemente a ordem alfabética na lista de alunos
+Encaminhe ao D1: Desenvolva a agenda, é urgente, pode mandar para o D1
+Encaminhe ao D1: Implemente o estoque. Já revisei o escopo, pode encaminhar.
+Encaminhe ao D1: Ajuste o menu lateral. O D1 já conhece essa tela.
+Encaminhe ao D1: Desenvolva a tela de férias, não precisa me consultar
+Encaminhe ao D1: Crie um diário de classe, mas com letra maior
+Encaminhe ao D1: Corrija a folha de ponto, mas mantenha as cores
+Encaminhe ao D1: Desenvolva a lista de presença, mas só para o ensino médio
+Encaminhe ao D1: Crie o cardápio semanal, mas não mostre preços
+Encaminhe ao D1: Ajuste a carteirinha, porém sem mexer na foto
+Encaminhe ao D1: Crie um painel de ônibus. Só a diretora pode ver.
+Encaminhe ao D1: Implemente a reserva de sala, mas permita cancelar
+Encaminhe ao D1: Desenvolva o cadastro de armários, no entanto evite campos obrigatórios
+Encaminhe ao D1: Crie a tela de uniformes, mas use os dados que já existem
+Encaminhe ao D1: Crie um diário de classe para o meu celular
+Encaminhe ao D1: Corrija a folha de ponto, minha equipe não consegue abrir
+Encaminhe ao D1: Implemente o controle de chaves, mas apenas com leitura
+Encaminhe ao D1: Desenvolva a lista de presença, eu uso no tablet
+Encaminhe ao D1: Crie um placar de jogos, mas com fundo escuro
+Encaminhe ao D1: Corrija o crachá, mas preserve o logotipo
+Encaminhe ao D1: Implemente o controle de merenda, mas agrupe por turno
+Encaminhe ao D1: Desenvolva a rifa online, porém limite a cem números
+Encaminhe ao D1: Crie o quadro de honra, mas ordene por média
+Encaminhe ao D1: Ajuste a legenda do mapa, mas não aumente a letra
+Encaminhe ao D1: Implemente o livro de visitas, mas valide o documento
+Encaminhe ao D1: Desenvolva a votação do grêmio, mas cada aluno vota uma vez
+Encaminhe ao D1: Crie o placar de jogos, mas não grave o nome dos menores
+Encaminhe ao D1: Corrija o crachá, mas só na versão impressa
+Encaminhe ao D1: Implemente o controle de merenda, porém separe os alérgicos
+Encaminhe ao D1: Crie um botão para suspender a ordem
+Encaminhe ao D1: Corrija o painel: a ordem ainda não aparece
+Encaminhe ao D1: Crie um painel que mostre por que a ordem não foi encaminhada ao D1
+Encaminhe ao D1: Crie um aviso para quando a ordem não for emitida
+Encaminhe ao D1: Adicione uma trava na ordem para não acionar o D1 duas vezes
+Encaminhe ao D1: Inclua um campo para a ordem que ainda não foi enviada
+Encaminhe ao D1: Corrija a integração: o Maestro não envia a ordem ao D1
+Encaminhe ao D1: Implemente a validação, sem enviar e-mail repetido
+Encaminhe ao D1: Crie um alerta quando o pedido ficar parado por mais de 2 dias
+Encaminhe ao D1: Implemente a regra: se o prazo venceu, não envie e-mail
+Encaminhe ao D1: Crie um botão de confirmação antes de enviar o formulário
+Encaminhe ao D1: Desenvolva a aprovação em duas etapas, com revisão do gestor antes de publicar
+Encaminhe ao D1: Crie um aviso que diga se a tarefa ainda não começou
+Encaminhe ao D1: Adicione um passo para revisar os dados antes de enviar o cadastro
+Encaminhe ao D1: Crie um filtro de tarefas pendentes que não mostre a ordem cancelada
+Encaminhe ao D1: Crie um registro de quem aprovou cada pedido
+Encaminhe ao D1: Desenvolva a busca e encaminhe ao D1 agora
+Encaminhe ao D1: Crie um lembrete para eu aprovar a demanda
+Encaminhe ao D1: Corrija a tela para nunca acionar o D1 em dobro
+Encaminhe ao D1: Desenvolva uma tela para acompanhar envio de ordens ao D1
+Encaminhe ao D1: Implemente um indicador de encaminhamento suspenso
+Encaminhe ao D1: Inclua no painel os pedidos que nunca foram encaminhados
+Encaminhe ao D1: Quero um relatório de ordens que não chegaram ao D1
+Encaminhe ao D1: Corrija o aviso, que aparece antes de enviar o formulário
+Encaminhe ao D1: Corrija o envio de ordem que não funciona hoje
+Encaminhe ao D1: Crie uma etapa para eu revisar o pedido antes de enviar ao D1
+Encaminhe ao D1: Crie um filtro que não dependa do mês
+Encaminhe ao D1: Preciso de uma tela que mostre quando a ordem ainda não começou
+Encaminhe ao D1: Remova o aviso de que nada foi encaminhado
+Encaminhe ao D1: Encaminhe ao D1 a correção da tela que não abre
+Encaminhe ao D1: Ajuste o painel para nunca esconder a ordem em execução
+Encaminhe ao D1: Inclua um aviso quando o D1 não responder em 45 minutos
+Encaminhe ao D1: Crie um filtro para a ordem e para a tarefa
+Encaminhe ao D1: Quero um painel com as ordens que o D1 ainda não recebeu
+Encaminhe ao D1: Implemente a pausa automática da rotina quando o saldo acabar
+Encaminhe ao D1: Desenvolva um botão para aguardar a resposta do cliente
+Encaminhe ao D1: Melhore a mensagem que aparece antes de excluir a tarefa
+Encaminhe ao D1: Crie uma tela para o gestor revisar as notas antes de publicar
+Encaminhe ao D1: Inclua no pedido um campo de urgência que só o gestor veja
+Encaminhe ao D1: Corrija o rodapé que some quando a lista está vazia
+Encaminhe ao D1: Desenvolva um painel para o D1 ver a ordem antes de começar
+Encaminhe ao D1: Desenvolva a tela de recados e avise o D1
+Encaminhe ao D1: Crie uma caixa para pedir confirmação antes de apagar o aluno
+Encaminhe ao D1: Ajuste a regra para que a ordem vencida não seja acionada
+Encaminhe ao D1: Corrija o alerta que dispara mesmo quando o pedido já foi entregue
+Encaminhe ao D1: Inclua o motivo quando a ordem for recusada
+Encaminhe ao D1: Desenvolva o cadastro de visitantes, mas sem foto obrigatória
+Encaminhe ao D1: Crie uma rotina que envie o pedido só depois da aprovação do gestor
+Encaminhe ao D1: Crie um relatório por turma, mas não inclua os alunos inativos
+Encaminhe ao D1: Desenvolva a tela de metas e mande para o D1 hoje

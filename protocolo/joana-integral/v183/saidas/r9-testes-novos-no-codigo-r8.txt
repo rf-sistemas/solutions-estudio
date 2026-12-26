@@ -1,0 +1,15 @@
+# testes novos da r9 rodados contra o código da r8 (funcao/ e SQL de 6118aa3)
+✖ SQ-06 paridade (r9): condição, liberação e insistência dão o mesmo resultado na função e no banco
+✖ CT-03 I-2: adiamento em pedido simples pergunta (0/0/0); o comando explícito sai sem "sim" adicional, mesmo composto, e leva a prova da autorização na ordem
+✖ CT-22 J-3 (nota 28; r9 muda o "sim"): condição de aprovação, autorização ou aval no comando → 0/0/0 e pergunta; "sim" sozinho depois NÃO emite; produto sai direto
+✖ CT-23 I-1 (nota 33): condição dita com outras palavras, no começo ou no fim → 0/0/0, e a pergunta cita a condição
+✖ CT-24 I-2 (nota 33): 4 pedidos condicionados x "sim", "pode", "confirmo" → 0/0/0, sem oferecer a ferramenta; a Joana pergunta de novo, citando a condição
+✖ CT-25 I-2, saída válida (nota 33): a resposta que diz que a condição foi cumprida ou dispensada → 1/1/1, também depois de um "sim"; repetir não duplica; a tarefa leva a resposta
+✖ CT-26 I-1 e I-2 no banco: mesmo que a função peça, 'registrar' recusa pedido condicionado com comando, com "sim", com resposta que não resolve, sem a pergunta ou com outra conversa no meio
+✖ CT-27 I-2: conversa que já seguiu não reabre a condição e diz o que fazer; veto durante a liberação vence; duas condições na conversa: a resposta vale só para a última pergunta
+# unidade: exports que não existem na r8 foram supridos por versões vazias, para o teste rodar. R9-02 passa: é o que não pode mudar
+✖ R9-01 I-1: condição dita com outras palavras não é comando, e o trecho é citado
+✔ R9-02 I-1: produto com palavra parecida não vira condição
+✖ R9-03 I-2: só libera a resposta que fala da condição e manda encaminhar
+✖ R9-04 I-2: pedido condicionado nunca é confirmado pela pergunta comum; a marca da condição só vale na última linha e para aquele pedido; "sim" no meio não a fecha, outra conversa fecha
+✖ R9-05 I-2: o recibo cita a condição e termina com a marca; a instrução ao modelo não oferece a ferramenta; liberada, diz que a condição foi resolvida

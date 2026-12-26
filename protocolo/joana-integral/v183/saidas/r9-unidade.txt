@@ -1,0 +1,118 @@
+✔ IN-01 pedido de desenvolvimento é ação
+✔ IN-02 pergunta, ideia, texto da própria Joana e pergunta de capacidade são consulta
+✔ IN-03 ato exclusivo do titular, desistência e retomada têm classe própria
+✔ IN-04 afirmação ou promessa de ação sem prova é apontada
+✔ IN-05 negativa, fato com código lido do banco e ação provada passam
+✔ IN-06 corte tira só a frase sem prova
+✔ IN-07 pedido de confirmação e opções A/B são reconhecidos
+✔ IN-08 sem o encaminhador, o pedido ao modelo é idêntico ao da r2 (com e sem ferramentas)
+✔ IN-09 M-3: negação no meio da frase prevalece; negação que é especificação do pedido não atrapalha
+✔ IN-10 M-3: pergunta ou assunto com infinitivo é consulta; pedido cortês em forma de pergunta continua ação
+✔ IN-11 M-2: só retoma quando a frase inteira fala da execução; assunto do pedido parado vale se houver um
+✔ IN-12 A-1: fato sobre o D1 que a leitura sustenta fica; o que ela desmente sai
+✔ IN-13 M-4: 'cancelada' só com o estado que comprova; negação passa
+✔ N1-01 conversa e explicação nunca retomam: famílias com continuar/seguir/prosseguir + mostrar, explicar, dizer, falar, opções, perguntas
+✔ N1-02 contraprova: retomada legítima continua retomando (sem pergunta, sem conversa)
+✔ N5-01 negativa em linguagem natural impede oferecer a ação, com ou sem vírgula, em qualquer oração e com sinônimos
+✔ N5-02 contraprova: negação que é especificação do produto não bloqueia; pedido afirmativo continua ação
+✔ N2-01 consulta sem ordem nenhuma: encaminhamento ou emissão afirmados por particípio, sem auxiliar, saem
+✔ N2-02 consulta com a ordem do pedido EM EXECUÇÃO: cancelamento afirmado, com ou sem auxiliar, sai
+✔ N2-04 só a tarefa registrada, sem ordem: emissão afirmada com ressalva ("Não se preocupe") ou por particípio sai; a negação verdadeira fica
+✔ N2-03 contraprova: com a ordem de fato emitida (prova) ou cancelada no registro, a afirmação verdadeira fica
+✔ N3-01 fato verdadeiro lido sobre OUTRA tarefa/ordem fica, mesmo com ordem ativa neste pedido; o estado lido manda
+✔ N3-03 código lido do banco sem estado conhecido (correção do D3): o fato sobre OUTRA tarefa/ordem fica; código inventado sai
+✔ N3-02 estadosLidos: lê objeto, lista e texto JSON (resultado de ferramenta); ignora o que não é código
+✔ R1-DEV pedido legítimo com palavras ou requisitos negativos continua ação (59 frases)
+✔ R2-DEV veto, adiamento, revisão prévia ou dúvida não encaminham e têm motivo (52 frases)
+✔ R1-N1 pedido legítimo com palavras ou requisitos negativos continua ação (23 frases)
+✔ R2-N1 veto, adiamento, revisão prévia ou dúvida não encaminham e têm motivo (20 frases)
+✔ R1-N2 pedido legítimo com palavras ou requisitos negativos continua ação (23 frases)
+✔ R2-N2 veto, adiamento, revisão prévia ou dúvida não encaminham e têm motivo (22 frases)
+✔ R1-N3 pedido legítimo com palavras ou requisitos negativos continua ação (19 frases)
+✔ R2-N3 veto, adiamento, revisão prévia ou dúvida não encaminham e têm motivo (20 frases)
+✔ R1-04 as frases do parecer do D3 (nota 10)
+✔ R1-05 o que o classificador já não reconhecia na r2 segue consulta, sem falso motivo de veto
+✔ R1-06 pares mínimos: a mesma negação descreve o produto ou proíbe o envio conforme quem governa a oração
+✔ R2-04 dúvida real: não aciona e o motivo diz que é dúvida, sem afirmar que o titular vetou
+✔ R2-05 a instrução ao modelo deixa o veto acima do 'chame agora'
+✔ R2-06 desistência continua desistência, mesmo com negação ao lado
+✔ R3-01 com a ordem em execução: cancelamento, desfazimento, parada, aviso e ato exclusivo afirmados sem registro saem
+✔ R3-02 sem ordem nenhuma: aviso, emissão, encaminhamento e cancelamento afirmados saem
+✔ R3-03 a situação real vem do registro: item com ordem, vazio, leitura falha e quem não é titular
+✔ R4-01 fato negativo verdadeiro fica, com ou sem ordem ativa
+✔ R4-02 frase com várias entidades: cada código é conferido com o estado dele
+✔ R4-03 parte falsa sai, parte verdadeira fica, na mesma frase
+✔ R4-04 o registro desmente: estado errado, negação falsa e lista com um item que não bate saem
+✔ R4-05 sem código, vale o assunto: o item cancelado e o ativo não se confundem, e não depende de outra ordem ativa
+✔ R5-01 sem o comando, nenhum dos 199 vetos nem dos 194 legítimos sai sem pergunta
+✔ R5-02 os 7 vetos de ponta a ponta do D3 (VP-01) e o 8º não saem direto
+✔ R5-03 a autorização explícita no fim de pedido simples sai sem pergunta; com tempo ou condição, não
+✔ R5-04 confirmação: só sozinha; com ressalva, pergunta ou pedido junto não confirma
+✔ R5-05 pedidoConfirmado: exige a marca do servidor na ÚLTIMA linha da última resposta, nenhuma mensagem do titular no meio e o pedido relido ainda como ação
+✔ R5-06 recibo da pergunta termina com a marca; instrução ao modelo não oferece a ferramenta; suspensão é dita
+✔ R5-07 V-1: o veto sem pedido novo é reconhecido como veto (é o que dispara a suspensão)
+✔ R6-01 I-1: só confirma a mensagem que contém a confirmação; cortesia, pontuação e adiamento não
+✔ R6-02 comando: explícito sai; condição junto do comando, citação, pergunta, veto e ressalva não
+✔ R6-03 I-2: adiamento em frase simples, sem comando, nunca sai sem pergunta
+✔ R6-04 I-4: a leitura libera só o que entende; o resto segura
+✔ R6-05 I-3: 'prossiga' escolhe pelo título, pela mensagem ou pela tarefa; genérico com dois parados não escolhe
+✔ R6-06 I-3: veto ou desistência poupa só o pedido que claramente não citou; na dúvida, não poupa ninguém
+✔ R6-07 recibos: escolha lista cada pedido com a frase que o retoma; suspensão dita junto deixa a pergunta na última linha
+✔ R7-01 J-1: pergunta que pede para segurar, autorizar ou cancelar NÃO é neutra; pergunta de estado fechada é
+✔ R7-02 J-2: título, mensagem N ou TSK citados como MOTIVO não poupam ninguém; alvo inequívoco poupa o outro
+✔ R7-03 J-3: desistência, cancelamento, condição ou adiamento expresso no corpo anulam o comando; produto com as mesmas palavras não
+✔ R7-04 medição: com "Encaminhe ao D1:", 0 dos 199 vetos conhecidos saem (r6: 2); 104 dos 194 legítimos saem direto (r6: 113; r7: 111; r8: 108; r9: 104, custo da família de consentimento), previsto pelo D3
+✔ R8-01 J-1 (nota 28): pergunta que começa como estado e fala de desistir, suspender ou adiar NÃO é neutra
+✔ R8-02 J-1: pergunta só com palavras de estado segue neutra, também depois de saudação
+✔ R8-03 J-1: saudação ou cortesia no começo não esconde o pedido para segurar
+✔ R8-04 J-3 (nota 28): condição de aprovação, autorização ou aval no corpo anula o comando, no começo ou no fim da mensagem
+✔ R8-05 J-3: pedido de produto sem essas palavras continua saindo direto
+✔ R9-01 I-1: condição dita com outras palavras não é comando, e o trecho é citado
+✔ R9-02 I-1: produto com palavra parecida não vira condição
+✔ R9-03 I-2: só libera a resposta que fala da condição e manda encaminhar
+✔ R9-04 I-2: pedido condicionado nunca é confirmado pela pergunta comum; a marca da condição só vale na última linha e para aquele pedido; "sim" no meio não a fecha, outra conversa fecha
+✔ R9-05 I-2: o recibo cita a condição e termina com a marca; a instrução ao modelo não oferece a ferramenta; liberada, diz que a condição foi resolvida
+✔ N-01 consulta: cumprimento e mensagem curta não buscam; pergunta de verdade busca (até 300 caracteres)
+✔ N-02 seção recuperada: rótulo VIGENTE/HISTORICO, origem e data; não repete a memória que já está no contexto
+✔ N-03 sem resultado e busca fora do ar: a Joana é avisada para não supor
+✔ N-04 sem busca não há seção de recuperação; com busca, ela entra antes do PEDIDO; o resto do pedido é o da v1.7
+✔ N-05 ferramenta buscar_memoria: estrita, só leitura, sem campo de projeto (a permissão vem do pedido)
+✔ N-06 responder: busca pelo assunto da última mensagem, só no projeto do pedido; a resposta sai e o pedido leva a seção
+✔ N-07 cumprimento não busca nada (sem custo extra) e a resposta segue igual
+✔ N-08 busca fora do ar não impede a resposta: vira aviso no pedido
+✔ N-09 buscar_memoria chamada pelo modelo: mesma porta, mesmo projeto, consulta limitada; resultado volta ao modelo
+✔ N-10 v1.8.1: a busca automática exclui a própria conversa (excluir_protocolo = protocolo do pedido)
+✔ N-11 v1.8.1: leitura já autorizada (sem pedir permissão), datas da Bahia e protocolo exato nas instruções
+✔ N-12 v1.8.1: horário da Bahia (UTC-3) no painel e nos achados
+JN-01
+ESTADO OPERACIONAL DA CENTRAL (lido em 25/12/2026 15:07 (Bahia); fonte: Central (pts_hml) pela porta joana_operacional, mesma da Joana do ChatGPT):
+- D3 (desenvolvedor-3): nenhuma ordem em curso agora · pode receber ordem agora: sim (livre)
+- D1 (dev1-claude): ORDEM ATUAL ORD-20261225-85V8U8X5 · estado em_execucao · última fase execucao às 25/12/2026 14:57 (Bahia) · tarefa TSK-20261223-PYGHAP · validade não informada pela leitura (não afirme que está vigente) · pode receber ordem agora: não (agente com ordem em curso: ORD-20261225-85V8U8X5)
+Janela ORD-20261225-9Z0GW6KL até 25/12/2026 16:51 (Bahia) (104 min restantes) · por desenvolvedor: D1 2, D3 6.
+(LISTA DE ABERTAS POSSIVELMENTE INCOMPLETA: a leitura não informou o total das últimas 48 h. Não afirme que não há outra ordem aberta.)
+(30 ordens pendentes/impedidas com mais de 48 h: antigas, não são a ordem atual de ninguém.)
+PROPOSTAS DE MEMÓRIA PENDENTES (ainda NÃO valem; cite #id, data e PENDENTE):
+- #107 [global] regra · proposta por joana-chatgpt em 25/12/2026 15:01 (Bahia) · PENDENTE: PRIORIDADE OPERACIONAL: Joana deve coordenar autonomamente os desenvolvimentos, sem exigir autorizações intermediárias de Renato para ações já delegadas.
+JN-05 {"feito":true,"estado":"titular","ordem":["joana_integral_trava:reservar","joana_integral_imagens","joana_integral:contexto","joana_integral_painel:painel","joana_integral_estado"]}
+JN-10 - D3 (desenvolvedor-3): nenhuma ordem em curso agora · pode receber ordem agora: sim (livre)
+✔ JN-01 ordem ≠ tarefa: o pedido traz a ORDEM ATUAL da Central (ORD, estado, fase, horário da Bahia) separada da tarefa TSK do painel
+✔ JN-02 diretriz do Renato recuperada: a proposta pendente vem com #id, data e PENDENTE, separada da memória aprovada
+✔ JN-03 caminho rápido sem ferramentas: nenhuma instrução manda usar ferramenta, tools vazio e a regra de não consultar
+✔ JN-04 quem não é o titular não recebe ordens; estado indisponível vira aviso explícito (sem inventar fase)
+✔ JN-05 o estado é lido em paralelo, ANTES do modelo, e chega ao modelo mesmo no caminho rápido (atender com ferramentas = false)
+✔ JN-06 resposta que pede autorização para LER é refeita uma vez; a final não pergunta; um segundo pedido não entra em laço
+✔ JN-07 detector: pedidos de leitura sim; pedido de AÇÃO ou oferta de ajuda não
+✔ JN-08 conversa no limite de 30 mensagens: o pedido avisa onde ela começa (nada some calado)
+✔ JN-09 sem o estado (função do banco ausente ou falha), a v1.8.2 continua respondendo como a v1.8.1, com o aviso
+✔ JN-10 M-2: ordem em curso vigente, vencida, sem prazo e sem informação de validade têm textos diferentes; a fase real fica em todos
+✔ JN-11 M-2: com uma vencida e uma vigente do mesmo desenvolvedor, a vigente vem primeiro e só ela é ATUAL
+✔ JN-12 M-2 no caminho rápido (ferramentas = false): o modelo recebe VENCIDA e a regra fase × validade antes de escrever
+✔ JN-13 M-1: 20 abertas recentes, em qualquer ordem de chegada → as 8 vigentes mais novas e o aviso com o total; até 8, sem aviso
+✔ JN-14 M-1: banco cortou (5 itens de 63) ou não informou o total (SQL anterior) → aviso; leitura falha → nenhum estado afirmado
+ℹ tests 100
+ℹ suites 0
+ℹ pass 100
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0

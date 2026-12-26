@@ -43,7 +43,7 @@ m r3-so-frase-generica funcao/nucleo.mjs 'const real = recusou || consulta ? sit
 m r4-negacao-ignorada funcao/intencao.mjs 'return NEGA.test(x.slice(0, fim)); };' 'return false; };' CR-18
 # r5 (parecer D3 KA0B2JD8): uma ou mais por achado (R-2, R-3, V-1)
 m r5-r2-tudo-direto funcao/encaminhar.mjs 'else if (cmd) {' 'else if (true) {' CR-19
-m r5-confirma-sem-marca funcao/encaminhar.mjs 'if (!String(joana.texto || "").trim().split("\n").pop().includes(MARCA_CONFIRMAR(P.seq))) return null;' '' CR-21
+A2='!fim.includes(MARCA_CONFIRMAR(P.seq)) : ' B2='false : ' m r5-confirma-sem-marca funcao/encaminhar.mjs 'if (!fim.includes(MARCA_CONFIRMAR(P.seq))) {' 'if (false) {' CR-21
 m r5-confirma-sem-reler funcao/encaminhar.mjs 'if (!(a.classe === "acao" || (a.veto?.tipo === "duvida" && a.pediaAcao))) return null;' '' CR-21
 m r5-confirma-com-qualquer-coisa funcao/intencao.mjs 't.length <= 60 && RE_CONFIRMA.test(t)' 't.length <= 60' CR-21
 m r5-sim-registra-o-sim funcao/nucleo.mjs 'seq: enc.confirmado?.seq ?? base.seq' 'seq: base.seq' CR-20
@@ -75,5 +75,15 @@ m r7-j3-ressalva-ignorada funcao/intencao.mjs ' && !RESSALVA_COMANDO.test(corpo)
 # r8 (parecer D3 BR4PA912): uma por achado
 m r8-j1-comeca-como-estado funcao/intencao.mjs ' && soEstado(t)' '' CT-20
 m r8-j1-tudo-segura funcao/intencao.mjs '(RE_INFORMACAO.test(t) && soEstado(t))' 'false' CT-21
-m r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO_AVAL.test(' 'if (false && CONDICAO_AVAL.test(' CT-22
+m r8-j3-condicao-ignorada funcao/intencao.mjs 'if (CONDICAO.test(n)) return false;' '' CT-22
+# r9 (parecer D3 VUCSEF2B): I-1 e I-2, na função e no banco
+m r9-i1-so-as-palavras-da-r8 funcao/intencao.mjs '|anuenci\w*|permiss\w*|concord\w*' '' CT-23
+m r9-i2-sim-basta funcao/encaminhar.mjs '(per.condicao ? libera(texto, per.integral) : confirmacao(texto))' '(confirmacao(texto) || libera(texto, per.integral))' CT-24
+m r9-i2-nunca-libera funcao/encaminhar.mjs '(per.condicao ? libera(texto, per.integral) : confirmacao(texto))' '(!per.condicao && confirmacao(texto))' CT-25
+m r9-i2-conversa-seguiu funcao/encaminhar.mjs 'if (P) { e.classe = "acao"; dizer({ recusa: { codigo: "condicao_pendente"' 'if (false) { e.classe = "acao"; dizer({ recusa: { codigo: "condicao_pendente"' CT-27
+m r9-banco-comando-condicionado $S '_enc_comando(ev.texto) and not joana_memoria._enc_condicao(ev.texto)' '_enc_comando(ev.texto)' CT-26
+m r9-banco-sim-condicionado $S '_enc_confirma(av.texto) and not joana_memoria._enc_condicao(ev.texto)' '_enc_confirma(av.texto)' CT-26
+m r9-banco-qualquer-resposta $S 'and joana_memoria._enc_libera(av.texto, ev.texto)' '' CT-26
+m r9-banco-sem-pergunta $S 'and exists (select 1 from (select z.texto' 'and true or exists (select 1 from (select z.texto' CT-26
+m r9-banco-conversa-no-meio $S "z.autor = 'solicitante' and not joana_memoria._enc_insiste(z.texto)" "false" CT-26
 wait; }

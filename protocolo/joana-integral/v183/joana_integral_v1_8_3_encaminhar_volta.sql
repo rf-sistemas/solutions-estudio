@@ -7,6 +7,9 @@ drop function if exists joana_memoria._enc_json(joana_memoria.intencoes);
 drop function if exists joana_memoria._enc_redisparo(text);
 drop function if exists joana_memoria._enc_elegivel(text);
 drop function if exists joana_memoria._enc_nao_lida(text, bigint);   -- r6
+drop function if exists joana_memoria._enc_insiste(text);   -- r9
+drop function if exists joana_memoria._enc_libera(text, text);
+drop function if exists joana_memoria._enc_condicao(text);
 drop function if exists joana_memoria._enc_confirma(text);
 drop function if exists joana_memoria._enc_comando(text);
 drop function if exists joana_memoria._enc_norm(text);
