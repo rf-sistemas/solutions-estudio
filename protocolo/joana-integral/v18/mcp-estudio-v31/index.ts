@@ -110,7 +110,7 @@ function montar(uid: string, clientId: string | null) {
   // v22/v23 (D1): portas da continuidade; o login MCP (uid) vai junto e o banco confere que é o login ativo de papel 'joana'
   const portaMemoria = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_memoria_mcp", { op, p: { ...p, login_mcp: uid } }) as any);
   const portaBusca = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_memoria_busca", { op, p: { ...p, login_mcp: uid } }) as any);   // v25
-  const portaPainel = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_integral_painel", { op, p }) as any);
+  const portaPainel = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_integral_painel", { op, p: { ...p, login_mcp: uid } }) as any);
   const papelDe = async (u: string): Promise<string | null> => { const { data } = await admin.from("mcp_acessos").select("papel").eq("user_id", u).maybeSingle(); return (data as any)?.papel ?? null; };
   const projArg = { projeto: z.string().optional().describe("Sigla/id do projeto (ex.: mr, sol, nafs, rfl). Vazio = todos.") };
 
