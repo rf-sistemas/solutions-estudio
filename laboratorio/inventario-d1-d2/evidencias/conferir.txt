@@ -1,0 +1,37 @@
+ok     E01 D1 tem identidade própria e ativa na ponte · 2a09c11:ponte/v2/chaves/dev1-rotina.json
+ok     E02 D2 não tem identidade na ponte do main · 2a09c11:ponte/v2/chaves/d2-rotina.json
+ok     E03 a ponte do main só entrega segredos do D1 · 2a09c11:.github/workflows/ponte-agentes.yml
+ok     E04 o pacote do D2 acrescenta os segredos dele à ponte · 87ce8d0:.github/workflows/ponte-agentes.yml
+ok     E05 no main a ponte sela com o nome do agente · 2a09c11:ponte/v2/executar.mjs
+ok     E06 o pacote do D2 sela com o emissor cadastrado · 87ce8d0:ponte/v2/executar.mjs
+ok     E07 a ponte sela sempre com a chave k1 · 2a09c11:ponte/v2/executar.mjs
+ok     E08 a delegação assinada já permite a Joana ordenar ao D2 · 2a09c11:custodia/chaves-ordens.json
+ok     E09 a janela assinada já aceita o D2 · 2a09c11:custodia/ordens-core.mjs
+ok     E10 o D2 nasce bloqueado na política da Central · 2a09c11:supabase/pts_hml_janela2_g1eb1t.sql
+ok     E11 a rotina do D1 obriga a linha ENTREGA · 2a09c11:docs/acionamento/dev1-rotina.md
+ok     E12 a rotina do D2 obriga a mesma linha ENTREGA · 87ce8d0:docs/acionamento/d2-rotina.md
+ok     E13 a rotina do D2 proíbe instalar, publicar e mexer em segredo, como a do D1 · 87ce8d0:docs/acionamento/d2-rotina.md
+ok     E14 a rotina do D2 confere os arquivos antes de escrever · 87ce8d0:docs/acionamento/d2-rotina.md
+ok     E15 a rotina do D1 não roda essa guarda · 2a09c11:docs/acionamento/dev1-rotina.md
+ok     E16 missão em etapas é só do D1 · 87ce8d0:integracao-d2/funcao/encaixar.mjs
+ok     E17 o pacote do D2 nasce desligado · 87ce8d0:integracao-d2/sql/d2_integracao.sql
+ok     E18 ligar passa a caixa do D2 para o emissor d2-hml · 87ce8d0:integracao-d2/sql/ligar.sql
+ok     E19 a trava do D6 vale só entre D1 e D2 · 598b3a0:trava-por-tarefa-d6/LEIA-ME.md
+ok     E20 o D2 leu a trava do D6 no HML em 27/12 · 87ce8d0:integracao-d2/testes/como-no-hml.sql
+ok     E21 D2 e D8 não podem ser instalados juntos · 87ce8d0:integracao-d2/LEIA-ME.md
+ok     E22 o Registro ainda dá como pendente a escolha do emissor do D2 · b53edd6:registro-agentes/agentes/desenvolvedor-2.json
+ok     L1a a tela da Central entrega credencial ao D2 pelo caminho antigo · 2a09c11:atividade.html
+ok     L1b esse caminho desativa todas as chaves do emissor · ec0bc55:supabase/pts_hml_v5_7_central_autonoma.sql
+ok     L1c e troca o token do emissor · ec0bc55:supabase/pts_hml_v5_7_central_autonoma.sql
+ok     L1d o emissor desse caminho é o d2-hml · 2a09c11:custodia/agentes/desenvolvedor-2.json
+ok     L1e o ATIVAR.md do D2 não avisa sobre essa tela · 87ce8d0:integracao-d2/ATIVAR.md
+ok     L2a a tela de entregas conhece o D2 por um id que não existe na Central · 2a09c11:paineis/estudio-entregas.js
+ok     L2b e não conhece o id real · 2a09c11:paineis/estudio-entregas.js
+ok     L3a a rotina do D1 protege o ramo od015 · 2a09c11:docs/acionamento/dev1-rotina.md
+ok     L3b a do D2 trocou por od016 · 87ce8d0:docs/acionamento/d2-rotina.md
+ok     L4a a guarda não reserva o núcleo de conferência das ordens · 87ce8d0:integracao-d2/paralelo/paralelo.mjs
+ok     L4b nem o workflow da ponte · 87ce8d0:integracao-d2/paralelo/paralelo.mjs
+afirmações: 33 conferem, 0 falham
+
+funções do banco que o D2 regrava: 14; também regravadas em outro ramo: 1
+  public.joana_encaminhar: 3 ramo(s) — claude/d1-joana-nativa-r9-1, claude/d6-joana-nativa-r9-2, claude/d6-joana-nativa-r9-3

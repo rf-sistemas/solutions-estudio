@@ -1,0 +1,266 @@
+[
+ {
+  "id": "E01",
+  "texto": "D1 tem identidade própria e ativa na ponte",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "ponte/v2/chaves/dev1-rotina.json",
+  "padrao": "\"ativa\": true",
+  "deve_existir": true
+ },
+ {
+  "id": "E02",
+  "texto": "D2 não tem identidade na ponte do main",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "ponte/v2/chaves/d2-rotina.json",
+  "padrao": null,
+  "deve_existir": false
+ },
+ {
+  "id": "E03",
+  "texto": "a ponte do main só entrega segredos do D1",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": ".github/workflows/ponte-agentes.yml",
+  "padrao": "PTS_D2_",
+  "deve_existir": false
+ },
+ {
+  "id": "E04",
+  "texto": "o pacote do D2 acrescenta os segredos dele à ponte",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": ".github/workflows/ponte-agentes.yml",
+  "padrao": "PTS_D2_TOKEN",
+  "deve_existir": true
+ },
+ {
+  "id": "E05",
+  "texto": "no main a ponte sela com o nome do agente",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "ponte/v2/executar.mjs",
+  "padrao": "emissor: c\\.agente, chave_id",
+  "deve_existir": true
+ },
+ {
+  "id": "E06",
+  "texto": "o pacote do D2 sela com o emissor cadastrado",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "ponte/v2/executar.mjs",
+  "padrao": "emissor: c\\.emissor \\|\\| c\\.agente",
+  "deve_existir": true
+ },
+ {
+  "id": "E07",
+  "texto": "a ponte sela sempre com a chave k1",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "ponte/v2/executar.mjs",
+  "padrao": "chave_id: \"k1\"",
+  "deve_existir": true
+ },
+ {
+  "id": "E08",
+  "texto": "a delegação assinada já permite a Joana ordenar ao D2",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "custodia/chaves-ordens.json",
+  "padrao": "\"para\": \\[[^\\]]*\"desenvolvedor-2\"",
+  "deve_existir": true
+ },
+ {
+  "id": "E09",
+  "texto": "a janela assinada já aceita o D2",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "custodia/ordens-core.mjs",
+  "padrao": "JANELA_AGENTES = \\[[^\\]]*\"desenvolvedor-2\"",
+  "deve_existir": true
+ },
+ {
+  "id": "E10",
+  "texto": "o D2 nasce bloqueado na política da Central",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "supabase/pts_hml_janela2_g1eb1t.sql",
+  "padrao": "D2/Maestro bloqueado até decisão do Renato",
+  "deve_existir": true
+ },
+ {
+  "id": "E11",
+  "texto": "a rotina do D1 obriga a linha ENTREGA",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "docs/acionamento/dev1-rotina.md",
+  "padrao": "ENTREGA: repo=",
+  "deve_existir": true
+ },
+ {
+  "id": "E12",
+  "texto": "a rotina do D2 obriga a mesma linha ENTREGA",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "docs/acionamento/d2-rotina.md",
+  "padrao": "ENTREGA: repo=",
+  "deve_existir": true
+ },
+ {
+  "id": "E13",
+  "texto": "a rotina do D2 proíbe instalar, publicar e mexer em segredo, como a do D1",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "docs/acionamento/d2-rotina.md",
+  "padrao": "NÃO aplique migração, NÃO implante função, NÃO publique página, NÃO mexa em segredo",
+  "deve_existir": true
+ },
+ {
+  "id": "E14",
+  "texto": "a rotina do D2 confere os arquivos antes de escrever",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "docs/acionamento/d2-rotina.md",
+  "padrao": "paralelo\\.mjs \\. HEAD --planejo",
+  "deve_existir": true
+ },
+ {
+  "id": "E15",
+  "texto": "a rotina do D1 não roda essa guarda",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "docs/acionamento/dev1-rotina.md",
+  "padrao": "paralelo\\.mjs",
+  "deve_existir": false
+ },
+ {
+  "id": "E16",
+  "texto": "missão em etapas é só do D1",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/funcao/encaixar.mjs",
+  "padrao": "a missão em etapas é só do D1",
+  "deve_existir": true
+ },
+ {
+  "id": "E17",
+  "texto": "o pacote do D2 nasce desligado",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/sql/d2_integracao.sql",
+  "padrao": "'d2_executor', 'false'",
+  "deve_existir": true
+ },
+ {
+  "id": "E18",
+  "texto": "ligar passa a caixa do D2 para o emissor d2-hml",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/sql/ligar.sql",
+  "padrao": "set emissor = 'd2-hml' where id = 'desenvolvedor-2'",
+  "deve_existir": true
+ },
+ {
+  "id": "E19",
+  "texto": "a trava do D6 vale só entre D1 e D2",
+  "commit": "598b3a0a155ba436efd898c1f3b47e2a82aa9040",
+  "arquivo": "trava-por-tarefa-d6/LEIA-ME.md",
+  "padrao": "Vale só entre D1 e D2",
+  "deve_existir": true
+ },
+ {
+  "id": "E20",
+  "texto": "o D2 leu a trava do D6 no HML em 27/12",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/testes/como-no-hml.sql",
+  "padrao": "Funções lidas do HML em 27/12/2026[\\s\\S]*d6_trava_tarefa",
+  "deve_existir": true
+ },
+ {
+  "id": "E21",
+  "texto": "D2 e D8 não podem ser instalados juntos",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/LEIA-ME.md",
+  "padrao": "Os dois não podem ser instalados juntos",
+  "deve_existir": true
+ },
+ {
+  "id": "E22",
+  "texto": "o Registro ainda dá como pendente a escolha do emissor do D2",
+  "commit": "b53edd6a99de8d0ac369822df4d8c8ec354d437c",
+  "arquivo": "registro-agentes/agentes/desenvolvedor-2.json",
+  "padrao": "pendente: o Renato decide o emissor do D2",
+  "deve_existir": true
+ },
+ {
+  "id": "L1a",
+  "texto": "a tela da Central entrega credencial ao D2 pelo caminho antigo",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "atividade.html",
+  "padrao": "Entregar credencial \\(assinar\\)",
+  "deve_existir": true
+ },
+ {
+  "id": "L1b",
+  "texto": "esse caminho desativa todas as chaves do emissor",
+  "commit": "ec0bc55144305b8b25e132644c6a1f1b3870e2d1",
+  "arquivo": "supabase/pts_hml_v5_7_central_autonoma.sql",
+  "padrao": "update pts_hml\\.chaves set ativa = false where emissor = p_emissor",
+  "deve_existir": true
+ },
+ {
+  "id": "L1c",
+  "texto": "e troca o token do emissor",
+  "commit": "ec0bc55144305b8b25e132644c6a1f1b3870e2d1",
+  "arquivo": "supabase/pts_hml_v5_7_central_autonoma.sql",
+  "padrao": "update pts_hml\\.emissores set token_sha256 = encode",
+  "deve_existir": true
+ },
+ {
+  "id": "L1d",
+  "texto": "o emissor desse caminho é o d2-hml",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "custodia/agentes/desenvolvedor-2.json",
+  "padrao": "\"emissor\": \"d2-hml\"",
+  "deve_existir": true
+ },
+ {
+  "id": "L1e",
+  "texto": "o ATIVAR.md do D2 não avisa sobre essa tela",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/ATIVAR.md",
+  "padrao": "atividade\\.html|Entregar credencial",
+  "deve_existir": false
+ },
+ {
+  "id": "L2a",
+  "texto": "a tela de entregas conhece o D2 por um id que não existe na Central",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "paineis/estudio-entregas.js",
+  "padrao": "\"dev2-claude\": \"D2\"",
+  "deve_existir": true
+ },
+ {
+  "id": "L2b",
+  "texto": "e não conhece o id real",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "paineis/estudio-entregas.js",
+  "padrao": "desenvolvedor-2",
+  "deve_existir": false
+ },
+ {
+  "id": "L3a",
+  "texto": "a rotina do D1 protege o ramo od015",
+  "commit": "2a09c11a123df78c0be61e3754287e1f12501daf",
+  "arquivo": "docs/acionamento/dev1-rotina.md",
+  "padrao": "push em `main`, `od015`, `ponte-agentes`",
+  "deve_existir": true
+ },
+ {
+  "id": "L3b",
+  "texto": "a do D2 trocou por od016",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "docs/acionamento/d2-rotina.md",
+  "padrao": "push em `main`, `od016`, `ponte-agentes`",
+  "deve_existir": true
+ },
+ {
+  "id": "L4a",
+  "texto": "a guarda não reserva o núcleo de conferência das ordens",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/paralelo/paralelo.mjs",
+  "padrao": "RESERVADO = [^\\n]*ordens-core",
+  "deve_existir": false
+ },
+ {
+  "id": "L4b",
+  "texto": "nem o workflow da ponte",
+  "commit": "87ce8d03056e78bca54d031ad232b3997d28d28e",
+  "arquivo": "integracao-d2/paralelo/paralelo.mjs",
+  "padrao": "RESERVADO = [^\\n]*workflows",
+  "deve_existir": false
+ }
+]

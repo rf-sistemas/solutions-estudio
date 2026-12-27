@@ -1,0 +1,8 @@
+✔ IN-01 toda afirmação confere no commit citado
+✔ IN-02 afirmação invertida é acusada, uma a uma
+✔ IN-03 commit que não está no clone é falta de prova, nunca 'não existe'
+✔ IN-04 arquivo ausente não vale como 'trecho não existe'
+✔ IN-05 disputa de função: acha com outra caixa e outro arquivo; função nova e função alheia não contam
+✔ IN-06 o inventário e as afirmações citam os mesmos códigos
+ℹ pass 6
+ℹ fail 0

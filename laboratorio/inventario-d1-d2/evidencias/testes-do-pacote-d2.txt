@@ -1,0 +1,36 @@
+Pacote do D2 em 87ce8d0, rodado pelo D1 em 27/12/2026 numa cópia separada (Node v22.24.0). Nada foi alterado nele.
+
+== ponte.sh
+ponte com a identidade do D2: # pass 30 # fail 0
+contraprova, selo pelo nome do agente (como era): # pass 14 # fail 0, de 30: recusada
+saida 0
+
+== SHA256SUMS
+24 arquivos conferem, 0 falham
+
+== montar.py --conferir (o SQL é a montagem exata)
+saida 0
+
+== credencial.mjs (tela no Chromium)
+credencial: a tela gera a do D2, a rotina confere, chave trocada é recusada, a tela comum está igual à do main, nenhuma chamada à rede: ok
+saida 0
+
+== paralelo.test.mjs
+ok 1 - livre, cruza sem conflito, conflito real, reservado, planejado, mesclado e histórico incompleto
+# tests 1
+# pass 1
+# fail 0
+saida 0
+
+== paralelo.mjs sobre os ramos reais
+saída 0 · conflitos: 0 · reservados: 0 · ramos que cruzam: 9 · desses, já conflitavam com o main: 9
+
+== suíte original da ponte no main
+# tests 30
+# pass 30
+# fail 0
+
+== NÃO rodaram aqui (falta o repositório solutions-tests, fora do ambiente)
+ciclo D2 (rodar.sh): FALTA o commit e1d6145 em SOLUTIONS_TESTS=<clone de rf-sistemas/solutions-tests>
+trava do D6 (rodar.sh): falta o clone do solutions-tests com bf707969e898e29ebed4d33517ceaf5859424d32: D7_TESTS=/caminho
+regressao.sh, isolamento-d4.sh e mutacoes.sh do D2: mesma dependência, não tentados
