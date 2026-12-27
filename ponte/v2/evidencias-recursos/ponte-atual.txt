@@ -1,0 +1,33 @@
+ok 1 - IN-01 escolhe só ordem conferida, deste agente, acionada e com o código igual ao assinado
+ok 2 - IN-02 maior prioridade primeiro; empate fica com a mais antiga; valor estranho vale normal
+ok 3 - IN-03 sem cifra só passam chave_pedido e iniciar, e iniciar não leva nada além da sessão
+ok 4 - IN-04 fases: só trecho seguido, na ordem; resto é recusado sem gravar
+ok 5 - IN-05 fases para na primeira recusa ou na falha de rede e não lê a tarefa
+ok 6 - IN-06 iniciar sem sessão real, sem ordens legíveis ou com a Central fora: devolve a chave e não grava
+ok 7 - IN-07 próximas fases: pelo estado real e pela sessão dona; ordem que não vale ou é de outra sessão dá null
+ok 8 - IN-08 registro: só HMAC no livro, a última linha vale, segredo ou linha estranha não forja dona
+ok 9 - IN-09 incerto (rede cortada, conexão que nem abriu, 5xx com ou sem corpo): a sessão segue dona e a fase incerta NÃO conta como gravada
+ok 10 - IN-10 ordens ilegíveis antes de gravar: 'fases' não grava; falha passageira vem como incerta, recusa não
+ok 11 - PP-01 caminho novo: 2 idas à ponte até 'em execução', na sequência real e com a sessão real em todas as fases
+ok 12 - PP-02 caminho antigo continua igual: chave_pedido, ordens, tarefa e três fases separadas
+ok 13 - PP-03 ordem vencida, com assinatura alheia, alterada, de outro agente ou com código trocado no banco: nada é gravado
+ok 14 - PP-04 várias ordens: só UMA recebe 'recebida', a válida de maior prioridade, mesmo com uma inválida acima dela
+ok 15 - PP-05 pedido repetido: a ponte processa uma vez, mesmo sem o arquivo da resposta; segundo 'iniciar' não regrava
+ok 16 - PP-06 pedido de 'iniciar' com outra chave, adulterado, vencido ou com campo a mais é recusado sem tocar a Central
+ok 17 - PP-07 sigilo: a resposta pública não mostra chave, ordem nem sessão; 'ler' esconde a chave
+ok 18 - PP-08 a Central recusa uma fase: a sequência para ali e o agente recebe o motivo
+ok 19 - PP-09 a rotina do D1 usa pedidos que a ponte aceita
+ok 20 - PP-10 (P-1) push do 'iniciar' perdido e reprocessado: nenhuma outra ordem é marcada e a sessão segue na dela
+ok 21 - PP-11 (P-2) salto: 'execucao' em ordem só acionada ou só recebida é recusada sem gravar
+ok 22 - PP-12 (P-3) outra sessão não abre nem continua ordem que já tem dona, em 'recebida' ou em execução
+ok 23 - PP-13 (P-4) repetição: push de 'fases' perdido ou pedido reenviado não regrava, e a sessão recebe 200 com a tarefa
+ok 24 - PP-14 (E-2, N-1) resposta incerta: o mesmo pedido, mandado mais uma vez, completa a trilha; nenhuma fase falta nem é dada por gravada sem confirmação
+ok 25 - PP-16 (N-1) 'sessao_iniciada' que cai duas vezes: 'execucao' nunca entra antes dela
+ok 26 - PP-15 fluxo normal: continuam 2 idas; a conferência é uma leitura a mais dentro da mesma execução; o livro público só ganha HMAC
+ok 27 - PS-01 sessaoReal aceita só formato de sessão (uuid, session_…, cse_…)
+ok 28 - PS-02 a ponte manda a sessão do pedido; sem ela, a execução — o comportamento de hoje fica igual para pedido antigo
+ok 29 - PS-03 o agente põe a sessão desta conversa só nas fases, sem sobrescrever a informada e sem mudar outros pedidos
+ok 30 - PS-04 só estas linhas mudaram: executar.mjs e agente.mjs usam as funções; nenhum outro caminho grava o campo sessão da fase
+# tests 30
+# pass 30
+# fail 0

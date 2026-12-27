@@ -52,10 +52,11 @@ jobs:
           git config user.name "ponte-agentes[bot]"
           git config user.email "ponte-agentes@users.noreply.github.com"
           git add ponte/respostas ponte/processados.txt 2>/dev/null || true
+          if [ -d ponte/reservas ] || git ls-files --error-unmatch ponte/reservas >/dev/null 2>&1; then git add -A ponte/reservas; fi
           if git diff --cached --quiet; then echo "nada a gravar"; exit 0; fi
           git commit -m "ponte v2: respostas (execução ${{ github.run_id }})"
           for t in 1 2 3; do
-            git pull --rebase -X theirs origin ponte-agentes && git push origin HEAD:ponte-agentes && exit 0
+            git pull --rebase -X theirs origin ponte-agentes && node ../codigo/ponte/v2/recursos.mjs conferir . && git push origin HEAD:ponte-agentes && exit 0
             sleep 5
           done
           exit 1

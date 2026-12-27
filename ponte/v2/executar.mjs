@@ -15,6 +15,7 @@ import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
 import { sessaoDaFase } from "./sessao.mjs";
 import { iniciar, fases, conferirOrdens, podeSemCifra, registro } from "./inicio.mjs";
+import * as R from "./recursos.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -170,6 +171,12 @@ async function conferidor() {
   return (ord, assinatura) => K.conferirOrdem(ord, assinatura, ctx);
 }
 
+/** reserva de recursos (recursos.mjs): modo, chave e cliente de cada agente do registro */
+function contextoRecursos() {
+  const de = (agente) => { for (const n of fs.readdirSync(path.join(AQUI, "chaves")).filter((x) => x.endsWith(".json")).sort()) { try { const k = cadastro(n.slice(0, -5)); if (k.agente === agente && k.chave) return k; } catch { /* identidade desligada */ } } return null; };
+  return { dados: DADOS, modo: R.modo(path.join(AQUI, "recursos-modo.json")), chaveDe: (a) => de(a)?.chave || null, apiDe: (a) => cliente(de(a)) };
+}
+
 async function processar(p, c, reg) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
@@ -192,9 +199,18 @@ async function processar(p, c, reg) {
     }
     else if (p.acao === "iniciar") resultado = await iniciar(api, p, c.agente, chavePedido(c).toString("base64"), await conferidor(), reg);   // D4: chave + ordens + "recebida" num pedido só
     else if (p.acao === "fases") resultado = await fases(api, p, c.agente, await conferidor(), reg);   // D4: fases de abertura em sequência, para na primeira recusa
+    else if (p.acao === "reservar") resultado = await R.reservar(api, p, c, await conferidor(), reg, contextoRecursos());
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
+      const x = contextoRecursos(); let aviso = null;
+      if (p.fase === "conclusao" && x.modo !== "desligado") {
+        try { aviso = await R.conferirConclusao(api, p, String(p.detalhe || "").slice(0, 2000), c, await conferidor(), reg, x); }
+        catch (e) { aviso = { status: 409, erro: String(e?.message || e) }; }
+        if (aviso?.status === 409 && x.modo === "exigir") return { resultado: { ...aviso, erro: aviso.erro + " (conclusão não registrada)" }, erro, log: linhas };   // nada foi à Central
+      }
       resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
+      if (aviso) resultado.aviso_recursos = aviso;
+      if (x.modo !== "desligado" && resultado.status === 201 && ["conclusao", "impedimento"].includes(p.fase)) resultado.reserva_solta = R.soltar(DADOS, p.codigo, c.agente, x.chaveDe);
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }
