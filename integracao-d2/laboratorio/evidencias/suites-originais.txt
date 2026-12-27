@@ -1,0 +1,49 @@
+Suítes originais, sem alteração, rodadas sobre os dois pacotes juntos (27/12/2026):
+ponte/v2/recursos.test.mjs: 34 de 34
+ponte/v2/inicio.test.mjs e sessao.test.mjs: 30 de 30
+ponte com a identidade do D2: # pass 30 # fail 0
+contraprova, selo pelo nome do agente (como era): # pass 14 # fail 0, de 30: recusada
+integracao-d2/testes/paralelo.test.mjs: 1 de 1
+credencial: a tela gera a do D2, a rotina confere, chave trocada é recusada, a tela comum está igual à do main, nenhuma chamada à rede: ok
+ponte/v2/recursos.mutacoes.mjs:
+ok  sem comparar recursos: pego por RC-04, RP-03, RP-14
+ok  pasta não protege o que está dentro: pego por RC-02, RP-03
+ok  sem a regra da mesma finalidade: pego por RC-04, RP-04
+ok  dúvida solta a reserva do outro: pego por RP-07
+ok  reserva vencida segura para sempre: pego por RP-07, RP-15
+ok  selo não conferido: pego por RP-10, RP-16
+ok  reserva de ordem que não é da sessão: pego por RP-05, RP-09
+ok  commit velho aceito: pego por RP-05
+ok  arquivo fora da reserva aceito: pego por RP-05
+ok  arquivo apagado não conta: pego por RP-05
+ok  ramo de outra ordem aceito: pego por RP-05
+ok  modo exigir não barra: pego por RP-05, RP-07
+ok  reserva não sai na conclusão: pego por RP-02, RP-08
+ok  solta mesmo com recusa da Central: pego por RP-08
+ok  push sem conferir a corrida: pego por RP-12
+ok  choque antigo para a ponte: pego por RP-14
+ok  reserva não vai no commit: pego por RP-11, RP-13
+ok  C1: reserva ilegível volta a parar tudo: pego por RP-10, RP-16
+ok  C1: ilegível fica no ramo: pego por RP-10
+ok  C1: selo com a chave do agente: pego por RP-16, RP-19
+ok  C2: conclusão não olha as outras reservas: pego por RP-17
+ok  C2: reserva morta barra a dona de verdade: pego por RP-15, RP-17
+ok  C3: fase não anota a sessão: pego por RP-18
+ok  C3: fase toma a ordem de outra sessão: pego por RP-18, RP-25
+ok  C3: anota mesmo desligada: pego por RP-18
+ok  C4: link ou arquivo aceito no lugar da pasta: pego por RP-20, RP-21, RP-23
+ok  C4: a conferência segue o link: pego por RP-20, RP-21, RP-23
+ok  C4: só ponte/reservas é conferida: pego por RP-21
+ok  C4: só ponte é conferida: pego por RP-20, RP-23
+ok  C4: limpeza volta a apagar recursivo: pego por RP-22
+ok  C4: pasta no lugar da reserva não é vista antes: pego por RP-22
+ok  C4: soltar vira erro depois da Central: pego por RP-23
+ok  C4: link no ramo para a ponte inteira: pego por RP-23
+ok  C5: a retomada não troca a dona: pego por RP-24, RP-26
+ok  C5: toda fase de outra sessão conta como retomada: pego por RP-18, RP-25
+ok  C5: Central muda vale como não retomada: pego por RP-27
+ok  C5: conexão cortada deixa a ordem com a sessão antiga: pego por RP-27
+ok  C5: erro 5xx deixa a ordem com a sessão antiga: pego por RP-27
+ok  C5: recusa certa troca a dona: pego por RP-27
+ok  C5: consulta mesmo desligada: pego por RP-28
+40 de 40 defeitos pegos
