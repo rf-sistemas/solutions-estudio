@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Calculadora simples · laboratório</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #eef2f8; --painel: #fff; --texto: #0f1b33; --suave: #5a6b8c; --borda: #c3cee2; --tecla: #f4f7fd; --opera: #dfe8ff; --igual: #0d4bd1; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #0b1326; --painel: #142038; --texto: #eef2fa; --suave: #a9b6d0; --borda: #3a4a6b; --tecla: #1d2b48; --opera: #26407a; --igual: #2360e0; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); }
+  h1 { font-size: 1.375rem; margin: 0; }
+  main { width: 100%; max-width: 340px; padding: 16px; border: 1px solid var(--borda); border-radius: 16px; background: var(--painel); }
+  .visor { padding: 4px 4px 16px; text-align: right; font-variant-numeric: tabular-nums; }
+  #conta { min-height: 1.5em; color: var(--suave); font-size: .875rem; overflow-wrap: anywhere; }
+  #visor { min-height: 1.25em; font-size: 2.25rem; line-height: 1.25; font-weight: 600; white-space: nowrap; }
+  #visor.longo { font-size: 1.1875rem; line-height: 2.368; }
+  .teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  button { min-height: 52px; padding: 0; border: 1px solid var(--borda); border-radius: 10px; background: var(--tecla); color: inherit; font: inherit; font-size: 1.25rem; cursor: pointer; touch-action: manipulation; }
+  button:active { filter: brightness(.9); }
+  .opera { background: var(--opera); }
+  .opera[aria-pressed="true"] { border: 2px solid var(--texto); }
+  .igual { background: var(--igual); border-color: var(--igual); color: #fff; }
+  .largo { grid-column: span 2; }
+  :focus-visible { outline: 3px solid #4d8dff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<h1>Calculadora simples</h1>
+<main>
+  <div class="visor">
+    <div id="conta"></div>
+    <div id="visor" role="status">0</div>
+  </div>
+  <div class="teclas" role="group" aria-label="Teclas da calculadora">
+    <button type="button" data-tecla="C" aria-label="Limpar">C</button>
+    <button type="button" data-tecla="±" aria-label="Trocar o sinal">±</button>
+    <button type="button" data-tecla="⌫" aria-label="Apagar o último algarismo">⌫</button>
+    <button type="button" data-tecla="÷" class="opera" aria-label="Dividir" aria-pressed="false">÷</button>
+    <button type="button" data-tecla="7">7</button>
+    <button type="button" data-tecla="8">8</button>
+    <button type="button" data-tecla="9">9</button>
+    <button type="button" data-tecla="×" class="opera" aria-label="Multiplicar" aria-pressed="false">×</button>
+    <button type="button" data-tecla="4">4</button>
+    <button type="button" data-tecla="5">5</button>
+    <button type="button" data-tecla="6">6</button>
+    <button type="button" data-tecla="−" class="opera" aria-label="Subtrair" aria-pressed="false">−</button>
+    <button type="button" data-tecla="1">1</button>
+    <button type="button" data-tecla="2">2</button>
+    <button type="button" data-tecla="3">3</button>
+    <button type="button" data-tecla="+" class="opera" aria-label="Somar" aria-pressed="false">+</button>
+    <button type="button" data-tecla="0" class="largo">0</button>
+    <button type="button" data-tecla="," aria-label="Vírgula">,</button>
+    <button type="button" data-tecla="=" class="igual" aria-label="Igual">=</button>
+  </div>
+</main>
+<script>
+(() => {
+  "use strict";
+  const ALGARISMOS = 12;
+  const CONTAS = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b };
+  const TECLADO = { "*": "×", "x": "×", "X": "×", "/": "÷", "-": "−", "+": "+", ".": ",", ",": ",", "=": "=", "Enter": "=", "Backspace": "⌫", "Delete": "C", "Escape": "C" };
+  const visor = document.getElementById("visor"), conta = document.getElementById("conta");
+  const operadores = [...document.querySelectorAll(".opera")];
+
+  // digitado: texto do número em digitação, ou null quando o visor mostra um resultado (guardado em valor, sem arredondar).
+  let digitado, valor, anterior, operador, historico, erro;
+
+  // Arredondar só ao mostrar: 0,1 + 0,2 aparece como 0,3 e 1 ÷ 3 × 3 volta a 1.
+  const mostrar = (n) => String(Number(n.toPrecision(ALGARISMOS))).replace(".", ",");
+  const atual = () => digitado === null ? valor : Number(digitado.replace(",", "."));
+
+  function limpar() { digitado = "0"; valor = 0; anterior = null; operador = null; historico = ""; erro = false; }
+  function calcular() {
+    const r = CONTAS[operador](anterior, atual());
+    erro = !Number.isFinite(r);
+    return r;
+  }
+  function digitar(t) {
+    if (digitado === null) { digitado = "0"; if (!operador) historico = ""; }
+    if (t === ",") { if (!digitado.includes(",")) digitado += ","; return; }
+    if (digitado.replace(/\D/g, "").length >= ALGARISMOS) return;
+    digitado = digitado === "0" ? t : digitado === "-0" ? "-" + t : digitado + t;
+  }
+  function operar(t) {
+    // Dois operadores seguidos: vale o último.
+    if (!(operador && digitado === null)) {
+      const r = operador ? calcular() : atual();
+      if (erro) return;
+      anterior = valor = r;
+    }
+    operador = t; digitado = null;
+    historico = `${mostrar(anterior)} ${t}`;
+  }
+  function igualar() {
+    if (!operador) return;
+    const texto = `${mostrar(anterior)} ${operador} ${mostrar(atual())} =`;
+    valor = calcular(); historico = texto;
+    digitado = null; anterior = null; operador = null;
+  }
+  function trocarSinal() {
+    if (digitado === null && !operador) { valor = -valor; historico = ""; return; }
+    // Logo após um operador, ± começa um segundo número negativo: 9 × ± 2 = -18.
+    if (digitado === null) digitado = "0";
+    digitado = digitado.startsWith("-") ? digitado.slice(1) : "-" + digitado;
+  }
+  function apagar() {
+    if (digitado === null) return;
+    digitado = digitado.slice(0, -1);
+    if (digitado === "" || digitado === "-") digitado = "0";
+  }
+  function apertar(t) {
+    if (erro) limpar();   // depois de um erro, a próxima tecla recomeça do zero
+    if (t === "C") limpar();
+    else if (t === "⌫") apagar();
+    else if (t === "±") trocarSinal();
+    else if (t === "=") igualar();
+    else if (t in CONTAS) operar(t);
+    else digitar(t);
+    desenhar();
+  }
+  function desenhar() {
+    visor.textContent = erro ? "Não dá para calcular" : digitado ?? mostrar(valor);
+    visor.classList.toggle("longo", visor.textContent.length > 12);
+    conta.textContent = historico;
+    for (const b of operadores) b.setAttribute("aria-pressed", String(!erro && b.dataset.tecla === operador));
+  }
+
+  for (const b of document.querySelectorAll("[data-tecla]")) b.addEventListener("click", (e) => {
+    apertar(b.dataset.tecla);
+    if (e.detail > 0) b.blur();   // clique de mouse ou toque: solta o foco, para o Enter seguinte valer "="
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Enter" && e.target.closest?.("button")) return;   // quem navega por Tab aciona a tecla em foco
+    const t = /^[0-9]$/.test(e.key) ? e.key : Object.hasOwn(TECLADO, e.key) ? TECLADO[e.key] : null;
+    if (t === null) return;
+    e.preventDefault();
+    apertar(t);
+  });
+  limpar(); desenhar();
+})();
+</script>
+</body>
+</html>
