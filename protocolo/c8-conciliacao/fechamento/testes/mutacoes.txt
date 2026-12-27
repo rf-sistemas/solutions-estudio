@@ -1,0 +1,42 @@
+(v->>'ate')::timestamptz > now() and  ==>
+ and (v->>'ate')::timestamptz <= now() + interval '24 hours' ==>
+ and v->>'commit' ~ '^[0-9a-f]{40}$' ==>
+ and v->>'auditoria' ~ '^ORD-[0-9]{8}-[0-9A-Z]{8}$' ==>
+v->>'ordem' ~ '^ORD-[0-9]{8}-[0-9A-Z]{8}$' and  ==>
+     and v->>'repo' ~ '^[\w.-]+/[\w.-]+$' ==>      and true
+if foco is null and (( ==> if ((
+ or coalesce(pts_hml.cfg('c8_focal') ? p_tarefa, false) ==>
+if not coord and pts_hml.c8_foco(p_tarefa) is null then ==> if false then
+if not coord and pts_hml.c8_foco(p_tarefa) is null then ==> if not coord then
+when foco is not null then foco->>'repo' when ==> when
+when foco is not null and (foco->>'ordem', foco->>'commit') is distinct from (o.ordem_id, it#>>'{entrega,commit}') then ==> when false then
+when foco is not null and pa->'parecer' is null then ==> when false then
+if x.id is null or x.estado is distinct from 'concluida' then ==> if x.id is null then
+if n <> 1 or (e[1], e[3]) is distinct from (p_foco->>'repo', p_foco->>'commit') then ==> if false then
+if a.id is null or a.estado is distinct from 'concluida' then ==> if false then
+a.para is distinct from (pts_hml.cfg('agente_auditoria') #>> '{}') or  ==>
+     or exists (select 1 from pts_hml.ordens o where o.tarefa = p_tarefa and o.tipo = 'executar' and o.para = a.para) then ==>  then
+o.id > a.id and o.estado not in ('cancelada', 'recusada') ==> false
+if a.selo is distinct from pts_hml._selo_ordem(a) then ==> if false then
+     where b.hash_anterior is distinct from b.ant or  ==>      where false and 
+if fa.id is null or fa.id < fx.id then ==> if false then
+ and not (x.para = any (s.agentes)) ==>
+if not coalesce((public.pts_central_d4( ==> if false and not coalesce((public.pts_central_d4(
+array_length(string_to_array(fa.detalhe, 'PARECER:'), 1) <> 2 or  ==>
+if m[3] <> e[3] then ==> if false then
+if m[1] <> 'APROVADO' then ==> if false then
+ and o.commit_alvo = e[3] ==>
+ and o.atividade = fx.id ==>
+if (r.estado, r.decisao, r.codigo) is distinct from ('encerrado', 'concluir', 'apto') then ==> if false then
+if (r.estado, r.decisao, r.codigo) is distinct from ('encerrado', 'concluir', 'apto') then ==> if r.estado <> 'encerrado' then
+if i.tarefa is distinct from p_tarefa then ==> if false then
+if i.estado = 'cancelada' then ==> if false then
+if msg is not null then return jsonb_build_object('erro', 'há mensagem ==> if false then return jsonb_build_object('erro', 'há mensagem
+if msg is not null then return jsonb_build_object('erro', 'o titular segurou ==> if false then return jsonb_build_object('erro', 'o titular segurou
+case when i.suspensa_em is not null then i.suspensa_msg else joana_memoria._ret_veto(i) end ==> joana_memoria._ret_veto(i)
+: só laboratório, não homologa ==>
+array['em_execucao', 'executada'] else ==> array['em_execucao', 'executada', 'em_teste'] else
+c8_parecer(text, jsonb) from public, anon, authenticated, service_role ==> c8_parecer(text, jsonb) from anon
+c8_foco(text) from public, anon, authenticated, service_role ==> c8_foco(text) from anon
+if to_regclass('joana_memoria.retornos') is null or to_regclass('joana_memoria.retorno_ordens') is null ==> if to_regclass('joana_memoria.retornos') is null
+if to_regprocedure('public.pts_central_d4(text,jsonb)') is null then ==> if false then
