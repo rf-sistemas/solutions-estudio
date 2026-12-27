@@ -18,6 +18,8 @@ l as (select sig, md5(pg_get_functiondef(to_regprocedure(sig))) = m as igual fro
 select 'funções iguais às conferidas (antes de instalar: 14)' as item, count(*) filter (where igual)::text as valor from l
 union all select 'coluna executor instalada', (exists (select 1 from information_schema.columns where table_schema = 'joana_memoria' and table_name = 'intencoes' and column_name = 'executor'))::text
 union all select 'pedidos ao D2 ligados', coalesce((select valor::text from joana_memoria.config where chave = 'd2_executor'), 'não instalado')
+union all select 'pacote do D8 instalado (se true, não instalar)', (to_regclass('joana_memoria.d8_original') is not null)::text
+union all select 'isolamento do D4 instalado', (to_regclass('joana_memoria.isolamento_original') is not null)::text
 union all select 'emissor d2-hml ativo', (select ativo::text from pts_hml.emissores where id = 'd2-hml')
 union all select 'D2 bloqueado na política', (select valor #>> '{desenvolvedor-2,bloqueado}' from pts_hml.config where chave = 'central_politica')
 union all select 'dono da caixa do D2', (select emissor from pts_hml.agentes where id = 'desenvolvedor-2')

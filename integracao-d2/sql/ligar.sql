@@ -1,4 +1,4 @@
--- D2 · LIGAR (só depois do parecer do D3 e com autorização do Renato). Nenhum segredo entra aqui: só o SHA-256 do token, que é público e vem da tela credencial.html.
+-- D2 · LIGAR (só depois do parecer do D3 e com autorização do Renato). Nenhum segredo entra aqui: só o SHA-256 do token, que é público e vem da tela credencial-d2.html.
 -- Antes, na MESMA sessão:  set d2.token_sha256 = '<64 hexadecimais>';
 -- Troca o dono da caixa do agente desenvolvedor-2: de ia-propria para d2-hml. A IA própria segue com o emissor dela, sem mudança no que faz sozinha.
 begin;
