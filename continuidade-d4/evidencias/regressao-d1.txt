@@ -1,0 +1,4 @@
+✖ RA-1 L-1 só vale com a ordem ACIONADA: 'Retome' sem janela para o D1 chama o modelo e o registro diz que a ordem não saiu
+regressão D1 sobre a v21: 46 ok, 1 falhas
+✖ RA-1 L-1 só vale com a ordem ACIONADA: 'Retome' sem janela para o D1 chama o modelo e o registro diz que a ordem não saiu
+SEM a peça: regressão D1 sobre a v21: 46 ok, 1 falhas
