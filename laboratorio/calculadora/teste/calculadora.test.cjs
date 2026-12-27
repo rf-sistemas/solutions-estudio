@@ -37,6 +37,33 @@ test("as quatro operações", () => comPagina((p) => casos(p, [
 test("decimais sem sobra de arredondamento", () => comPagina((p) => casos(p, [
   ["0 , 1 + 0 , 2 =", "0,3"], ["1 ÷ 3 × 3 =", "1"], [", 5 + , 5 =", "1"], ["1 , 2 , 3", "1,23"],
 ])));
+test("contas exatas com vírgula (parecer ORD-20261227-JY0CV6SG)", () => comPagina((p) => casos(p, [
+  ["0 , 3 − 0 , 2 − 0 , 1 =", "0"], ["5 0 − 4 9 , 9 − 0 , 1 =", "0"],
+  ["1 0 0 0 0 0 0 , 1 − 1 0 0 0 0 0 0 =", "0,1"], ["1 2 3 4 5 6 7 , 8 9 − 1 2 3 4 5 6 7 =", "0,89"],
+  ["0 , 1 + 0 , 2 − 0 , 3 =", "0"], ["0 , 1 − 0 , 3 + 0 , 2 =", "0"], ["1 , 1 × 1 , 1 − 1 , 2 1 =", "0"],
+  ["1 ÷ 3 × 3 − 1 =", "0"], ["1 ÷ 3 − 0 , 3 3 3 3 3 3 3 3 3 3 3 =", "3,33333333333e-12"],
+  ["9 9 9 9 9 9 9 9 9 9 9 9 + 0 , 0 0 0 0 0 0 0 0 0 0 1 − 9 9 9 9 9 9 9 9 9 9 9 9 =", "1e-11"],
+])));
+test("arredonda só ao mostrar, com 12 algarismos", () => comPagina((p) => casos(p, [
+  ["2 ÷ 3 =", "0,666666666667"], ["2 ± ÷ 3 =", "-0,666666666667"], ["1 ÷ 8 =", "0,125"], ["9 9 9 9 9 9 9 9 9 9 9 9 + 0 , 5 =", "1000000000000"],
+  ["9 9 9 9 9 9 9 9 9 9 9 9 × 9 9 9 9 9 9 9 9 9 9 9 9 =", "9,99999999998e+23"], ["1 ÷ 8 1 0 0 0 0 =", "0,00000123456790123"],
+])));
+test("zero nunca fica negativo depois do igual", () => comPagina((p) => casos(p, [
+  ["0 ± =", "0"], ["0 ± , 0 =", "0"], ["5 − 5 = ±", "0"], ["0 ± × 5 =", "0"], ["5 ± =", "-5"],
+])));
+test("elevar ao quadrado muitas vezes não trava e avisa ao passar do limite", () => comPagina(async (p) => {
+  // "× =" multiplica o resultado por ele mesmo: sem limite, os algarismos dobrariam a cada volta.
+  for (const [inicio, esperado] of [["1 , 0 0 0 0 0 0 0 0 0 0 1", "Não dá para calcular"], ["0 , 9 9 9 9 9 9 9 9 9 9 9", "0"], ["2 ÷ 3 =", "0"]]) {
+    await clicar(p, "C " + inicio);
+    const r = await p.evaluate(() => {
+      const t0 = performance.now(), v = document.getElementById("visor");
+      for (let i = 0; i < 60 && v.textContent !== "Não dá para calcular"; i++) for (const t of ["×", "="]) document.querySelector(`[data-tecla="${t}"]`).click();
+      return { texto: v.textContent, ms: performance.now() - t0 };
+    });
+    assert.equal(r.texto, esperado, inicio);
+    assert.ok(r.ms < 3000, `${inicio}: ${r.ms} ms`);
+  }
+}));
 test("contas em sequência, na ordem digitada", () => comPagina((p) => casos(p, [
   ["2 + 3 × 4 =", "20"], ["2 + 3 +", "5"], ["8 + − 3 =", "5"], ["2 + 3 = × 4 =", "20"], ["2 + 3 = 7", "7"], ["4 = =", "4"], ["6 + =", "12"],
 ])));
@@ -74,7 +101,7 @@ test("Tab com Enter ou Espaço aciona a tecla em foco", () => comPagina(async (p
 }));
 test("celular de 320 px: sem rolagem lateral, teclas de toque e número longo dentro do visor", () => comPagina(async (p) => {
   // -1 ÷ 810000 = -0,00000123456790123: o texto mais longo sem expoente.
-  for (const teclas of ["C 1 ± ÷ 8 1 0 0 0 0 =", "C 8 ÷ 0 =", "C 9 9 9 9 9 9 9 9 9 9 9 9 ±"]) {
+  for (const teclas of ["C 1 ± ÷ 8 1 0 0 0 0 =", "C 8 ÷ 0 =", "C 9 9 9 9 9 9 9 9 9 9 9 9 ±", "C 8 8 8 8 8 8 8 8 8 8 8 8", "C 8 8 8 8 8 8 8 8 8 8 8", "C 8 8 8 8 8 8 8 8 8 8"]) {
     await clicar(p, teclas);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.getElementById("visor").scrollWidth <= document.getElementById("visor").clientWidth), teclas);
   }

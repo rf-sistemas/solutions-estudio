@@ -62,22 +62,68 @@
 (() => {
   "use strict";
   const ALGARISMOS = 12;
-  const CONTAS = { "+": (a, b) => a + b, "−": (a, b) => a - b, "×": (a, b) => a * b, "÷": (a, b) => a / b };
+  // Contas exatas: cada valor é uma fração { n, d } de inteiros (BigInt), com d > 0. Em ponto flutuante, 0,3 − 0,2 − 0,1 não dá 0.
+  const CONTAS = {
+    "+": (a, b) => fracao(a.n * b.d + b.n * a.d, a.d * b.d),
+    "−": (a, b) => fracao(a.n * b.d - b.n * a.d, a.d * b.d),
+    "×": (a, b) => fracao(a.n * b.n, a.d * b.d),
+    "÷": (a, b) => fracao(a.n * b.d, a.d * b.n),
+  };
   const TECLADO = { "*": "×", "x": "×", "X": "×", "/": "÷", "-": "−", "+": "+", ".": ",", ",": ",", "=": "=", "Enter": "=", "Backspace": "⌫", "Delete": "C", "Escape": "C" };
   const visor = document.getElementById("visor"), conta = document.getElementById("conta");
   const operadores = [...document.querySelectorAll(".opera")];
 
-  // digitado: texto do número em digitação, ou null quando o visor mostra um resultado (guardado em valor, sem arredondar).
+  const ZERO = { n: 0n, d: 1n };
+  const GRANDEZA = 307;     // acima de 10^307 é erro; abaixo de 10^-307 vira zero
+  const DENOMINADOR = 400;  // algarismos do denominador; passou disso, guarda 100 algarismos, para a conta não crescer sem fim
+  const modulo = (x) => x < 0n ? -x : x;
+
+  // Expoente do primeiro algarismo: 0,05 → -2; 123 → 2.
+  function ordem({ n, d }) {
+    const a = modulo(n), e = String(a).length - String(d).length;
+    return (e >= 0 ? a >= d * 10n ** BigInt(e) : a * 10n ** BigInt(-e) >= d) ? e : e - 1;
+  }
+  // f ≈ q × 10^-casas, com a quantidade pedida de algarismos significativos (meio arredonda para longe do zero).
+  function arredondar(f, algarismos) {
+    const casas = algarismos - 1 - ordem(f);
+    const a = modulo(f.n) * 10n ** BigInt(Math.max(casas, 0)), b = f.d * 10n ** BigInt(Math.max(-casas, 0));
+    const q = (2n * a + b) / (2n * b);
+    return { q: f.n < 0n ? -q : q, casas };
+  }
+  // Fração simplificada, ou null quando não dá para calcular.
+  function fracao(n, d) {
+    if (d === 0n) return null;
+    if (n === 0n) return ZERO;
+    if (d < 0n) { n = -n; d = -d; }
+    let a = modulo(n), b = d;
+    while (b) [a, b] = [b, a % b];
+    const f = { n: n / a, d: d / a }, e = ordem(f);
+    if (e > GRANDEZA) return null;
+    if (e < -GRANDEZA) return ZERO;
+    if (String(f.d).length <= DENOMINADOR) return f;
+    const { q, casas } = arredondar(f, 100);
+    return casas > 0 ? { n: q, d: 10n ** BigInt(casas) } : { n: q * 10n ** BigInt(-casas), d: 1n };
+  }
+  function ler(texto) {
+    const [inteiro, decimais = ""] = texto.split(",");
+    return fracao(BigInt(inteiro + decimais), 10n ** BigInt(decimais.length));
+  }
+
+  // digitado: texto do número em digitação, ou null quando o visor mostra um resultado (guardado em valor, exato).
   let digitado, valor, anterior, operador, historico, erro;
 
-  // Arredondar só ao mostrar: 0,1 + 0,2 aparece como 0,3 e 1 ÷ 3 × 3 volta a 1.
-  const mostrar = (n) => String(Number(n.toPrecision(ALGARISMOS))).replace(".", ",");
-  const atual = () => digitado === null ? valor : Number(digitado.replace(",", "."));
+  // Arredondar só ao mostrar: 1 ÷ 3 aparece com 12 algarismos e 1 ÷ 3 × 3 volta a 1.
+  function mostrar(f) {
+    if (f.n === 0n) return "0";
+    const { q, casas } = arredondar(f, ALGARISMOS);
+    return String(Number(`${q}e${-casas}`)).replace(".", ",");
+  }
+  const atual = () => digitado === null ? valor : ler(digitado);
 
-  function limpar() { digitado = "0"; valor = 0; anterior = null; operador = null; historico = ""; erro = false; }
+  function limpar() { digitado = "0"; valor = ZERO; anterior = null; operador = null; historico = ""; erro = false; }
   function calcular() {
     const r = CONTAS[operador](anterior, atual());
-    erro = !Number.isFinite(r);
+    erro = r === null;
     return r;
   }
   function digitar(t) {
@@ -97,13 +143,16 @@
     historico = `${mostrar(anterior)} ${t}`;
   }
   function igualar() {
-    if (!operador) return;
+    if (!operador) {
+      if (digitado?.startsWith("-") && atual().n === 0n) digitado = "0";   // 0 ± = mostra 0, não -0
+      return;
+    }
     const texto = `${mostrar(anterior)} ${operador} ${mostrar(atual())} =`;
     valor = calcular(); historico = texto;
     digitado = null; anterior = null; operador = null;
   }
   function trocarSinal() {
-    if (digitado === null && !operador) { valor = -valor; historico = ""; return; }
+    if (digitado === null && !operador) { valor = { n: -valor.n, d: valor.d }; historico = ""; return; }
     // Logo após um operador, ± começa um segundo número negativo: 9 × ± 2 = -18.
     if (digitado === null) digitado = "0";
     digitado = digitado.startsWith("-") ? digitado.slice(1) : "-" + digitado;
@@ -125,7 +174,7 @@
   }
   function desenhar() {
     visor.textContent = erro ? "Não dá para calcular" : digitado ?? mostrar(valor);
-    visor.classList.toggle("longo", visor.textContent.length > 12);
+    visor.classList.toggle("longo", visor.textContent.length > 10);
     conta.textContent = historico;
     for (const b of operadores) b.setAttribute("aria-pressed", String(!erro && b.dataset.tecla === operador));
   }
