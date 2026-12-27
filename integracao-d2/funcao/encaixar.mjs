@@ -1,16 +1,24 @@
-// Gera a função completa da Joana nativa com o D2, sobre a versão que está no HML (v21): node encaixar.mjs <pasta da função em uso> <pasta nova>
+// Gera a função completa da Joana nativa com o D2, sobre a v24 do D1 (solutions-tests e1d6145: missão autônoma + continuidade do D4): node encaixar.mjs <pasta da função em uso> <pasta nova>
 // Cada troca tem de casar o número exato de vezes; versão diferente = PARA, sem gravar nada.
-import fs from "node:fs"; import path from "node:path";
+import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const [de, para] = process.argv.slice(2); if (!de || !para) { console.error("uso: node encaixar.mjs <de> <para>"); process.exit(2); }
+// a base tem de ser a v24 exata, arquivo por arquivo: nova versão do D1 ou do D4 = parar e refazer a conferência, nunca sobrescrever o trabalho deles
+const base = Object.fromEntries(fs.readFileSync(path.join(import.meta.dirname, "v24.SHA256SUMS"), "utf8").trim().split("\n").map((l) => l.split(/\s+/).reverse())), tem = fs.readdirSync(de).filter((f) => fs.statSync(path.join(de, f)).isFile());
+const fora = [...new Set([...tem, ...Object.keys(base)])].filter((f) => !tem.includes(f) || base[f] !== crypto.createHash("sha256").update(fs.readFileSync(path.join(de, f))).digest("hex"));
+if (fora.length) { console.error("PARAR: a função não é a v24 (e1d6145); diferem: " + fora.join(", ")); process.exit(1); }
+if (path.resolve(de) === path.resolve(para)) { console.error("PARAR: a saída não pode ser a pasta de origem"); process.exit(2); }
 const T = {
   "encaminhar.mjs": [
     ['import { bahia } from "./nucleo.mjs";', 'import { bahia } from "./nucleo.mjs"; import { aoD2, lido, citado, doD2, nomeDe, agenteDe } from "./destino.mjs";   // D2: pedido por comando explícito', 1],
     ['async function continuar(id) { if (janelas) await janelas.garantir("dev1-claude", "pedido do titular");', 'async function continuar(id, quem) { if (janelas) await janelas.garantir(agenteDe({ executor: quem }), "pedido do titular");', 1],
-    ["await continuar(r.item.id)", "await continuar(r.item.id, r.item.executor)", 1], ["await continuar(i.id)", "await continuar(i.id, i.executor)", 3],
+    ["await continuar(r.item.id)", "await continuar(r.item.id, r.item.executor)", 2], ["await continuar(i.id)", "await continuar(i.id, i.executor)", 3],
     // a mensagem é lida com o D2 no lugar do D1; o texto que a autorização assina (sha256) continua o original
     ["async preparar(msg, texto, conversa = []) {\n", "async preparar(msg, original, conversa = []) {\n      const d2 = aoD2(original); let texto = lido(original); conversa = (conversa || []).map((h) => (h.autor === \"solicitante\" && aoD2(h.texto) ? { ...h, texto: lido(h.texto) } : h));\n", 1],
     ["      const e = { classe, ligado: s.ligado,", "      if (!d2 && (s.itens || []).some(doD2) && citado(texto) !== texto) { texto = citado(texto); ({ classe, veto, pedia, pediaAcao } = analisar(texto, { pendentes: (s.itens || []).filter(parada).map((i) => i.titulo) })); }   // fala do pedido que é do D2\n      const e = { classe, ligado: s.ligado,", 1],
-    ['"confirmacao", msg.seq, texto, conf.integral)', '"confirmacao", msg.seq, original, conf.integral)', 1], ["sha256: await sha(texto) }", "sha256: await sha(original) }", 1],
+    ['"confirmacao", msg.seq, texto, conf.integral)', '"confirmacao", msg.seq, original, conf.integral)', 1], ["sha256: await sha(texto) }", "sha256: await sha(original) }", 2],
+    // v24: a missão é do D1. Comando explícito ao D2 numa mensagem que também parece missão nunca vira etapa do D1: ou sai como pedido único ao D2, ou é recusado com o motivo
+    ["const ehMissao = !conf && !falta &&", "const ehMissao = !d2 && !conf && !falta &&", 1],
+    ['      if (ehMissao) {   //', '      if (d2 && classe !== "acao" && pareceMissao(texto)) { e.classe = "acao"; dizer({ recusa: { codigo: "d2_so_comando", motivo: \'a missão em etapas é só do D1; para o D2, envie um pedido começando com "Encaminhe ao D2:"\' } }); return e; }\n      if (ehMissao) {   //', 1],
     ['e.oferecer = true; e.autorizacao = await autorizacao("comando", msg.seq, texto); }', 'e.oferecer = true; e.destino = d2 ? "D2" : "D1"; e.autorizacao = await autorizacao("comando", msg.seq, original); }', 1],
     // ao D2 não há "Encaminho ao D1?": sem comando limpo, nada sai e a resposta diz como pedir
     ["const dizer = (x) => { ", 'const dizer = (x) => { if (d2 && x.confirmar) x = { recusa: { codigo: "d2_so_comando", motivo: `o pedido ao D2 precisa sair limpo${x.confirmar.condicao ? ` e traz uma condição («${x.confirmar.condicao}»)` : x.confirmar.motivo ? " e " + x.confirmar.motivo : ""}; envie de novo começando com "Encaminhe ao D2:", só com o que desenvolver` } }; ', 1],

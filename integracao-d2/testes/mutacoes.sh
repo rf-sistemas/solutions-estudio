@@ -1,6 +1,6 @@
 #!/bin/bash
 # defeitos plantados no delta do banco e no encaixe da função: cada um tem de ser pego pelo teste indicado
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e; export AQ2 X BD V21 D2P
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e; export AQ2 X BD V24 D2P
 python3 -I - "$X/d2_d2_integracao.sql" "$D2P/funcao" "$X" > "$X/lista" <<'P'
 import sys,os,shutil
 s=open(sys.argv[1]).read(); f=sys.argv[2]; d=sys.argv[3]
@@ -26,14 +26,16 @@ J=[("a função pergunta 'Encaminho ao D1?' a pedido do D2","e","if (d2 && x.con
 ("autorização assina o texto trocado","e",'autorizacao("comando", msg.seq, original)','autorizacao("comando", msg.seq, texto)',"^D2-01"),
 ("afirmação falsa sobre o D2 passa","e",'const c = citado(texto); if (c === texto)','const c = texto; if (c === texto)',"^D2-15"),
 ("veto falando do D2 não é lido","g",'export const citado = (t) => String(t ?? "").replace(CITA, "D1");','export const citado = (t) => String(t ?? "");',"^D2-17"),
-("emissor do ciclo não conhece o D2","e",', "desenvolvedor-2": { tipo: "executar"',', "desenvolvedor-9": { tipo: "executar"',"^D2-01")]
+("emissor do ciclo não conhece o D2","e",', "desenvolvedor-2": { tipo: "executar"',', "desenvolvedor-9": { tipo: "executar"',"^D2-01"),
+("v24: missão endereçada ao D2 vai ao D1","e",'if (d2 && classe !== "acao" && pareceMissao(texto)) {','if (false) {',"^D2-19"),
+("v24: missão que cita o D2 assina o texto trocado","e",'["sha256: await sha(texto) }", "sha256: await sha(original) }", 2]','["sha256: await sha(texto) }", "sha256: await sha(texto) }", 2]',"^D2-19")]
 for (t,w,a,b,q) in J:
     x=e if w=="e" else g; assert x.count(a)==1,(t,x.count(a)); p=f"{d}/mf{n}"; os.mkdir(p)
-    open(p+"/encaixar.mjs","w").write(e.replace(a,b) if w=="e" else e); open(p+"/destino.mjs","w").write(g.replace(a,b) if w=="g" else g); print(f"{n}|js|{t}|{q}"); n+=1
+    open(p+"/encaixar.mjs","w").write(e.replace(a,b) if w=="e" else e); shutil.copy(f+"/v24.SHA256SUMS",p); open(p+"/destino.mjs","w").write(g.replace(a,b) if w=="g" else g); print(f"{n}|js|{t}|{q}"); n+=1
 P
 [ -s "$X/lista" ] || exit 1; chmod -R a+rX "$X"
 um() { IFS='|' read -r i k n t <<< "$1"; m=d2
   if [ $k = sql ]; then m=d2_m$i; $PSQL -q -c "create database $m template d2_antes" || return; $PSQL -d $m -q -v ON_ERROR_STOP=1 -f "$X/mut$i.sql" > /dev/null 2>&1 || { echo "✔ $n: nem instala"; return; }
-  else node "$X/mf$i/encaixar.mjs" "$V21" "$BD/fm$i" > /dev/null || { echo "? $n"; return; }; chmod -R a+rX "$BD/fm$i"; export FUNCAO="file://$BD/fm$i/" FUNCAO_RN="file://$BD/fm$i/"; fi
+  else node "$X/mf$i/encaixar.mjs" "$V24" "$BD/fm$i" > /dev/null || { echo "? $n"; return; }; chmod -R a+rX "$BD/fm$i"; export FUNCAO="file://$BD/fm$i/" FUNCAO_RN="file://$BD/fm$i/"; fi
   MOLDE_D2=$m node --test --experimental-strip-types --no-warnings --test-name-pattern="$t" "$AQ2/d2.test.mjs" > "$X/mut$i.out" 2>&1 && echo "✖ $n: NÃO PEGO por $t" || echo "✔ $n: pego por ${t#^}"; }; export -f um
-xargs -P "${JOBS:-4}" -d '\n' -I{} bash -c 'um "$1"' _ {} < "$X/lista" | sort -k2 | tee "$X/r"; echo "defeitos: $(grep -c '^✔' "$X/r") pegos, $(grep -c '^✖' "$X/r") não pegos"; ! grep -q '^[✖?]' "$X/r"
+xargs -P "${JOBS:-4}" -d '\n' -I{} bash -c 'um "$1"' _ {} < <(grep -E "${SO:-.}" "$X/lista") | sort -k2 | tee "$X/r"; echo "defeitos: $(grep -c '^✔' "$X/r") pegos, $(grep -c '^✖' "$X/r") não pegos"; ! grep -q '^[✖?]' "$X/r"

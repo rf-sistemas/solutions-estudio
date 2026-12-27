@@ -101,3 +101,46 @@ AS $function$
     join pts_hml.tarefas t on t.id = x.tarefa where jsonb_typeof(cl->'projetos') is distinct from 'array' or cl->'projetos' ? t.projeto) end $function$;
 create trigger d6_trava_tarefa before insert on pts_hml.ordens for each row execute function pts_hml.d6_trava_tarefa();
 create trigger d6_trava_tarefa_volta_a_viver before update of estado, expira_em, para, tarefa, tipo on pts_hml.ordens for each row execute function pts_hml.d6_trava_tarefa();
+
+-- só para o pacote do D8 (teste D2-20) poder ser instalado na bancada
+-- public.pts_central_avisos(p jsonb) md5 9302a21b0c37955eeefbb19caa24ca67
+CREATE OR REPLACE FUNCTION public.pts_central_avisos(p jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pts_hml', 'pg_temp'
+AS $function$
+declare v_desde timestamptz; v_tipo text := p->>'tipo'; v_lim int; agentes text[] := array['dev1-claude','desenvolvedor-2','desenvolvedor-3'];
+begin
+  v_desde := case when coalesce(p->>'desde','') ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$' then (p->>'desde')::timestamptz else now() - interval '48 hours' end;
+  v_desde := greatest(v_desde, now() - interval '7 days');                                  -- no máximo 7 dias
+  v_lim := least(greatest(coalesce(case when p->>'limite' ~ '^\d{1,3}$' then (p->>'limite')::int end, 50), 1), 100);
+  if v_tipo is not null and v_tipo !~ '^[a-z_]{1,40}$' then return jsonb_build_object('status', 422, 'erro', 'tipo fora do formato'); end if;
+  return jsonb_build_object(
+    'lido_em', now(), 'desde', v_desde, 'limite', v_lim,
+    'total', (select count(*) from pts_hml.alertas a where a.em >= v_desde and (v_tipo is null or a.tipo = v_tipo)),
+    'por_tipo', coalesce((select jsonb_object_agg(tipo, n) from (select a.tipo, count(*) n from pts_hml.alertas a where a.em >= v_desde group by 1) x), '{}'::jsonb),
+    'decisoes_abertas', (select count(*) from pts_hml.decisoes where decidido_em is null),
+    'avisos', coalesce((select jsonb_agg(x order by (x->>'id')::bigint desc) from (
+      select jsonb_build_object(
+        'id', a.id, 'tipo', a.tipo, 'em', a.em,
+        'agente', case when a.agente = any(agentes) then a.agente end,
+        'ordem', (select o.ordem_id from pts_hml.ordens o where o.id = a.ordem and o.ordem_id ~ '^ORD-\d{8}-[0-9A-Z]{8}$'),
+        'resumo', case a.tipo
+          when 'pendente_sem_canal' then 'ordem pendente há mais de 30 min com o canal do agente desligado'
+          when 'sem_recebida'       then 'ordem acionada sem "recebida" do agente'
+          when 'recado_parado'      then 'recado parado na caixa de um agente manual'
+          when 'ordem_impedida'     then 'ordem impedida: ver a ordem na central_atividade'
+          when 'politica_alterada'  then 'política de acionamento de um agente mudou'
+          when 'disparador'         then 'o disparador precisa de decisão humana'
+          else 'alerta da Central' end,
+        'disparador', case when a.tipo = 'disparador' then (
+          select jsonb_strip_nulls(jsonb_build_object(
+            'tarefa',     case when d->>'tarefa' ~ '^TSK-\d{8}-[0-9A-Z]{6}$' then d->>'tarefa' end,
+            'acao',       case when d->>'acao' in ('pedir_decisao','levar_ao_renato','resolver_impedimento') then d->>'acao' end,
+            'etapa',      case when d->>'etapa' ~ '^[a-z0-9-]{1,40}$' then d->>'etapa' end,
+            'referencia', case when d->>'referencia' ~ '^ORD-\d{8}-[0-9A-Z]{8}$' then d->>'referencia' end))
+          from (select pts_hml._json_seguro(a.detalhe) d) j) end) x
+      from pts_hml.alertas a where a.em >= v_desde and (v_tipo is null or a.tipo = v_tipo) order by a.id desc limit v_lim) y), '[]'::jsonb));
+end $function$
+;
