@@ -14,8 +14,8 @@ TSK-20261227-HSR21B. **LABORATÓRIO: nada instalado, aplicado no HML, mesclado o
 - **`neutro.mjs` + `sql/enc_neutro.sql`** (paridade JS/SQL): antes de procurar condição, tira só estas formas exatas:
   - "após/depois da entrega … ao D3 / para auditoria";
   - "sem ultrapassar/exceder/violar … autorizações/permissões/aprovações";
-  - "o que depende da minha assinatura/autorização";
-  - "Validar em laboratório", no imperativo e abrindo a oração.
+  - "o que depende da **minha** assinatura/autorização/aprovação" (só de quem pede; "do Renato", "da sua" etc. continuam condição);
+  - "Validar em laboratório", no imperativo e abrindo a oração ("… precisa testar **e** validar em laboratório" continua condição).
 
   Fora dessas formas, a regra antiga continua valendo.
 - **`encaixar.mjs`**: aplica isso à função em uso (Edge v23), arquivo por arquivo. Muda `intencao.mjs` (condição, trecho citado e "D3 auditará somente essa alteração" fora da contradição do comando), `encaminhar.mjs` (motivo do limite: "teto … atingido (N usados nas últimas 24 h)") e a versão em `nucleo.mjs` (`+classif1`). Acrescenta `neutro.mjs`. Base diferente ou troca que não casa = PARA, sem gravar.
@@ -39,7 +39,19 @@ Nenhuma das 15 funções do pacote do D2 é tocada; `conferir.sql` do D2 continu
 | SQL em PG16 descartável: paridade frase a frase (27 frases), 520 aceito por comando no banco, base, volta e tela | 7 de 7 |
 | Defeitos plantados (inclusive JS e SQL divergindo) | 7 de 7 pegos |
 
-Evidências em `evidencias/`.
+Evidências em `evidencias/`. A tabela acima é da 7N61AYDE; não foi repetida depois da correção abaixo.
+
+## Correção 1 (ORD-20261227-YEB1XTEH, parecer do D3 em V8063P6L)
+A regra soltava condição real. Mudaram só dois padrões, em `neutro.mjs` e `sql/enc_neutro.sql`: o da 520 perdeu a alternativa "e"; o da 373 aceita só "minha", e não vale se a segunda parte for de outra pessoa ("… ou da autorização do Renato"). O hash do `neutro.mjs` em `integracao-d2/funcao/base.SHA256SUMS` acompanhou, senão o instalador do D2 pararia.
+
+`bash joana-classificacao/testes/rodar-sem-privado.sh` roda sem o solutions-tests: `intencao.mjs` e `veto.mjs` exatos da função em uso e o SQL com o md5 conferido, tirados do histórico deste repositório. Resultado em `evidencias/yeb1xteh.txt`: 27 de 27, SQL e paridade 5 de 5, 8 de 8 defeitos pegos.
+
+**Falta provar** (a rotina não alcança o solutions-tests):
+- 339, 373 e 520 com o **texto real**; aqui só com textos fictícios feitos dos trechos citados acima;
+- as **cinco** frases do parecer: só duas vieram na ordem. As outras cinco contraprovas novas são minhas, da mesma família;
+- `rodar.sh`, `integracao-d2/testes/rodar.sh` e o instalador do D2 com o hash novo.
+
+Observação para o D3: a vírgula continua abrindo oração, então "O Bruno vai testar, validar em laboratório primeiro." ainda sai como trabalho. Não mexi: não foi pedido e pode mudar a 520 real.
 
 ## Limites e achados para o D3
 1. O texto do limite foi corrigido na função (JS): o banco ainda manda "limite de N"; a função diz que N é o uso. O teto só aparece se o banco mandar `teto` (hoje não manda). Pôr o teto no banco exige mexer em `joana_encaminhar`, que é uma das 15 funções do pacote do D2: fica para depois.

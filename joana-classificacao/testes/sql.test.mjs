@@ -18,19 +18,28 @@ const CORPUS = [...inc,
   "Encaminhe ao D1: tela de login, após a entrega ao D3, se o Bruno aprovar.", "Encaminhe ao D1: crie um botão de exportar na tela.", "Oi Joana, como está o pedido?",
   "Encaminhe ao D1: tela com validade de 30 dias.", "Encaminhe ao D1: validar CPF no cadastro.",
   "Encaminhe ao D1: tela de login depois que o Bruno validar em laboratório."];
+const D3 = [   // YEB1XTEH: condição real que a regra anterior soltava (as duas primeiras são do parecer do D3)
+  "Encaminhe ao D1: tela de login. O Bruno precisa testar e validar em laboratório primeiro.",
+  "Encaminhe ao D1: tela de login. É o que depende da autorização do Renato.",
+  "Encaminhe ao D1: tela de login. O titular vai revisar e validar em laboratório.",
+  "Encaminhe ao D1: tela de login. É o que depende da aprovação do Bruno.",
+  "Encaminhe ao D1: tela de login. É o que depende da sua assinatura.",
+  "Encaminhe ao D1: tela de login. É o que depende da minha assinatura ou da autorização do Renato.",
+  "Encaminhe ao D1: tela de login. É o que depende da minha assinatura e aprovação pelo Bruno."];
 test.before(() => { execFileSync("createdb", ["-T", "template0", DB]); psql("create schema joana_memoria; create schema estudio_joana;"); for (const r of ["anon", "authenticated"]) psql(`do $$ begin create role ${r}; exception when duplicate_object then null; end $$`);
   for (const f of ["_enc_norm", "_enc_condicao", "_enc_comando"]) arq(path.join(LEI, f + ".sql")); });
 test.after(() => execFileSync("dropdb", [DB]));
 const sqlCond = (t) => psql(`select joana_memoria._enc_condicao(${Q(t)})`) === "t";
 
 test("S-01 · antes: o banco e a função em uso concordam (e ambos acusam condição falsa nas 3 mensagens)", () => {
-  for (const t of CORPUS) assert.equal(sqlCond(t), velho.condicao(t) !== null, t);
+  for (const t of [...CORPUS, ...D3]) assert.equal(sqlCond(t), velho.condicao(t) !== null, t);
   for (const t of inc) assert.equal(sqlCond(t), true);
 });
 test("S-02 · enc_neutro.sql instala só sobre a base conferida; segunda vez PARA", () => {
   arq(path.join(AQ, "sql/enc_neutro.sql")); assert.match(arq(path.join(AQ, "sql/enc_neutro.sql"), false), /PARAR: _enc_condicao não é a base conferida/);
 });
 test("S-03 · depois: JS e SQL concordam frase a frase; as 3 mensagens deixam de ter condição; contraprovas continuam com condição", () => {
+  for (const t of D3) { assert.equal(sqlCond(t), true, "condição real (banco): " + t); assert.notEqual(novo.condicao(t), null, "condição real (função): " + t); }
   for (const t of CORPUS) assert.equal(sqlCond(t), novo.condicao(t) !== null, "paridade: " + t);
   for (const t of inc) assert.equal(sqlCond(t), false, t);
   for (const k of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 19, 20, 21, CORPUS.length - 1]) assert.equal(sqlCond(CORPUS[k]), true, "contraprova (condição): " + CORPUS[k]);

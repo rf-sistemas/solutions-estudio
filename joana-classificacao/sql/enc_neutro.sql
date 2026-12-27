@@ -11,8 +11,8 @@ create or replace function joana_memoria._enc_neutro(n text) returns text langua
   select regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(coalesce(n, ''),
     '\y(?:apos (?:a |sua )?|depois d[ae] (?:sua )?)(?:entrega|conclusao)(?: d[ao] d1)?,? (?:(?:ao|para o|pro|pra o) d3|para (?:a )?auditoria)\y', ' ', 'g'),
     '\ysem (?:ultrapassar|exceder|extrapolar|violar|ferir|desrespeitar|contrariar) (?:as |os |a |o )?(?:autorizacoes|autorizacao|permissoes|permissao|aprovacoes|aprovacao)(?: (?:assinadas?|vigentes?|concedidas?|dadas?|existentes?))?\y', ' ', 'g'),
-    '\y(?:o|do|no|com o) que depende d[ae] (?:minha |sua )?(?:assinatura|autorizacao|aprovacao)(?: (?:ou|e) (?:d[ae] )?(?:minha |sua )?(?:assinatura|autorizacao|aprovacao))?\y', ' ', 'g'),
-    '(^|[.!;:,\n] ?|\ye )(?:validar|valide|validem)(?: (?:tudo|isso|a entrega|o resultado))? (?:em|no) laboratorio\y', '\1 ', 'g'),
+    '\y(?:o|do|no|com o) que depende d[ae] minha (?:assinatura|autorizacao|aprovacao)(?: (?:ou|e) (?:d[ae] )?(?:minha )?(?:assinatura|autorizacao|aprovacao))?(?! (?:d[aeo]s?|pel[ao]s?)\y)\y', ' ', 'g'),
+    '(^|[.!;:,\n] ?)(?:validar|valide|validem)(?: (?:tudo|isso|a entrega|o resultado))? (?:em|no) laboratorio\y', '\1 ', 'g'),
     ' {2,}', ' ', 'g') $f$;
 
 create or replace function joana_memoria._enc_condicao(t text) returns boolean language sql immutable set search_path to 'pg_catalog', 'pg_temp' as $c$
