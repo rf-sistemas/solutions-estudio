@@ -60,10 +60,21 @@ const selo = (chave, r) => { const { selo: _, ...x } = r; return crypto.createHm
 const marcaSessao = (chave, ordem, sessao) => crypto.createHmac("sha256", chave).update(`PONTE-RESERVA-SESSAO/1:${ordem}|${sessao}`).digest("hex").slice(0, 32);
 export const pastaDe = (dados) => path.join(dados, "ponte", "reservas");
 const arquivoDe = (dados, ordem) => path.join(pastaDe(dados), ordem + ".json");
+/**
+ * C4 (D3, ORD-20261227-PH703TNK): `ponte` e `ponte/reservas` vêm do ramo, e o git guarda link simbólico. Só pasta de verdade serve; link ou arquivo no lugar
+ * para tudo antes de ler, gravar ou apagar, porque o caminho levaria para fora das reservas. @returns false se a pasta ainda não existe
+ */
+function pastaReal(dados) {
+  for (const d of [path.join(dados, "ponte"), pastaDe(dados)]) {
+    const s = fs.lstatSync(d, { throwIfNoEntry: false }); if (!s) return false;
+    if (!s.isDirectory()) throw new Error(path.relative(dados, d) + " não é pasta de verdade no ramo ponte-agentes: nenhuma reserva é lida, gravada ou apagada");
+  }
+  return true;
+}
 /** lê todas; a que não se lê ou não tem o selo da ponte volta em `ilegiveis` e vale como apagada: não segura nada, a dona não conclui com ela e a próxima reserva a retira */
 export function ler(dados, chave) {
   const d = pastaDe(dados), boas = [], ilegiveis = [];
-  for (const n of fs.existsSync(d) ? fs.readdirSync(d).sort() : []) {
+  for (const n of pastaReal(dados) ? fs.readdirSync(d).sort() : []) {
     try {
       const f = path.join(d, n); if (!fs.lstatSync(f).isFile()) throw 0;
       const r = JSON.parse(fs.readFileSync(f, "utf8")), ok = chave && r.selo === selo(chave, r);
@@ -116,10 +127,12 @@ export async function reservar(api, p, c, conferir, reg, x) {
     if (await viva(r, x, agora)) conflitos.push(k); else soltas.push(r.ordem);
   }
   if (conflitos.length) return { status: 409, erro: "recurso em uso por outra ordem; nada foi reservado", conflitos };
+  const ehPasta = (n) => fs.lstatSync(path.join(pastaDe(x.dados), n)).isDirectory(), mantidas = ilegiveis.filter(ehPasta), retiradas = ilegiveis.filter((n) => !mantidas.includes(n));   // C4: nada recursivo; subpasta fica e é avisada
+  if (mantidas.includes(p.codigo + ".json")) return { status: 409, erro: `há uma pasta no lugar da reserva desta ordem (ponte/reservas/${p.codigo}.json); retire-a do ramo (nada gravado)` };
   const atual = boas.find((r) => r.ordem === p.codigo);
-  const volta = { ordem: nova.ordem, finalidade: nova.finalidade, recursos, ate: nova.ate, ...(soltas.length ? { soltas } : {}), ...(ilegiveis.length ? { ilegiveis_retiradas: ilegiveis } : {}) };
+  const volta = { ordem: nova.ordem, finalidade: nova.finalidade, recursos, ate: nova.ate, ...(soltas.length ? { soltas } : {}), ...(retiradas.length ? { ilegiveis_retiradas: retiradas } : {}), ...(mantidas.length ? { pastas_mantidas: mantidas } : {}) };
   for (const o of soltas) apagar(x.dados, o);
-  for (const n of ilegiveis) fs.rmSync(path.join(pastaDe(x.dados), n), { recursive: true, force: true });
+  for (const n of retiradas) fs.unlinkSync(path.join(pastaDe(x.dados), n));   // unlink tira o próprio link, nunca o destino dele
   if (atual && atual.sessao === nova.sessao && atual.ate === nova.ate && canon(atual.recursos) === canon(recursos)) return { status: 200, ...volta };
   fs.mkdirSync(pastaDe(x.dados), { recursive: true }); fs.writeFileSync(arquivoDe(x.dados, p.codigo), JSON.stringify({ ...nova, selo: selo(chave, nova) }, null, 1) + "\n");
   return { status: 201, ...volta };
@@ -170,9 +183,10 @@ export async function conferirConclusao(api, p, detalhe, c, conferir, reg, x) {
   const banco = (a.banco || []).filter((b) => !r.recursos.includes(b)); return banco.length ? { status: 200, banco_sem_reserva: banco.slice(0, 40) } : null;
 }
 
-/** solta a reserva da ordem; só a do próprio agente */
+/** solta a reserva da ordem; só a do próprio agente. Roda depois que a Central já gravou a fase: pasta que não é de verdade dá false, não erro. */
 export function soltar(dados, codigo, agente, chave) {
-  const r = ler(dados, chave).boas.find((y) => y.ordem === codigo && y.agente === agente);
+  let boas; try { ({ boas } = ler(dados, chave)); } catch { return false; }
+  const r = boas.find((y) => y.ordem === codigo && y.agente === agente);
   if (r) apagar(dados, codigo); return !!r;
 }
 
@@ -181,8 +195,9 @@ export function soltar(dados, codigo, agente, chave) {
  * gravada por ESTA execução se choca com outra viva (duas execuções ao mesmo tempo). Choque que já estava no ramo não para a ponte.
  */
 export function choquesVivos(dados, minhas, agora = Date.now()) {
+  if (!minhas.length) return [];   // nada desta execução: pasta trocada por link no ramo não para as respostas dos outros pedidos
   const d = pastaDe(dados), l = [];
-  for (const n of fs.existsSync(d) ? fs.readdirSync(d) : []) try { const r = JSON.parse(fs.readFileSync(path.join(d, n), "utf8")); if (Array.isArray(r.recursos) && Date.parse(r.ate) > agora) l.push(r); } catch { /* ilegível: o "reservar" já recusa */ }
+  for (const n of pastaReal(dados) ? fs.readdirSync(d) : []) try { const f = path.join(d, n); if (!fs.lstatSync(f).isFile()) continue; const r = JSON.parse(fs.readFileSync(f, "utf8")); if (Array.isArray(r.recursos) && Date.parse(r.ate) > agora) l.push(r); } catch { /* ilegível: o "reservar" já recusa */ }
   return l.flatMap((a, i) => l.slice(i + 1).filter((b) => (minhas.includes(a.ordem) || minhas.includes(b.ordem)) && choque(a, b)).map((b) => [a.ordem, b.ordem]));
 }
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname) && process.argv[2] === "conferir") {

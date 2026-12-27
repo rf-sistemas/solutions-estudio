@@ -1,3 +1,4 @@
+== RC-01 a RP-11 (rodados em paralelo com as outras partes)
 ok 1 - RC-01 um só jeito de escrever cada recurso; caminho estranho, raiz inteira e curinga são recusados
 ok 2 - RC-02 cruzam: o mesmo, pasta que contém e pasta contida; nome parecido não cruza
 ok 3 - RC-03 finalidade: a do texto assinado, na regra da Central (d4_finalidade); sem marca vale o tipo
@@ -15,14 +16,26 @@ ok 14 - RP-08 impedimento solta; recusa ou falha da Central não solta
 ok 15 - RP-09 só a sessão que executa, em ordem executar deste agente, reserva
 ok 16 - RP-10 reserva mexida à mão no ramo vale como apagada: não segura nada, a dona não conclui com ela, e a próxima reserva a retira
 ok 17 - RP-11 sem a reserva no ramo público: sessão não aparece; o push leva reserva e resposta no mesmo commit, e também a retirada
-ok 18 - RP-12 corrida pelo MESMO arquivo, 5 vezes: sempre sobe uma reserva só
-ok 19 - RP-13 corrida por recursos DIFERENTES: as duas sobem, nenhuma se perde
-ok 20 - RP-14 dez pedidos disputando na mesma execução: um leva; choque antigo no ramo não para a ponte
-ok 21 - RP-15 (C1) identidade desligada com reserva guardada: segura só o que declarou, e só até vencer; quem venceu não atrapalha a conclusão
-ok 22 - RP-16 (C1) chave trocada: a do agente não muda nada; a da ponte invalida as reservas antigas sem parar ninguém
-ok 23 - RP-17 (C2) reserva antiga, com selo verdadeiro, recolocada no ramo: os dois nunca concluem com o mesmo arquivo
-ok 24 - RP-18 (C3) ordem aberta pelo pedido 'fase' reserva e conclui em exigir; outra sessão não toma a ordem; desligado não anota nada
-ok 25 - RP-19 ponte sem a chave das reservas: não reserva nem conclui em exigir, e diz o que falta; desligada, nada muda
-# tests 25
-# pass 25
+# tests 17
+# pass 17
+# fail 0
+== RP-12 a RP-19 (rodados em paralelo com as outras partes)
+ok 1 - RP-12 corrida pelo MESMO arquivo, 5 vezes: sempre sobe uma reserva só
+ok 2 - RP-13 corrida por recursos DIFERENTES: as duas sobem, nenhuma se perde
+ok 3 - RP-14 dez pedidos disputando na mesma execução: um leva; choque antigo no ramo não para a ponte
+ok 4 - RP-15 (C1) identidade desligada com reserva guardada: segura só o que declarou, e só até vencer; quem venceu não atrapalha a conclusão
+ok 5 - RP-16 (C1) chave trocada: a do agente não muda nada; a da ponte invalida as reservas antigas sem parar ninguém
+ok 6 - RP-17 (C2) reserva antiga, com selo verdadeiro, recolocada no ramo: os dois nunca concluem com o mesmo arquivo
+ok 7 - RP-18 (C3) ordem aberta pelo pedido 'fase' reserva e conclui em exigir; outra sessão não toma a ordem; desligado não anota nada
+ok 8 - RP-19 ponte sem a chave das reservas: não reserva nem conclui em exigir, e diz o que falta; desligada, nada muda
+# tests 8
+# pass 8
+# fail 0
+== RP-20 a RP-23 (rodados em paralelo com as outras partes)
+ok 1 - RP-20 (C4) ponte/reservas trocada por link simbólico ou por arquivo: reservar e concluir são recusados e nada do destino é lido, gravado ou apagado
+ok 2 - RP-21 (C4) a pasta ponte inteira trocada por link simbólico: a reserva é recusada e as reservas do destino ficam como estavam
+ok 3 - RP-22 (C4) limpeza sem apagar recursivo: sai o arquivo ilegível e o próprio link; o destino do link e a subpasta ficam, e a reserva nova vale
+ok 4 - RP-23 (C4) com o link no ramo, a ponte segue: avisar conclui com aviso, desligado não muda, as respostas sobem; reserva desta execução não sobe por cima de link
+# tests 4
+# pass 4
 # fail 0

@@ -23,4 +23,12 @@ ok  C2: reserva morta barra a dona de verdade: pego por RP-15, RP-17
 ok  C3: fase não anota a sessão: pego por RP-18
 ok  C3: fase toma a ordem de outra sessão: pego por RP-18
 ok  C3: anota mesmo desligada: pego por RP-18
-25 de 25 defeitos pegos
+ok  C4: link ou arquivo aceito no lugar da pasta: pego por RP-20, RP-21, RP-23
+ok  C4: a conferência segue o link: pego por RP-20, RP-21, RP-23
+ok  C4: só ponte/reservas é conferida: pego por RP-21
+ok  C4: só ponte é conferida: pego por RP-20, RP-23
+ok  C4: limpeza volta a apagar recursivo: pego por RP-22
+ok  C4: pasta no lugar da reserva não é vista antes: pego por RP-22
+ok  C4: soltar vira erro depois da Central: pego por RP-23
+ok  C4: link no ramo para a ponte inteira: pego por RP-23
+33 de 33 defeitos pegos
