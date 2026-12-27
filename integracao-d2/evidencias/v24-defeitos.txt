@@ -1,0 +1,3 @@
+✔ v24: missão endereçada ao D2 vai ao D1: pego por D2-19
+✔ v24: missão que cita o D2 assina o texto trocado: pego por D2-19
+defeitos: 2 pegos, 0 não pegos

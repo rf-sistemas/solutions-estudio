@@ -1,0 +1,20 @@
+✔ a função pergunta 'Encaminho ao D1?' a pedido do D2: pego por D2-05
+✔ afirmação falsa sobre o D2 passa: pego por D2-15
+✔ autorização assina o texto trocado: pego por D2-01
+✔ auxiliar aberta a todos: pego por D2-13
+✔ correção do D2 abre janela do D1: pego por D2-16
+✔ correção do D3 vai ao D1: pego por D2-01
+✔ emissor do ciclo não conhece o D2: pego por D2-01
+✔ executor pode mudar depois: pego por D2-06
+✔ fila do D3 ignora o D2: pego por D2-16
+✔ janela do D1 serve ao D2: pego por D2-17
+✔ ligação não conferida: pego por D2-04
+✔ menção ao D2 vira destino: pego por D2-05
+✔ nasce ligado: pego por D2-04
+✔ ordem vencida do D2 prende o agente: pego por D2-11
+✔ pergunta sobre o D2 segura o ciclo: pego por D2-07
+✔ recibo diz D1: pego por D2-01
+✔ tarefa criada em nome do D1: pego por D2-01
+✔ trabalho do D2 abre janela do D1: pego por D2-09
+✔ veto falando do D2 não é lido: pego por D2-17
+defeitos: 19 pegos, 0 não pegos

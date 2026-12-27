@@ -1,0 +1,16 @@
+// guarda de arquivos em paralelo, com git real em pasta descartável: node --test integracao-d2/testes/paralelo.test.mjs
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process";
+const P = path.join(import.meta.dirname, "../paralelo/paralelo.mjs"), T = fs.mkdtempSync(path.join(os.tmpdir(), "par-")), g = (...a) => execFileSync("git", ["-C", T, "-c", "user.name=x", "-c", "user.email=x@x", "-c", "commit.gpgsign=false", ...a], { encoding: "utf8", stdio: "pipe" }).trim();
+const L = Array.from({ length: 30 }, (_, k) => "linha " + k), arq = { "m/a.mjs": L, "m/b.mjs": L, "ponte/v2/chaves/dev1-rotina.json": ["{}"] }, grava = (f, l) => { fs.mkdirSync(path.dirname(path.join(T, f)), { recursive: true }); fs.writeFileSync(path.join(T, f), l.join("\n") + "\n"); };
+g("init", "-q", "-b", "main"); for (const [f, l] of Object.entries(arq)) grava(f, l); g("add", "-A"); g("commit", "-qm", "base"); g("update-ref", "refs/remotes/origin/main", "HEAD");
+const ramo = (n, muda) => { g("checkout", "-q", "main"); g("checkout", "-qB", "t"); for (const [f, i, v] of muda) { const l = [...(arq[f] || L)]; l[i] = v; grava(f, l); } g("add", "-A"); g("commit", "-qm", n); g("update-ref", "refs/remotes/origin/" + n, "HEAD"); return g("rev-parse", "HEAD"); };
+const ver = (r, ...o) => { const x = spawnSync("node", [P, T, r, ...o], { encoding: "utf8" }); return { st: x.status, ...JSON.parse(x.stdout) }; };
+test("livre, cruza sem conflito, conflito real, reservado, planejado, mesclado e histórico incompleto", () => {
+  ramo("claude/d1-x", [["m/a.mjs", 3, "D1"]]);
+  let s = ramo("entrega/ord-1", [["m/b.mjs", 3, "D2"]]), r = ver(s); assert.deepEqual([r.st, r.conflito, r.cruzam], [0, [], []]);
+  s = ramo("entrega/ord-2", [["m/a.mjs", 25, "D2"]]); r = ver(s); assert.deepEqual([r.st, r.cruzam], [0, [{ ramo: "origin/claude/d1-x", arquivos: ["m/a.mjs"] }]]);
+  g("update-ref", "-d", "refs/remotes/origin/entrega/ord-2"); s = ramo("entrega/ord-3", [["m/a.mjs", 3, "D2"]]); r = ver(s); assert.deepEqual([r.st, r.ok, r.conflito], [3, false, [{ ramo: "origin/claude/d1-x", arquivos: ["m/a.mjs"] }]]);
+  s = ramo("entrega/ord-4", [["ponte/v2/chaves/dev1-rotina.json", 0, "x"]]); r = ver(s); assert.deepEqual([r.st, r.reservados], [3, ["ponte/v2/chaves/dev1-rotina.json"]]);
+  r = ver("main", "--planejo", "m/"); assert.ok(r.st === 0 && r.cruzam.some((x) => x.ramo === "origin/claude/d1-x")); for (const f of ["custodia/chaves-ordens.json", "custodia/ordens-core.mjs", ".github/workflows/ponte-agentes.yml"]) assert.equal(ver("main", "--planejo", f).st, 3, f);
+  for (const x of ["entrega/ord-1", "entrega/ord-3", "entrega/ord-4"]) g("update-ref", "-d", "refs/remotes/origin/" + x); g("update-ref", "refs/remotes/origin/main", "refs/remotes/origin/claude/d1-x"); s = ramo("entrega/ord-5", [["m/a.mjs", 3, "D2"]]); r = ver(s); assert.deepEqual([r.st, r.conflito[0].ramo], [3, "origin/main"], "já mesclado: o conflito é com o main");
+  assert.equal(ver("nao-existe").st, 2); const S = T + "-raso"; execFileSync("git", ["clone", "-q", "--depth", "1", "file://" + T, S], { stdio: "pipe" }); assert.equal(spawnSync("node", [P, S, "HEAD"]).status, 2); fs.rmSync(S, { recursive: true }); fs.rmSync(T, { recursive: true }); });

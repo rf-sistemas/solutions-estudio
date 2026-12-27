@@ -35,7 +35,8 @@ if (cmd === "conferir") {
   const raiz = path.resolve(a1 || "."), d = pasta(agente), r = { agente, ok: true, problemas: [] };
   const sha = (f) => fs.existsSync(f) ? crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex") : null;
   try { r.commit = execFileSync("git", ["-C", raiz, "rev-parse", "HEAD"], { encoding: "utf8" }).trim(); } catch { r.commit = null; r.problemas.push("não é um checkout git"); }
-  r.instrucoes_sha256 = sha(path.join(raiz, "docs/acionamento/dev1-rotina.md")); if (!r.instrucoes_sha256) r.problemas.push("docs/acionamento/dev1-rotina.md ausente");
+  const guia = `docs/acionamento/${agente === "dev1-claude" ? "dev1-rotina" : agente}.md`;   // cada rotina confere as instruções dela
+  r.instrucoes_sha256 = sha(path.join(raiz, guia)); if (!r.instrucoes_sha256) r.problemas.push(guia + " ausente");
   r.agente_mjs_sha256 = sha(path.join(raiz, "ponte/v2/agente.mjs")); r.ordens_core_sha256 = sha(path.join(raiz, "custodia/ordens-core.mjs"));
   r.sessao = process.env.CLAUDE_CODE_SESSION_ID || null; r.node = process.version;
   try {

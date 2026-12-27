@@ -13,8 +13,9 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
-import { sessaoDaFase } from "./sessao.mjs";
-import { iniciar, fases, conferirOrdens, podeSemCifra, registro } from "./inicio.mjs";
+import { sessaoDaFase, sessaoReal } from "./sessao.mjs";
+import { iniciar, fases, conferirOrdens, podeSemCifra, registro, retomada, ABERTURA } from "./inicio.mjs";
+import * as R from "./recursos.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
 const DADOS = path.resolve(process.argv[2] || ".");
@@ -38,7 +39,7 @@ function cadastro(agente) {
 }
 function cliente(c) {
   if (!c.token || !c.chave) throw new Error(`faltam os segredos ${c.segredos}_TOKEN e ${c.segredos}_HMAC`);
-  const selar = (corpo) => ({ ...corpo, integridade: { alg: "HMAC-SHA256", emissor: c.agente, chave_id: "k1", assinatura: hmac(c.chave, canon(corpo)) } });
+  const selar = (corpo) => ({ ...corpo, integridade: { alg: "HMAC-SHA256", emissor: c.emissor || c.agente, chave_id: "k1", assinatura: hmac(c.chave, canon(corpo)) } });
   return { chamar: async (metodo, rota, corpo) => {
     const r = await fetch(BASE + rota, { method: metodo, headers: { Authorization: "Bearer " + c.token, "Content-Type": "application/json" }, body: corpo ? JSON.stringify(selar(corpo)) : undefined });
     const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch { d = { txt: txt.slice(0, 500) }; }
@@ -170,6 +171,12 @@ async function conferidor() {
   return (ord, assinatura) => K.conferirOrdem(ord, assinatura, ctx);
 }
 
+/** reserva de recursos (recursos.mjs): modo, chave da ponte e cliente de cada agente do registro */
+function contextoRecursos() {
+  const de = (agente) => { for (const n of fs.readdirSync(path.join(AQUI, "chaves")).filter((x) => x.endsWith(".json")).sort()) { try { const k = cadastro(n.slice(0, -5)); if (k.agente === agente && k.chave) return k; } catch { /* identidade desligada */ } } return null; };
+  return { dados: DADOS, modo: R.modo(path.join(AQUI, "recursos-modo.json")), chave: R.chaveDaPonte(process.env.PONTE_RESERVAS_HMAC), apiDe: (a) => cliente(de(a)) };
+}
+
 async function processar(p, c, reg) {
   const linhas = []; const log = (m) => { const l = new Date().toISOString() + " " + m; linhas.push(l); console.log(l.replace(/TSK-[0-9A-Z-]+/g, "TSK-…")); };
   let resultado = null, erro = null;
@@ -192,9 +199,22 @@ async function processar(p, c, reg) {
     }
     else if (p.acao === "iniciar") resultado = await iniciar(api, p, c.agente, chavePedido(c).toString("base64"), await conferidor(), reg);   // D4: chave + ordens + "recebida" num pedido só
     else if (p.acao === "fases") resultado = await fases(api, p, c.agente, await conferidor(), reg);   // D4: fases de abertura em sequência, para na primeira recusa
+    else if (p.acao === "reservar") resultado = await R.reservar(api, p, c, await conferidor(), reg, contextoRecursos());
     else if (p.acao === "fase") {
       if (!/^ORD-[0-9A-Z-]{6,30}$/.test(String(p.codigo || ""))) throw new Error("código de ordem inválido");
-      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
+      const x = contextoRecursos(); let aviso = null;
+      if (p.fase === "conclusao" && x.modo !== "desligado") {
+        try { aviso = await R.conferirConclusao(api, p, String(p.detalhe || "").slice(0, 2000), c, await conferidor(), reg, x); }
+        catch (e) { aviso = { status: 409, erro: String(e?.message || e) }; }
+        if (aviso?.status === 409 && x.modo === "exigir") return { resultado: { ...aviso, erro: aviso.erro + " (conclusão não registrada)" }, erro, log: linhas };   // nada foi à Central
+      }
+      const toma = x.modo !== "desligado" && await retomada(api, p, c.agente, await conferidor(), reg);   // C5: lido ANTES de gravar; depois da fase o estado já não diz
+      const incerta = () => { if (toma) reg.anotar(p.codigo, sessaoReal(p.sessao), ABERTURA[Math.max(0, ABERTURA.indexOf(p.fase) - 1)]); };   // como em `fases`: a Central pode ter gravado
+      try { resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) }); } catch (e) { incerta(); throw e; }   // D5 S-1: a sessão real do pedido assinado
+      if (resultado.status >= 500) incerta();
+      if (x.modo !== "desligado" && resultado.status === 201) reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase, toma);   // C3: quem abre por "fase" também reserva e conclui
+      if (aviso) resultado.aviso_recursos = aviso;
+      if (x.modo !== "desligado" && resultado.status === 201 && ["conclusao", "impedimento"].includes(p.fase)) resultado.reserva_solta = R.soltar(DADOS, p.codigo, c.agente, x.chave);
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }

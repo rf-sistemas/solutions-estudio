@@ -1,0 +1,7 @@
+# RP-20 a RP-23 com o recursos.mjs do commit 1d2b381 (antes da correção): todos precisam falhar
+not ok 1 - RP-20 (C4) ponte/reservas trocada por link simbólico ou por arquivo: reservar e concluir são recusados e nada do destino é lido, gravado ou apagado
+not ok 2 - RP-21 (C4) a pasta ponte inteira trocada por link simbólico: a reserva é recusada e as reservas do destino ficam como estavam
+not ok 3 - RP-22 (C4) limpeza sem apagar recursivo: sai o arquivo ilegível e o próprio link; o destino do link e a subpasta ficam, e a reserva nova vale
+not ok 4 - RP-23 (C4) com o link no ramo, a ponte segue: avisar conclui com aviso, desligado não muda, as respostas sobem; reserva desta execução não sobe por cima de link
+# pass 0
+# fail 4

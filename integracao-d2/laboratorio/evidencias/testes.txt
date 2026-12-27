@@ -1,0 +1,19 @@
+bancada e9b3b6c · Central pts-hml 916b55f · PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1) · Node v22.24.0
+✔ LI-01 ciclo do D2: iniciar, abrir, reservar, entregar, concluir e nota, tudo aceito pela Central real com o selo d2-hml
+✔ LI-02 paralelo: D1 e D2 na mesma rodada da ponte, cada um com a sua ordem, sessão, selo e arquivos; as entregas se juntam
+✔ LI-03 identidade: um não vê nem grava na ordem do outro
+✔ LI-04 mesmo arquivo: o D2 recebe 409 com quem está usando; quando o D1 conclui, o D2 reserva
+✔ LI-05 mesma tarefa: com ordem do D1 aberta, a Central real não aceita a do D2 (trava do D6)
+✔ LI-06 C4 com o D2: link simbólico no lugar da reserva não faz a ponte apagar nada fora da pasta
+✔ LI-07 C5 com o D2: ordem impedida e reaberta por ordem assinada; a sessão nova abre por 'fase', reserva e conclui, e a antiga não
+✔ LI-08 modos: desligado (como nasce) conclui sem reserva; avisar conclui com aviso; exigir barra sem gravar na Central
+✔ RE-01 instalado e desligado: o D2 é recusado pela Central, nada é gravado, e o D1 trabalha normalmente
+✔ RE-02 parar o D2 no meio (desligar.sql): ele não grava mais, o D1 conclui; a reserva dele segura só o que declarou; para religar, primeiro se cancela a ordem dele, e aí a reserva solta
+✔ RE-03 com ordem do D2 presa e D2 desligado: reserva em 'desligado' libera o D1 na hora, sem apagar nada
+✔ RE-04 segredos do D2 ausentes na ponte, ou identidade desligada: só o D2 para
+✔ RE-05 credencial do D2 trocada no registro (vazou): o token antigo deixa de valer na hora
+✔ RE-06 chave das reservas trocada: as antigas deixam de valer, ninguém fica preso e a dona pede de novo
+✔ RE-07 voltar o código da ponte ao main de hoje, com reservas guardadas no ramo: o D1 abre e conclui como antes; o D2 é recusado, sem gravar nada
+✔ RE-08 banco: instalar não liga nada e a volta devolve tudo idêntico; com histórico do D2 a volta para e desligar basta
+✔ RE-09 o workflow entrega à ponte os cinco segredos que as duas entregas pedem, cada um uma vez, e confere as reservas antes de subir
+total: 17 ok, 0 falhas

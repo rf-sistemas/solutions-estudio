@@ -1,0 +1,17 @@
+✔ workflow entrega os segredos do D1, do D2 e das reservas
+✔ workflow confere as reservas antes de subir
+✔ a ponte sela com o emissor da identidade
+✔ pacote do D2 igual ao que ele entregou
+✔ SQL gerado igual ao gerador
+✔ delegação da Joana inclui o D2
+… identidade d2-rotina na ponte: ATIVAR.md passos 5 e 7 (chaves geradas pelo Renato)
+… reserva de recursos: desligada; ligar em 'avisar' primeiro (RECURSOS.md)
+
+Não dá para conferir daqui:
+· GitHub, ambiente ponte: PTS_D2_TOKEN, PTS_D2_HMAC e PONTE_RESERVAS_HMAC (Renato)
+· Supabase: PTS_HMAC_D2_HML, igual ao PTS_D2_HMAC; CENTRAL_FIRE_URL_DESENVOLVEDOR_2 e CENTRAL_FIRE_TOKEN_DESENVOLVEDOR_2 (Renato)
+· HML: sql/conferir.sql com 15 iguais, na hora de instalar (sessão assistida)
+· Rotina do D2 criada com as duas PONTE_D2_ROTINA_* (Renato)
+· Janela e delegação de janelas com o D2 (Renato, passkey)
+
+coerente; 2 passo(s) por fazer neste repositório

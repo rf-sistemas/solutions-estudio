@@ -50,6 +50,8 @@ export function registro(segredo, linhas = []) {
     /** @returns { minha: true | false | null (ninguém anotado), n: índice da última fase confirmada desta sessão } */
     ver(codigo, sessao) { const d = donas.get(h(codigo)); if (!d) return { minha: null, n: -1 }; const n = ABERTURA.findIndex((f) => h(codigo, sessao, f) === d); return { minha: n >= 0, n }; },
     anotar(codigo, sessao, fase) { const k = h(codigo), d = h(codigo, sessao, fase); donas.set(k, d); marca = ` dona=${k}.${d}`; },
+    /** C3 (D3, ORD-20261227-CV05MPW2): fase de abertura gravada pelo pedido `fase`. Não volta fase nem toma a ordem de outra sessão, salvo ordem retomada (C5). */
+    anotarFase(codigo, sessao, fase, retomada = false) { const i = ABERTURA.indexOf(fase), { minha, n } = this.ver(codigo, sessao); if (sessao && i >= 0 && (retomada || (minha !== false && i > n))) this.anotar(codigo, sessao, fase); },
     marca: () => marca,
   };
 }
@@ -61,6 +63,19 @@ export function proximas(o, agente, sessao, reg) {
   const { minha, n } = reg.ver(o.codigo, sessao);
   if (o.estado === "recebida" && minha !== false) return ABERTURA.slice(n >= 1 ? 2 : 1);   // sem dona anotada: a primeira sessão que seguir vira a dona
   return o.estado === "em_execucao" && minha ? [] : null;
+}
+
+/**
+ * C5: a ordem anotada para outra sessão foi retomada? Só se a Central a mostra AGORA, antes da fase, pendente ou acionada (a mesma regra de `fases`): começa um
+ * ciclo novo e a sessão que a abre pelo pedido `fase` vira a dona. Sem resposta clara da Central: erro, nada gravado; o agente manda a mesma fase de novo.
+ */
+export async function retomada(api, p, agente, conferir, reg) {
+  const sessao = sessaoReal(p.sessao);
+  if (!sessao || !ABERTURA.includes(p.fase) || reg.ver(p.codigo, sessao).minha !== false) return false;
+  const l = await api.chamar("GET", "/pts/v1/ordens").catch(() => null);
+  if (l?.status !== 200 || !Array.isArray(l.d?.ordens)) throw new Error("não consegui conferir se a ordem foi retomada (nada gravado; mande a mesma fase de novo)");
+  await conferirOrdens(l.d.ordens, agente, conferir);
+  return proximas(l.d.ordens.find((o) => o.codigo === p.codigo), agente, sessao, reg) !== null;
 }
 
 /**

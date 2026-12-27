@@ -1,0 +1,8 @@
+ordem de instalação: tanto faz, bancos iguais
+isolamento_conferir em a0: {"ok": true, "sem_trava": []}
+isolamento_conferir em a1: {"ok": true, "sem_trava": []}
+isolamento_conferir em a2: {"ok": true, "sem_trava": []}
+antes (D4, sem D2): 33 ok, 1 falhas
+depois (D4, com D2): 33 ok, 1 falhas
+IGUAL, teste a teste
+✖ PV-11 próxima versão do D1: se ela regravar uma porta sem a trava, a conferência acusa, e aplicar o arquivo de novo corrige só essa porta

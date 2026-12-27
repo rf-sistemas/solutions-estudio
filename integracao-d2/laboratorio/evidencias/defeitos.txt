@@ -1,0 +1,16 @@
+✔ conclusão sem conferir a reserva: pego por LI-04
+✔ desligar deixa o emissor ativo: pego por RE-02
+✔ identidade desligada continua valendo: pego por RE-04
+✔ ligar não ativa o emissor d2-hml: pego por LI-01
+✔ limpeza segue link (C4): pego por LI-06
+✔ nasce exigindo: pego por LI-08
+✔ reserva não sai na conclusão: pego por LI-01
+✔ reserva perguntada à Central com a credencial de quem pede: pego por RE-02
+✔ selo com o nome do agente, como era antes: pego por LI-01
+✔ sessão do 'reservar' não vai no pedido: pego por LI-01
+✔ sessão nova não vira dona da ordem retomada (C5): pego por LI-07
+✔ volta deixa resto no banco: pego por RE-08
+✔ workflow não leva a pasta de reservas: pego por LI-01
+✔ workflow sem a chave das reservas: pego por LI-04
+✔ workflow sem o token do D2: pego por RE-09
+defeitos: 15 pegos, 0 não pegos

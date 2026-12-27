@@ -1,0 +1,13 @@
+✔ o ramo parte do main 19a62e4
+✔ reserva com C1 a C5 (12c488c): arquivos idênticos aos entregues
+✔ pacote do D2 (ec71f3f): arquivos idênticos aos entregues
+✔ nos 2 arquivos comuns, só a soma das duas entregas
+✔ fora disso, só a pasta do laboratório mudou
+✔ nada ligado
+entrega confere
+
+conferir-entrega.test.mjs:
+✔ CE-01 esta entrega confere
+✔ CE-02 acusa: C4 desfeito
+✔ CE-03 os dois formatos valem, e os dois leitores do Estúdio os leem
+✔ CE-04 recusa parecer: só o veredito, sem referências

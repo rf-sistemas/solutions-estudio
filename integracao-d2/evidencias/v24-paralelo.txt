@@ -1,0 +1,5 @@
+✔ livre, cruza sem conflito, conflito real, reservado, planejado, mesclado e histórico incompleto (1035.706546ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
