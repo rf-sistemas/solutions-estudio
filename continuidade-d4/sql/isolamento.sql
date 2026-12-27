@@ -32,8 +32,17 @@ begin
   if a is not null and b is not null and a <> b then return null; end if;
   select solicitante into q from estudio_joana.pedidos where protocolo = coalesce(a, b); return q;
 end $$;
-create or replace function joana_memoria._isol_autorizado(p_dono uuid, q uuid, p_alcance text) returns boolean language sql stable set search_path = joana_memoria, pg_temp as $$
+-- o que está registrado: último ato do dono para a pessoa e o alcance (é o que a porta de autorizar e revogar consulta)
+create or replace function joana_memoria._isol_registrada(p_dono uuid, q uuid, p_alcance text) returns boolean language sql stable set search_path = joana_memoria, pg_temp as $$
   select coalesce((select a.acao = 'autorizar' from joana_memoria.autorizacoes a where a.pessoa = q and a.dono = p_dono and a.alcance = p_alcance order by a.id desc limit 1), false) $$;
+-- o que vale agora (B-3 do D3): registrada E com o acesso da pessoa ao projeto em vigor. Projeto e conversa: aquele projeto; global: ao menos um projeto. O titular não depende de cadastro
+create or replace function joana_memoria._isol_autorizado(p_dono uuid, q uuid, p_alcance text) returns boolean language plpgsql stable set search_path = joana_memoria, pg_temp as $$
+declare pj text; begin
+  if not _isol_registrada(p_dono, q, p_alcance) then return false; end if;
+  if _isol_titular(q) then return true; end if;
+  if p_alcance = 'global' then return exists (select 1 from estudio_joana.acessos a where a.pessoa = q and a.revogado_em is null and estudio_joana._membro(a.projeto, q, 'ver') is null); end if;
+  if p_alcance like 'projeto:%' then pj := substr(p_alcance, 9); else select projeto into pj from estudio_joana.pedidos where protocolo = substr(p_alcance, 10); end if;
+  return pj is not null and estudio_joana._membro(pj, q, 'ver') is null; end $$;
 -- a conversa é de quem a escreveu, enquanto o acesso dele ao projeto valer
 create or replace function joana_memoria._isol_conversa(q uuid, p_protocolo text) returns boolean language plpgsql stable set search_path = joana_memoria, pg_temp as $$
 declare d uuid; pj text; begin
@@ -81,7 +90,7 @@ begin
     if not exists (select 1 from estudio_joana.pedidos where protocolo = substr(alc, 10) and solicitante = eu) then return jsonb_build_object('status', 403, 'erro', 'só o dono da conversa autoriza'); end if;
   elsif not _isol_titular(eu) then return jsonb_build_object('status', 403, 'erro', 'só o titular autoriza a memória'); end if;
   if op = 'autorizar' and not exists (select 1 from auth.users u where u.id = quem) then return jsonb_build_object('status', 404, 'erro', 'pessoa desconhecida'); end if;
-  if _isol_autorizado(eu, quem, alc) = (op = 'autorizar') then return jsonb_build_object('status', 200, 'repetida', true); end if;
+  if _isol_registrada(eu, quem, alc) = (op = 'autorizar') then return jsonb_build_object('status', 200, 'repetida', true); end if;
   insert into autorizacoes (dono, pessoa, alcance, acao) values (eu, quem, alc, op) returning id into n; return jsonb_build_object('status', 201, 'id', n);
 end $f$;
 

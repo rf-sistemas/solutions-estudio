@@ -1,5 +1,5 @@
 #!/bin/bash
-# Defeitos plantados: cada um tem de ser pego pelo teste indicado. Tudo numa bancada só
+# [SO='^PV-18'] Defeitos plantados: cada um tem de ser pego pelo teste indicado. Tudo numa bancada só
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e; n=0; J=$X/j; mkdir -p "$J"
 # tipo ~ teste ~ trecho ~ troca
 cat > "$J/lista" <<'L'
@@ -54,6 +54,10 @@ iso~PV-06~before update or delete on joana_memoria.autorizacoes~before delete on
 iso~PV-10~like '%joana_memoria._isol_%' then continue; end if;   -- já~like '%nunca%' then continue; end if;   -- já
 iso~PV-12~if n <> (t->>2)::int then~if false then
 iso~PV-11~union select n.nome from n where not n.trava~union select n.nome from n where false
+iso~PV-18~  return pj is not null and estudio_joana._membro(pj, q, 'ver') is null; end $$;~  return true; end $$;
+iso~PV-18~then return exists (select 1 from estudio_joana.acessos a where~then return true or exists (select 1 from estudio_joana.acessos a where
+iso~PV-18~if _isol_registrada(eu, quem, alc) = (op~if _isol_autorizado(eu, quem, alc) = (op
+iso~PV-18~  if _isol_titular(q) then return true; end if;~
 L
 cat > "$J/p.mjs" <<'P'
 import fs from "node:fs"; const [de, para, i] = process.argv.slice(2), l = fs.readFileSync(process.env.J + "/lista", "utf8").split("\n")[i].split("~"), t = fs.readFileSync(de, "utf8"); if (t.split(l[2]).length < 2) { console.error("ÂNCORA AUSENTE " + l[2]); process.exit(1); } fs.writeFileSync(para, t.replace(l[2], () => l[3] || ""));
@@ -62,4 +66,4 @@ export J; um() { local i=$1 tipo=$2 t=$3 F=$FUNCAO M=cj; if [ $tipo = js ]; then
   elif [ $tipo = iso ]; then node "$J/p.mjs" "$CD/sql/isolamento.sql" "$J/s$i.sql" $i || { echo "ERRO $i"; return; }; chmod -R a+rX "$X"; M=cjm$i; $PSQL -q -c "create database $M template cj_sem" && $PSQL -1 -d $M -q -v ON_ERROR_STOP=1 -f "$J/s$i.sql" > "$J/i$i" 2>&1 || { grep -q PARAR "$J/i$i" && echo "pego $((i+1)) ($t) na instalação" || { echo "ERRO $((i+1)) ($t) instalação"; tail -2 "$J/i$i"; }; return; }
   else node "$J/p.mjs" "$CD/sql/continuidade.sql" "$J/s$i.sql" $i || { echo "ERRO $i"; return; }; chmod -R a+rX "$X"; M=cjm$i; $PSQL -q -c "create database $M template cj0" && $PSQL -1 -d $M -q -v ON_ERROR_STOP=1 -f "$J/s$i.sql" > /dev/null && $PSQL -q -d $M -f "$X/cont/ligar.sql" || { echo "ERRO $i instalação"; return; }; fi
   local A=continuidade; case $t in PV*) A=isolamento; [ $tipo = iso ] && cp "$J/s$i.sql" "$J/iso$i.sql";; *) t=CJ-$t;; esac; FUNCAO=$F MOLDE_CJ=$M ISO=${tipo/iso/$J/s$i.sql} node --test --experimental-strip-types --no-warnings --test-name-pattern="^$t" "$CQ/$A.test.mjs" > "$J/o$i" 2>&1 && echo "ESCAPOU $((i+1)) ($t)" || { grep -qE "AssertionError|duplicate key|Missing expected" "$J/o$i" && echo "pego $((i+1)) ($t)" || { echo "ERRO $((i+1)) ($t)"; grep -m3 -iE "error" "$J/o$i"; }; }; }
-i=0; while IFS='~' read -r tipo t _; do if [ $tipo = js ]; then um $i $tipo $t & else um $i $tipo $t & sleep 0.3; fi; i=$((i+1)); [ $((i % 4)) = 0 ] && wait; done < "$J/lista"; wait
+i=0; while IFS='~' read -r tipo t _; do [[ $t =~ ${SO:-.} ]] || { i=$((i+1)); continue; }; if [ $tipo = js ]; then um $i $tipo $t & else um $i $tipo $t & sleep 0.3; fi; i=$((i+1)); [ $((i % 4)) = 0 ] && wait; done < "$J/lista"; wait

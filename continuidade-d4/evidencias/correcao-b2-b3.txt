@@ -1,0 +1,36 @@
+Correções B-2 e B-3 do parecer D3 · 27/12/2026 · só os pontos alterados
+
+B-2 · diferença entre 34c6b67 e 284a471 (arquivo único)
+--- a/protocolo/joana-integral/v18/mcp-estudio-v31/index.ts
++++ b/protocolo/joana-integral/v18/mcp-estudio-v31/index.ts
+-  const portaPainel = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_integral_painel", { op, p }) as any);
++  const portaPainel = async (op: string, p: Record<string, unknown>) => ok(await admin.rpc("joana_integral_painel", { op, p: { ...p, login_mcp: uid } }) as any);
+
+B-2 · bash testes/mcp-painel.sh (Deno 2.1.4, entrada e módulos lidos do GitHub por commit)
+✔ MP-01 o achado: com o isolamento instalado, a entrada de hoje (34c6b67) perde o painel; a nova devolve o painel, com o login do MCP
+✔ MP-02 a visão geral (continuidade da Joana no ChatGPT) segue trazendo o painel
+✔ MP-03 publicada antes do banco: com o banco de hoje, sem isolamento, a entrada nova entrega o mesmo painel que a atual
+✔ MP-04 sem login ou com o login desligado, nada chega às portas
+
+B-3 · FILTRO='^PV-(05|06|07|08|10|13|18)' bash testes/rodar.sh
+✔ PV-05 autorização do dono abre só o que foi autorizado e a revogação fecha na hora
+✔ PV-06 só o dono autoriza: ninguém libera o que é de outro, nem para si; o registro não se altera
+✔ PV-07 projeto: a busca da conversa não atravessa projeto, e a autorização de um projeto não abre outro
+✔ PV-08 permissão retirada: quem perde o acesso ao projeto deixa de receber até o próprio histórico
+✔ PV-10 instalar e voltar: cada porta volta idêntica; repetir não muda nada; autorizações dadas ficam guardadas
+matriz: 27 segredos, 3 pessoas, 3 rodadas, 801 leituras, 0 vazamentos e 0 faltas
+✔ PV-13 matriz: 3 pessoas, todas as fontes e todas as leituras; cada segredo só chega a quem a regra permite, antes e depois de autorizar e revogar
+✔ PV-18 autorização não sobrevive à perda do acesso: projeto, conversa e global fecham na hora, sem fechar o que segue valendo; revogar sem acesso fica registrado
+7 ok, 0 falhas
+
+B-3 · contraprova: PV-18 com o isolamento.sql anterior (d88127e) tem de falhar
+✖ PV-18 autorização não sobrevive à perda do acesso: projeto, conversa e global fecham na hora, sem fechar o que segue valendo; revogar sem acesso fica registrado
+0 ok, 1 falhas
+
+B-3 · SO='^PV-(05|18)' bash testes/defeitos.sh (6 defeitos plantados na autorização, 4 novos)
+pego 44 (PV-05)
+pego 52 (PV-18)
+pego 45 (PV-05)
+pego 53 (PV-18)
+pego 54 (PV-18)
+pego 55 (PV-18)

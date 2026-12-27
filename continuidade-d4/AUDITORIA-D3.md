@@ -7,7 +7,7 @@ Ordem do Renato de 27/12, 10h38: isolar memória e histórico por identidade, pr
 1. Cada pessoa recebe o que é seu. O resto só com autorização do dono.
 2. Memória, regras, documentos, propostas e projetos são do titular. A conversa, e a demanda que nasceu dela, é de quem a escreveu; vale também para o titular.
 3. A identidade vem do banco (dono do pedido ou login MCP ativo). Sem identidade, negado.
-4. Quem perde o acesso ao projeto deixa de receber até o próprio histórico dele.
+4. Quem perde o acesso ao projeto deixa de receber até o próprio histórico dele, e a autorização recebida para esse projeto ou para conversa dele deixa de valer. A global exige acesso a ao menos um projeto. Se o acesso volta, a autorização não revogada volta a valer.
 5. Fonte nova no índice nasce negada.
 
 ## O que mudou
@@ -44,14 +44,19 @@ Node 22 e PostgreSQL 16, tudo descartável. Da pasta `testes/`:
 O texto do modelo é roteiro. Função, banco, canal, memória, busca, painel e Central são os reais.
 A suíte do D1 foi usada com um ajuste: o RG-08 chamava o painel sem identidade e passou a informar o pedido.
 
+## Correções B-2 e B-3 do parecer D3 (27/12, sobre a d88127e)
+- **B-2:** a linha do painel foi aplicada no v31, em commit novo, e a entrada aponta para ele. `testes/mcp-painel.sh` roda a entrada inteira.
+- **B-3:** `_isol_autorizado` passa a exigir o acesso ao projeto em vigor; `_isol_registrada` guarda o último ato do dono, para que revogar durante a perda do acesso fique gravado. PV-07 ajustado (cadastro em `mr`) e PV-18 novo.
+- Só os cenários afetados foram rodados de novo: `evidencias/correcao-b2-b3.txt`. Os números acima são da entrega anterior.
+
 ## Instalação, quando autorizada
 1. Nativa: `node funcao/encaixar.mjs <pasta do D1> <destino>`, `testes/proxima-versao.sh <pasta do D1>` e publicar o destino.
-2. MCP: `node funcao/encaixar-mcp.mjs <index.ts publicado> <destino>` (uma linha) e publicar.
+2. MCP: publicar `funcao/mcp-estudio-entrada.ts` como o `index.ts` do `mcp-estudio`. Ela importa o v31 no commit 284a471 (ramo `claude/d4-mcp-v31-painel`): a 34c6b67, hoje no ar, com uma linha a mais trocada.
 3. Banco: `psql -1 -v ON_ERROR_STOP=1 -f sql/isolamento.sql`.
 4. Conferir: `select joana_memoria.isolamento_conferir()` deve dar `ok: true`. Repetir depois de cada publicação da nativa. Se acusar, aplicar `isolamento.sql` de novo.
 
 O banco por último: antes das funções novas, o painel fica indisponível para todos, inclusive no ChatGPT, mas nada vaza.
-Volta: `sql/isolamento_volta.sql`; depois, se for o caso, `sql/continuidade_volta.sql`.
+Volta: `sql/isolamento_volta.sql`; depois a entrada do MCP com a 34c6b67; depois, se for o caso, `sql/continuidade_volta.sql`.
 
 ## Fora do alcance desta trava
 1. Caixa da Joana (`caixa_joana`): pedidos que outras pessoas enviarem à Joana continuam chegando à coordenação, que o Renato acompanha no ChatGPT.

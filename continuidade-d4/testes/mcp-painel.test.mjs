@@ -1,0 +1,28 @@
+// B-2 do parecer D3: a entrada publicada só importa o v31 por commit. Aqui roda a ENTRADA inteira no Deno (módulos do GitHub e do npm de verdade); simulados: login, tabelas do MCP e o endereço do Supabase. As portas da Joana são as do banco
+import { test, after } from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import http from "node:http"; import { spawn } from "node:child_process"; import * as T from "./apoio.mjs"; const eq = assert.deepEqual;
+const NOVA = process.env.CD + "/funcao/mcp-estudio-entrada.ts", ANTIGA = process.env.X + "/entrada-34c6b67.ts", ABRIR = process.env.X + "/abrir.ts", fim = [];
+fs.writeFileSync(ANTIGA, fs.readFileSync(NOVA, "utf8").replace(/[0-9a-f]{40}/, "34c6b6758afff4bfa15f0ba0db2c1c16ab82b243").replace(/solutions-estudio\/[0-9a-f]{40}/, "solutions-estudio/34c6b6758afff4bfa15f0ba0db2c1c16ab82b243"));
+fs.writeFileSync(ABRIR, 'const s = Deno.serve; (Deno as any).serve = (h: any) => s({ port: 0, hostname: "127.0.0.1", onListen: (a: any) => console.log("PORTA " + a.port) }, h); await import("file://" + Deno.env.get("ENTRADA"));');
+after(() => fim.forEach((f) => f()));
+// a bancada proíbe fetch; esta chamada só alcança a própria máquina, e a entrada roda com rede liberada apenas para 127.0.0.1
+const local = (port, { method, headers, body }) => new Promise((k, x) => { const q = http.request({ host: "127.0.0.1", port, method, headers }, async (r) => { let c = ""; for await (const y of r) c += y; k({ status: r.statusCode, json: JSON.parse(c) }); }); q.on("error", x); q.end(body); });
+async function subir(entrada, molde, { ativo = true } = {}) {
+  const b = await T.banco(molde), porta = T.rpc(b), pedidos = [];
+  const sb = http.createServer(async (q, r) => { let c = ""; for await (const x of q) c += x; const u = new URL(q.url, "http://x").pathname, sai = (o, s = 200) => { r.writeHead(s, { "content-type": "application/json", "content-range": "*/0" }); r.end(JSON.stringify(o)); };
+    if (u === "/auth/v1/user") return sai({ id: T.JOANA_MCP, aud: "authenticated", role: "authenticated" }); if (u === "/rest/v1/mcp_acessos") return sai({ ativo, papel: "joana" });
+    const fn = /\/rpc\/(joana_(?:integral_painel|memoria_mcp|memoria_busca))$/.exec(u)?.[1]; if (fn) { const a = JSON.parse(c); pedidos.push([fn, a]); try { return sai(await porta(fn, a)); } catch (e) { return sai({ message: e.message }, 400); } }
+    sai([]); }); await new Promise((k) => sb.listen(0, "127.0.0.1", k));
+  const url = `http://127.0.0.1:${sb.address().port}`, d = spawn(process.env.DENO, ["run", "--quiet", "--no-prompt", "--allow-env", "--allow-read", "--allow-sys", "--allow-import", "--allow-net=127.0.0.1", ABRIR], { env: { ...process.env, ENTRADA: entrada, SUPABASE_URL: url, SUPABASE_ANON_KEY: "ficticia", SUPABASE_SERVICE_ROLE_KEY: "ficticia", NO_PROXY: "127.0.0.1", no_proxy: "127.0.0.1", DENO_NO_UPDATE_CHECK: "1" }, detached: true }); fim.push(() => { try { process.kill(-d.pid); } catch { /* já saiu */ } sb.close(); sb.closeAllConnections(); });
+  let erro = ""; d.stderr.on("data", (x) => (erro += x)); const n = await new Promise((k, x) => { let o = ""; d.stdout.on("data", (y) => { const m = /PORTA (\d+)/.exec((o += y)); if (m) k(m[1]); }); d.on("exit", () => x(new Error("a entrada não subiu: " + erro.slice(-600)))); });
+  const chamar = async (name, token = "x.e30.x") => { const r = await local(n, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: {} } }) }), j = r.json; return { http: r.status, erro: !!j.result?.isError, texto: j.result?.content?.[0]?.text ?? JSON.stringify(j) }; };
+  return { b, pedidos, chamar }; }
+
+test("MP-01 o achado: com o isolamento instalado, a entrada de hoje (34c6b67) perde o painel; a nova devolve o painel, com o login do MCP", async () => {
+  const a = await subir(ANTIGA, "cj"), x = await a.chamar("painel_solutions"); eq([x.http, x.erro, /sem identidade/.test(x.texto)], [200, true, true], x.texto); eq((await a.chamar("memoria_joana")).erro, false, "a memória já mandava o login");
+  const n = await subir(NOVA, "cj"), y = await n.chamar("painel_solutions"); eq([y.http, y.erro], [200, false], y.texto); const p = JSON.parse(y.texto); eq([p.status, p.restrito ?? false, Array.isArray(p.demandas)], [200, false, true]); eq(n.pedidos.filter(([f]) => f === "joana_integral_painel").map(([, a]) => a.p.login_mcp), [T.JOANA_MCP]); });
+test("MP-02 a visão geral (continuidade da Joana no ChatGPT) segue trazendo o painel", async () => {
+  const n = await subir(NOVA, "cj"), r = await n.chamar("visao_geral"); eq(r.erro, false, r.texto); const c = JSON.parse(r.texto).continuidade_joana; assert.notEqual(c.disponivel, false, JSON.stringify(c).slice(0, 300)); assert.ok(n.pedidos.some(([f, a]) => f === "joana_integral_painel" && a.p.login_mcp === T.JOANA_MCP)); });
+test("MP-03 publicada antes do banco: com o banco de hoje, sem isolamento, a entrada nova entrega o mesmo painel que a atual", async () => {
+  const limpo = (t) => { const o = JSON.parse(t); delete o.em; return o; }, v = []; for (const e of [ANTIGA, NOVA]) { const r = await (await subir(e, "cj_sem")).chamar("painel_solutions"); eq(r.erro, false, r.texto); v.push(limpo(r.texto)); } eq(v[1], v[0]); });
+test("MP-04 sem login ou com o login desligado, nada chega às portas", async () => {
+  const a = await subir(NOVA, "cj"), f = await subir(NOVA, "cj", { ativo: false }); eq([(await a.chamar("painel_solutions", "")).http, (await f.chamar("painel_solutions")).http, a.pedidos.length, f.pedidos.length], [401, 403, 0, 0]); });
