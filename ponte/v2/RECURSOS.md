@@ -1,6 +1,6 @@
 # Reserva de recursos: D1 e D2 em paralelo sem um sobrescrever o outro
 
-ORD-20261227-QSRUX0G1 · TSK-20261227-45W279 · missão MIS-20261227-79BBB0, etapa 2 de 4. Corrigida em ORD-20261227-M5RTNH1X e em ORD-20261227-5G49B4LQ (pareceres do D3 em ORD-20261227-CV05MPW2 e ORD-20261227-PH703TNK; ver o fim). **Laboratório: nada mesclado, publicado ou ligado.** Nasce desligada (`recursos-modo.json`); desligada, a ponte se comporta como hoje.
+ORD-20261227-QSRUX0G1 · TSK-20261227-45W279 · missão MIS-20261227-79BBB0, etapa 2 de 4. Corrigida em ORD-20261227-M5RTNH1X, ORD-20261227-5G49B4LQ e ORD-20261227-NJ695L52 (pareceres do D3 em ORD-20261227-CV05MPW2 e ORD-20261227-PH703TNK; ver o fim). **Laboratório: nada mesclado, publicado ou ligado.** Nasce desligada (`recursos-modo.json`); desligada, a ponte se comporta como hoje.
 
 ## O que muda
 Antes de escrever, a ordem em execução declara tudo o que vai mudar. A ponte dá a reserva inteira ou recusa dizendo quem está usando. Na conclusão, a ponte confere no GitHub se o ramo só mudou o que foi reservado.
@@ -51,6 +51,7 @@ O teste RC-06 prende o modo em `desligado`; ao ligar, ajuste-o no mesmo commit.
 - **Reserva antiga recolocada no ramo:** enquanto a ordem dela estiver viva, nenhuma das duas ordens conclui (`conflitos` mostra a outra). Resolve ao retirar o arquivo, ao encerrar uma das ordens ou quando ela vencer.
 - **Chave de agente trocada com ordem aberta:** a reserva continua valendo, mas a ponte já não reconhece a sessão dona da ordem (regra anterior do livro). Essa ordem termina em `impedimento`, que solta a reserva.
 - **Ordem aberta pelo pedido `fase`:** a sessão só é anotada com a reserva em `avisar` ou `exigir` e com a sessão real no pedido. Aberta com ela desligada, não reserva depois.
+- **Abrir por `fase` com a Central muda:** se a ordem está anotada para outra sessão e a lista de ordens não vem, a fase não é gravada, também em `avisar`. O agente manda a mesma fase de novo.
 - **Execuções simultâneas (item 3 acima):** a que perde refaz todos os pedidos dela, não só a reserva; uma fase já gravada volta como recusada. É como a ponte já age quando um push falha.
 - `dev1-rotina.md` não foi alterado: é a instrução em uso, e a mudança dela faz parte da ativação.
 
@@ -73,15 +74,27 @@ A limpeza das reservas ilegíveis seguia link simbólico e apagava arquivos fora
 | O RP-14 também cobre a execução que gravou reserva própria com um choque antigo alheio no ramo | RP-14 |
 | Link no ramo não para a ponte nem transforma em erro uma conclusão que a Central já gravou | RP-23 |
 
-**C5 continua aberto:** ordem retomada e aberta pelo pedido `fase` por sessão nova ainda não reserva nem conclui em `exigir`. Não fazia parte da ordem desta etapa.
+## Correção do C5 (ORD-20261227-NJ695L52)
+Uma ordem impedida e retomada, aberta pelo pedido `fase` por uma sessão nova, seguia anotada para a sessão antiga. Em `exigir`, a sessão nova recebia 409 ao reservar e ao concluir. Pelo pedido `fases` isso não acontecia.
+
+| O que mudou | Teste |
+|---|---|
+| Se a Central mostra a ordem `pendente` ou `acionada` antes da fase, começou um ciclo novo: a sessão que a abre por `fase` vira a dona, reserva e conclui. A antiga recebe 409 | RP-24 |
+| Em `recebida` ou `em_execucao`, ninguém toma a ordem de outra sessão, como antes | RP-18, RP-25 |
+| Reserva deixada pela sessão antiga não serve à nova: ela pede `reservar` de novo e a reserva passa a ser dela | RP-26 |
+| Se a resposta da fase se perde, a sessão nova já fica anotada e pode continuar; recusa certa não troca a dona | RP-27 |
+| Desligada, a ponte não faz a consulta a mais nem anota dona pelo pedido `fase` | RP-28 |
+
+O caminho `fase` foi mantido: `dev1-rotina.md` ainda o usa quando o `iniciar` falha. A consulta a mais só acontece quando a ordem está anotada para outra sessão.
 
 ## Testes
 | O quê | Comando | Resultado |
 |---|---|---|
-| Reserva (29), com git real e o passo de push tirado do próprio workflow | `node --test ponte/v2/recursos.test.mjs` | 29 de 29 |
-| Defeitos plantados | `node ponte/v2/recursos.mutacoes.mjs` | 33 de 33 pegos |
+| Reserva (34), com git real e o passo de push tirado do próprio workflow | `node --test ponte/v2/recursos.test.mjs` | 34 de 34 |
+| Defeitos plantados | `node ponte/v2/recursos.mutacoes.mjs` | 40 de 40 pegos |
 | Testes do C4 contra o código anterior (`1d2b381`) | `recursos.mjs` antigo com os testes novos | RP-20 a RP-23 falham |
+| Testes do C5 contra o código anterior (`dbbcfda`) | código antigo com os testes novos | RP-24 a RP-27 falham; RP-28 passa, porque desligada nada mudou |
 | Ponte atual | `node --test ponte/v2/inicio.test.mjs ponte/v2/sessao.test.mjs` | 30 de 30 |
 | Junto com o pacote do D2 (`87ce8d0`), na entrega anterior; não refeito nesta | mescla de teste, descartada | sem conflito; 25 de 25 e 30 de 30 |
 
-Concorrência: RP-12 (corrida pelo mesmo arquivo, 5 vezes, em dois clones), RP-13 (recursos diferentes, as duas sobem) e RP-14 (dez pedidos na mesma execução). A Central é simulada; **não houve prova na ponte real**. Saídas em `evidencias-recursos/`.
+Concorrência: RP-12 (corrida pelo mesmo arquivo, 5 vezes, em dois clones), RP-13 (recursos diferentes, as duas sobem) e RP-14 (dez pedidos na mesma execução). A Central é simulada; **não houve prova na ponte real**. O ramo sai do `main` atual (`19a62e4`), com as três entregas anteriores reaplicadas sem conflito. Saídas em `evidencias-recursos/`.
