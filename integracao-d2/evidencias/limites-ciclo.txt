@@ -1,0 +1,27 @@
+função d2-integracao sobre e9b3b6c7 e v24 (e0891ef); PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+✔ D2-01 ciclo inteiro sem ninguém no meio: titular → D2 → D3 CORRIGIR → D2 → D3 APROVADO → fim; o D1 não é tocado
+✔ D2-02 paralelo: um pedido ao D1 e outro ao D2 correm juntos, cada um com a sua tarefa, sessão e auditoria
+✔ D2-03 identidade: o D2 não grava pelo D1, o D1 e a IA própria não gravam pelo D2, e cada um só lista o que é seu
+✔ D2-04 DESLIGADO (como nasce): 'Encaminhe ao D2' não sai, não vai ao D1 no lugar e a resposta diz por quê; o D1 segue
+✔ D2-05 só o comando explícito leva ao D2: menção, pergunta, condição e texto do meio não levam
+✔ D2-06 o banco decide o executor pelo texto gravado; função adulterada não desvia o pedido, e o executor não muda depois
+✔ D2-07 veto, desistência e pergunta falando do D2 valem como as do D1
+✔ D2-08 conclusão que não vale: sem ENTREGA, ramo de outra ordem, outro repositório, impedimento → para e avisa, nada é emitido
+✔ D2-09 janela automática: a do D2 abre só para o trabalho do D2, e a do D1 só para o do D1; correção também
+✔ D2-10 trava por tarefa: D1 e D2 não executam a mesma tarefa ao mesmo tempo
+✔ D2-11 ordem do D2 que vence no meio libera o agente, como a do D1
+✔ D2-12 desligar na hora: nada novo sai, a trilha fica, a caixa volta à IA própria e o D1 segue; ligar de novo funciona
+✔ D2-13 ligar recusa sem token, com token de outro e sem instalar; instalar é inerte e a volta devolve o banco idêntico
+✔ D2-14 custo: ligar não cria orçamento, serviço nem API paga; o teto diário do D2 vale
+✔ D2-15 afirmação sem prova sobre o D2 não passa: a resposta falsa do modelo é cortada
+✔ D2-16 fila do D3 e janela da correção: entregas do D1 e do D2 vão ao D3 uma de cada vez, por ordem de chegada; a correção do D2 só pede janela do D2
+✔ D2-17 pedido do D2 parado: janela só do D1 não serve; 'Como está o D2?' não suspende, 'Não encaminhe ao D2 ainda' suspende como veto e 'Prossiga com o pedido do D2' retoma
+✔ D2-18 v24: missão do D1 e pedido ao D2 ao mesmo tempo; a etapa 2 da missão nasce para o D1 e nenhuma etapa vai ao D2
+✔ D2-19 v24: missão endereçada ao D2 é recusada com o motivo e não vai ao D1; missão que só cita o D2 continua do D1, com o texto original assinado
+✔ D2-20 D8 (b66906f): não entra por cima do D2 nem, sozinho, no HML de hoje; para sem deixar nada, e o D2 segue igual
+✔ D2-21 v24: com o D2 instalado a missão liga e desliga normalmente; a volta da missão para e pede antes a volta do D2
+✔ D2-22 cota separada: com o limite de encaminhamentos do D1 esgotado o pedido ao D2 sai; e pedido ao D2 não gasta o do D1
+✔ D2-23 limite individual do D2: no teto dele o pedido é recusado com o número, sem ir ao D1; sem leitura não sai; a correção espera e sai quando libera; o D1 segue
+✔ D2-24 botão antigo 'Entregar credencial': com o D2 em uso é recusado e a chave não muda; com o D2 desligado, ou para outro emissor, funciona como antes
+✔ D2-25 conferir e ordem da volta: 15 antes e 15 depois; a volta do limite do D1 com o D2 instalado regrava uma função do D2 e a conferência acusa; D2 primeiro e D1 depois volta certo
+total: 25 ok, 0 falhas

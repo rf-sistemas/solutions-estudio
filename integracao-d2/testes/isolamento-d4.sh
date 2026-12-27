@@ -1,14 +1,14 @@
 #!/bin/bash
-# Ajustes finais do D4 (isolamento d88127e + continuidade) com o D2, na bancada do próprio D4 e com a função v24 do D1. LABORATÓRIO. bash integracao-d2/testes/isolamento-d4.sh
+# Ajustes finais do D4 (isolamento c1ea2a3 + continuidade) com o D2, na bancada do próprio D4 e com a função v24 do D1. LABORATÓRIO. bash integracao-d2/testes/isolamento-d4.sh
 # 1) D2 depois do isolamento e D2 antes do isolamento dão o MESMO banco, com isolamento_conferir() ok; 2) as suítes originais do D4 dão o mesmo resultado sem e com o D2 ligado
 D2AQ=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); D2DP=$(cd "$D2AQ/.." && pwd); D2RG=$(git -C "$D2AQ" rev-parse --show-toplevel); D2ST=${SOLUTIONS_TESTS:-$D2RG/../solutions-tests}; [ -d "$D2ST" ] || D2ST=/home/claude/solutions-tests
-for s in d88127e1 50e3cd6; do git -C "$D2RG" cat-file -e $s^{commit} 2>/dev/null || { echo "FALTA o commit $s: git fetch origin"; exit 1; }; done
-D2MA=homologacao/od016/missao-autonoma-20261227; D2W=$(mktemp -d); chmod 755 "$D2W"; git -C "$D2RG" worktree add -q --detach "$D2W/d4" d88127e1 || exit 1; git -C "$D2ST" archive e1d6145 $D2MA/v24 | tar -x -C "$D2W"; D2V=$D2W/$D2MA/v24
+for s in c1ea2a3 50e3cd6; do git -C "$D2RG" cat-file -e $s^{commit} 2>/dev/null || { echo "FALTA o commit $s: git fetch origin"; exit 1; }; done
+D2MA=homologacao/od016/missao-autonoma-20261227; D2W=$(mktemp -d); chmod 755 "$D2W"; git -C "$D2RG" worktree add -q --detach "$D2W/d4" c1ea2a3 || exit 1; git -C "$D2ST" archive e0891ef $D2MA/v24 $D2MA/limite-ciclo | tar -x -C "$D2W"; D2V=$D2W/$D2MA/v24
 export SQLN=$D2V/sql/versao-laboratorio.sql PORTA=${PORTA:-56411}; source "$D2W/d4/continuidade-d4/testes/base.sh"; set +e
 trap 'parar_pg; git -C "$CR" worktree remove --force "$WTB"; git -C "$D2RG" worktree remove --force "$D2W/d4"; rm -rf "$T" "$X" "$RC" "$BX" "$RX" "$D2W"' EXIT
-cp "$D2DP"/sql/{d2_integracao,ligar}.sql "$D2AQ/como-no-hml.sql" "$X/"; cp "$D2V/sql/isolamento-d4-d88127e.sql" "$X/iso.sql"; chmod -R a+rX "$X"; node "$D2DP/funcao/encaixar.mjs" "$D2V/funcao" "$BX/f-d2" > /dev/null || exit 1; cp -r "$D2V/funcao" "$BX/f-v24"; chmod -R a+rX "$BX"
+cp "$D2DP"/sql/{d2_integracao,ligar}.sql "$D2AQ"/{como-no-hml,hml-tarde}.sql "$D2W/$D2MA/limite-ciclo/limite-individual.sql" "$X/"; cp "$D2V/sql/isolamento-d4-c1ea2a3.sql" "$X/iso.sql"; chmod -R a+rX "$X"; node "$D2DP/funcao/encaixar.mjs" "$D2V/funcao" "$BX/f-d2" > /dev/null || exit 1; cp -r "$D2V/funcao" "$BX/f-v24"; chmod -R a+rX "$BX"
 f() { $PSQL -d $1 -q -v ON_ERROR_STOP=1 "${@:3}" -f "$X/$2" > "$X/saida.txt" 2>&1 || { echo "FALHA $1 $2: $(grep -m2 -E 'ERROR|PARAR' "$X/saida.txt")"; exit 1; }; }
-$PSQL -q -c "create database s0 template cj_sem"; f s0 como-no-hml.sql                       # como o HML hoje: continuidade ligada, missão instalada e desligada, sem isolamento
+$PSQL -q -c "create database s0 template cj_sem"; f s0 como-no-hml.sql; f s0 limite-individual.sql; f s0 hml-tarde.sql                       # como o HML hoje: continuidade ligada, missão instalada e desligada, sem isolamento
 $PSQL -q -c "create database a0 template s0"; f a0 iso.sql -1                                # com o isolamento, sem o D2
 $PSQL -q -c "create database a1 template a0"; f a1 d2_integracao.sql; $PSQL -q -c "create database a2 template s0"; f a2 d2_integracao.sql; f a2 iso.sql -1
 R="select md5(string_agg(p.oid::regprocedure || pg_get_functiondef(p.oid) || coalesce(p.proacl::text, ''), '' order by p.oid::regprocedure::text)) from pg_proc p where p.prokind = 'f' and p.pronamespace in (select oid from pg_namespace where nspname in ('joana_memoria', 'pts_hml', 'public', 'estudio_joana'))"

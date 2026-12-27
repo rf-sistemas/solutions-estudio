@@ -16,7 +16,13 @@ M=[("correção do D3 vai ao D1","'para', i.executor, 'tipo', 'executar', 'final
 ("menção ao D2 vira destino","select case when not joana_memoria._enc_comando(t) and joana_memoria._enc_comando(joana_memoria._enc_lido(t))","select case when joana_memoria._enc_norm(t) ~ 'd2'",1,"^D2-05"),
 ("nasce ligado","values ('d2_executor', 'false'","values ('d2_executor', 'true'",1,"^D2-04"),
 ("pergunta sobre o D2 segura o ciclo","case when p_executor = 'desenvolvedor-2' then regexp_replace","case when false then regexp_replace",1,"^D2-07"),
-("auxiliar aberta a todos","revoke all on function joana_memoria._dev(text)","revoke all on function joana_memoria._enc_executor(text)",1,"^D2-13")]
+("auxiliar aberta a todos","revoke all on function joana_memoria._dev(text)","revoke all on function joana_memoria._enc_executor(text)",1,"^D2-13"),
+("limite do D2 não conferido","if coalesce((sd->>'saldo_24h')::int, 0) <= 0 then","if false then",1,"^D2-23"),
+("sem leitura do saldo passa","coalesce((sd->>'saldo_24h')::int, 0) <= 0","(sd->>'saldo_24h')::int <= 0",1,"^D2-23"),
+("cota do D1 barra o D2","if ex = 'dev1-claude' and n >=","if n >=",1,"^D2-22"),
+("pedido ao D2 gasta a cota do D1","and y.tarefa is not null and y.executor = 'dev1-claude'","and y.tarefa is not null",1,"^D2-22"),
+("correção do D2 usa o saldo do D1","c := pts_hml._central_saldo(novo->>'para');","c := pts_hml._central_saldo('dev1-claude');",1,"^D2-23"),
+("botão antigo troca a credencial em uso","if p_emissor = 'd2-hml' and (select ativo","if false and (select ativo",1,"^D2-24")]
 n=0
 for (t,a,b,k,q) in M:
     assert s.count(a)==k,(t,s.count(a)); open(f"{d}/mut{n}.sql","w").write(s.replace(a,b)); print(f"{n}|sql|{t}|{q}"); n+=1
