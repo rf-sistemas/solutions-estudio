@@ -174,7 +174,7 @@
     try {
       const arquivos = memoria.get(chave) || []; conversaDaAba(r.projeto);
       if (arquivos.length) {   // com os arquivos na mão: mesmo texto e mesmos bytes usam a MESMA chave no encaixe (não duplica)
-        const x = await SolCanalJoana.enviar({ projeto: r.projeto, pessoa: pessoa(), texto: r.texto, arquivos, ...sessaoD8() });
+        const x = await SolCanalJoana.enviar({ projeto: r.projeto, pessoa: pessoa(), texto: r.texto, arquivos, reenvio: r.estado === "pendente", ...sessaoD8() });
         if (!x.ok && x.guardado) { const outra = Object.values(sincronizar()).find((y) => y.estado === "pendente" && y.projeto === r.projeto && y.texto === r.texto); if (outra) memoria.set(outra.chave, arquivos); }
         processar([{ chave, ...x }]);
       } else avisar(await SolCanalJoana.retomar({ projeto: r.projeto, ...sessaoD8() }));
