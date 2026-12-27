@@ -1,0 +1,64 @@
+# Núcleo
+ok 1 - a equipe é D2 a D8, com os mesmos identificadores do quadro do Estúdio
+ok 2 - D2: ciclo inteiro de uma ordem executar
+ok 3 - D2: ciclo inteiro de uma ordem informar
+ok 4 - D3: ciclo inteiro de uma ordem auditar
+ok 5 - D3: ciclo inteiro de uma ordem informar
+ok 6 - D4: ciclo inteiro de uma ordem executar
+ok 7 - D4: ciclo inteiro de uma ordem informar
+ok 8 - D5: ciclo inteiro de uma ordem revisar
+ok 9 - D5: ciclo inteiro de uma ordem informar
+ok 10 - D6: ciclo inteiro de uma ordem executar
+ok 11 - D6: ciclo inteiro de uma ordem informar
+ok 12 - D7: ciclo inteiro de uma ordem executar
+ok 13 - D7: ciclo inteiro de uma ordem informar
+ok 14 - D8: ciclo inteiro de uma ordem executar
+ok 15 - D8: ciclo inteiro de uma ordem revisar
+ok 16 - D8: ciclo inteiro de uma ordem informar
+ok 17 - os sete juntos aparecem no quadro real como concluídos; o D1 não ganha dado nenhum
+ok 18 - quadro real: em execução, impedido e canal desligado
+ok 19 - recusa ordem adulterada, vencida, sem assinatura ou para quem não faz aquele tipo
+ok 20 - o agente confere por conta própria: ordem alheia, adulterada ou vencida no caminho não vira fase
+ok 21 - ordem de um laboratório não vale em outro (chaves próprias)
+ok 22 - fases: assinatura do dono, sequência, uma ordem por vez, repetição sem duplicar
+ok 23 - agente com a chave certa também não pula fase, não troca de sessão e não conclui sem a linha ENTREGA
+ok 24 - a mesma ordem não entra nem é acionada duas vezes
+ok 25 - a chave de laboratório não vale na conferência com as chaves reais do repositório
+ok 26 - retrato da delegação real: D2 e D3 dentro, D4 a D8 fora
+# tests 26
+# pass 26
+# fail 0
+
+# Navegador (Chromium)
+ok 1 - computador: os sete ciclos chegam ao quadro real do Estúdio
+ok 2 - tablet: os sete ciclos chegam ao quadro real do Estúdio
+ok 3 - celular: os sete ciclos chegam ao quadro real do Estúdio
+ok 4 - passo a passo do D4 pelos botões, impedimento do D5, canal do D6 e recomeço
+ok 5 - as recusas aparecem e a tabela do sistema real mostra D4 a D8 fora da delegação
+ok 6 - dentro do index.html do Estúdio, pela rota de prévia
+# pedidos do próprio Estúdio para fora, bloqueados no teste: nenhum
+ok 7 - o servidor de prévia não entrega nada fora da raiz nem pastas ocultas
+# tests 7
+# pass 7
+# fail 0
+
+# Quadro do Estúdio, testes que já existiam
+# tests 32
+# pass 32
+# fail 0
+
+# Defeitos plantados no núcleo (PEGA = os testes acusam)
+PEGA  agente não confere a ordem
+PEGA  central não confere a ordem
+PEGA  agente aceita ordem alheia
+PEGA  fase sem conferir assinatura
+PEGA  fase de outro agente
+PEGA  fora da sequência
+PEGA  duas ordens juntas
+PEGA  repetição duplica
+PEGA  impedimento sem motivo
+PEGA  canal ignorado
+PEGA  D3 executa
+PEGA  sem linha ENTREGA
+PEGA  sessão trocada
+PEGA  ordem repetida

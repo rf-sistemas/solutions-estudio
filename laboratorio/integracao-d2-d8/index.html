@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laboratório D2–D8</title>
+<link rel="icon" href="../../marca/simbolo.png">
+<style>
+  :root { --tinta:#172033; --suave:#5a6780; --linha:#d8e0ec; --azul:#1f55c9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#eef2f8; color:var(--tinta); font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:1240px; margin:0 auto; padding:20px 16px 32px; }
+  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:17px; margin:26px 0 10px; } p { margin:0 0 12px; color:var(--suave); }
+  .faixa { background:#fff3d6; border:1px solid #e5c777; border-radius:10px; padding:9px 12px; margin-bottom:16px; color:#5c4300; }
+  .acoes { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; min-height:44px; padding:0 14px; border:1px solid #b9c6da; border-radius:9px; background:#fff; color:var(--tinta); cursor:pointer; }
+  button.forte { background:var(--azul); border-color:var(--azul); color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible { outline:3px solid #8fb0f5; outline-offset:2px; }
+  #aviso { min-height:22px; margin:10px 0 0; color:var(--tinta); }
+  #devs { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; margin-top:12px; }
+  .dev { background:#fff; border:1px solid var(--linha); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+  .dev h3 { margin:0; font-size:16px; } .dev small { color:var(--suave); display:block; font-weight:400; font-size:13.5px; }
+  .estado { font-weight:600; } .codigo { font-size:13px; color:var(--suave); min-height:19px; overflow-wrap:anywhere; }
+  .dev .acoes { margin-top:auto; } .dev button { flex:1 1 104px; padding:0 8px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border-radius:12px; overflow:hidden; }
+  th,td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--linha); vertical-align:top; }
+  .rola { overflow-x:auto; }
+  iframe { width:100%; height:760px; border:1px solid var(--linha); border-radius:12px; background:#eef2f8; display:block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Laboratório D2–D8</h1>
+  <p>Envie ordens aos sete desenvolvedores simulados e veja o resultado no quadro de acompanhamento do Estúdio.</p>
+  <div class="faixa"><b>Simulação.</b> Nenhum desenvolvedor real é acionado, nada é gravado e tudo some ao recarregar.</div>
+  <div class="acoes">
+    <button class="forte" id="todos" disabled>Rodar ciclo nos sete</button>
+    <button id="recusas" disabled>Testar recusas</button>
+    <button id="limpar" disabled>Recomeçar</button>
+  </div>
+  <p id="aviso" role="status">Se esta mensagem não sair, abra a página pelo servidor local (veja o LEIA-ME).</p>
+  <section id="devs" aria-label="Desenvolvedores"></section>
+  <section id="secRecusas" hidden><h2>Recusas testadas</h2><div class="rola"><table><thead><tr><th>Tentativa</th><th>Resposta</th></tr></thead><tbody id="listaRecusas"></tbody></table></div></section>
+  <h2>Quadro do Estúdio com estes dados simulados</h2>
+  <iframe id="quadro" title="Acompanhamento D1–D8 com dados simulados" src="about:blank"></iframe>
+  <h2>O que falta para valer no sistema real</h2>
+  <div class="rola"><table><thead><tr><th>Desenvolvedor</th><th>Delegação de ordens da Joana, hoje</th></tr></thead><tbody id="real"></tbody></table></div>
+</main>
+<script type="module">
+import { criarLaboratorio, delegacaoReal, EQUIPE } from "./nucleo.mjs";
+const $ = (id) => document.getElementById(id), quadro = $("quadro");
+const ROTULO = { pendente: "Pendente: canal desligado", acionada: "Acionada", recebida: "Recebida", sessao_iniciada: "Sessão iniciada", execucao: "Em execução", conclusao: "Concluída", impedimento: "Impedida" };
+const ABERTO = ["recebida", "sessao_iniciada", "execucao"];
+let lab, pronto = false, ocupado = false;
+const el = (tag, texto, classe) => { const e = document.createElement(tag); if (texto != null) e.textContent = texto; if (classe) e.className = classe; return e; };
+const dizer = (t) => { $("aviso").textContent = t; };
+const mandar = () => { if (pronto) quadro.contentWindow.postMessage({ tipo: "acompanhamento:entrada", entrada: lab.central.entrada() }, location.origin); };
+addEventListener("message", (e) => {
+  if (e.source !== quadro.contentWindow || e.origin !== location.origin) return;
+  if (e.data?.tipo === "acompanhamento:pronto") pronto = true;
+  if (["acompanhamento:pronto", "acompanhamento:atualizar"].includes(e.data?.tipo)) mandar();
+});
+
+function desenhar() {
+  const foco = document.activeElement?.dataset?.chave, ordens = lab.central.ordens();
+  $("devs").replaceChildren(...EQUIPE.map((d) => {
+    const minhas = ordens.filter((o) => o.para === d.id), o = minhas.find((x) => ABERTO.includes(x.passo)) || minhas.find((x) => x.passo === "pendente") || minhas.at(-1);
+    const aberta = !!o && ABERTO.includes(o.passo), ligado = lab.central.canal(d.id), c = el("article", null, "dev"), h = el("h3", d.apelido), a = el("div", null, "acoes");
+    c.dataset.dev = d.apelido; h.append(el("small", d.papel));
+    const botao = (nome, texto, fn, off) => { const b = el("button", texto); b.dataset.chave = d.apelido + nome; b.dataset.acao = nome; b.disabled = off; b.onclick = () => agir(fn); a.append(b); };
+    if (aberta) {
+      botao("avancar", "Avançar", async () => { const r = await lab.agente(d.id).avancar(o.codigo); return r.erro || `${d.apelido}: ${ROTULO[r.fase].toLowerCase()}.`; }, false);
+      botao("impedir", "Impedir", async () => { const r = await lab.agente(d.id).impedir(o.codigo, "impedimento simulado em laboratório"); return r.erro || `${d.apelido}: impedida.`; }, false);
+    } else if (o?.passo === "pendente") {
+      botao("enviar", "Entregar ordem", async () => { const r = await lab.central.acionar(o.codigo); return r.erro ? `${d.apelido}: ${r.erro}.` : `${d.apelido}: ordem recebida.`; }, !ligado);
+    } else botao("enviar", "Enviar ordem", async () => {
+      const p = await lab.central.emitir({ para: d.id, tipo: d.tipos[0], texto: `Ordem simulada para ${d.apelido}` });
+      let r = await lab.central.registrar(p); if (r.status === 201) r = await lab.central.acionar(p.ordem.ordem_id);
+      return r.erro ? `${d.apelido}: ${r.erro}.` : `${d.apelido}: ordem recebida.`;
+    }, false);
+    botao("canal", ligado ? "Desligar canal" : "Ligar canal", async () => { lab.central.ligarCanal(d.id, !ligado); return `${d.apelido}: canal ${ligado ? "desligado" : "ligado"}.`; }, false);
+    c.append(h, el("div", o ? ROTULO[o.passo] : "Sem ordem", "estado"), el("div", o ? `${o.codigo} · ${o.tipo}` : "", "codigo"), a);
+    return c;
+  }));
+  if (foco) document.querySelector(`[data-chave="${foco}"]`)?.focus();
+  mandar();
+}
+async function agir(fn) {   // um clique por vez: evita duas gravações cruzadas
+  if (ocupado) return; ocupado = true;
+  try { dizer(await fn()); } catch (e) { dizer("Falhou: " + (e?.message || e)); } finally { ocupado = false; desenhar(); }
+}
+async function testarRecusas() {   // num laboratório à parte, para não sujar o quadro
+  const l = await criarLaboratorio(), d4 = "desenvolvedor-4", nova = (x = {}) => l.central.emitir({ para: d4, tipo: "executar", texto: "ordem de teste", ...x });
+  const casos = [
+    ["Texto da ordem trocado depois da assinatura", async () => { const p = await nova(); p.ordem.texto = "outra coisa"; return l.central.registrar(p); }],
+    ["Mandar o auditor (D3) executar", async () => l.central.registrar(await nova({ para: "desenvolvedor-3" }))],
+    ["Ordem com prazo vencido", async () => l.central.registrar(await nova({ minutos: -1 }))],
+    ["Entregar ao D5 uma ordem do D4", async () => l.agente("desenvolvedor-5").receber(await nova())],
+    ["Concluir sem ter iniciado", async () => { const p = await nova(); await l.central.registrar(p); return l.agente(d4).avancar(p.ordem.ordem_id); }],
+  ];
+  const linhas = []; let passou = 0;
+  for (const [nome, f] of casos) { const r = await f(), tr = el("tr"); if (r.status >= 400) passou++; tr.append(el("td", nome), el("td", r.status >= 400 ? `Recusada: ${r.erro}` : "ACEITA (erro)")); linhas.push(tr); }
+  $("listaRecusas").replaceChildren(...linhas); $("secRecusas").hidden = false;
+  return `${passou} de ${casos.length} tentativas indevidas recusadas.`;
+}
+$("todos").onclick = () => agir(async () => {
+  const r = await Promise.all(EQUIPE.map((d) => lab.ciclo(d.id))), ok = r.filter((x) => x.fase === "conclusao").length;
+  const falhas = r.map((x, i) => x.erro && `${EQUIPE[i].apelido}: ${x.erro}`).filter(Boolean);
+  return `${ok} de ${EQUIPE.length} ciclos concluídos.` + (falhas.length ? " " + falhas.join("; ") + "." : "");
+});
+$("recusas").onclick = () => agir(testarRecusas);
+$("limpar").onclick = () => agir(async () => { lab = await criarLaboratorio(); $("secRecusas").hidden = true; return "Laboratório recomeçado."; });
+try {
+  lab = await criarLaboratorio(); desenhar(); dizer("Pronto.");
+  for (const id of ["todos", "recusas", "limpar"]) $(id).disabled = false;
+  quadro.src = "../../aprovacao-visual/acompanhamento/index.html?modo=estudio";
+} catch (e) { dizer("Este navegador não abriu o laboratório: " + (e?.message || e)); }
+try {
+  const r = await fetch("../../custodia/chaves-ordens.json"); if (!r.ok) throw new Error(r.status);
+  $("real").replaceChildren(...delegacaoReal(await r.json()).map((x) => { const tr = el("tr"); tr.append(el("td", x.apelido),
+    el("td", !x.na_delegacao ? "Fora da delegação: falta a autorização do Renato" : x.tipos_faltando.length ? "Na delegação; faltam os tipos " + x.tipos_faltando.join(", ") : "Já está na delegação")); return tr; }));
+} catch { const tr = el("tr"), td = el("td", "Não foi possível ler o arquivo de delegação."); td.colSpan = 2; tr.append(td); $("real").replaceChildren(tr); }
+</script>
+</body>
+</html>
