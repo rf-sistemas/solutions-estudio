@@ -20,6 +20,10 @@ jobs:
     environment: ponte
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # rede do git parada por 10 s = desiste e tenta de novo (o checkout tenta 3 vezes); sem isto, uma busca travada segura a ponte por até 15 min
+      GIT_HTTP_LOW_SPEED_LIMIT: 1000
+      GIT_HTTP_LOW_SPEED_TIME: 10
     steps:
       - name: Código fixo (main)
         uses: actions/checkout@v4

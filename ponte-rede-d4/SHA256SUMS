@@ -1,0 +1,8 @@
+fbd862d4c5dbd168fca03d3b74cad7b45c418ed5e700347235c3650701f6e2c6  ponte-rede-d4/LEIA-ME.md
+4d41811d9ca5059afbd1e6bbfb37d7684c66db4995b7d4ded799d85ff38c1070  ponte-rede-d4/evidencias/buscas-500-execucoes.txt
+ff9b0d389e1be0e5725d12119749d1533f5e20470d4ce192d0142cdf52c52dcd  ponte-rede-d4/evidencias/contraprova-workflow-atual.txt
+847f26697c07a80cbe56326899f94e11e3909da100dff0226987da6fa79e1840  ponte-rede-d4/evidencias/registro-execucao-52141499105.txt
+3f8cae2a6616e79617c33a0a5b2bfb1a5b137102d759147ef3161d7967bdf6ea  ponte-rede-d4/evidencias/testes-com-a-correcao.txt
+e677713f1cd49cce52616b38d9dc4d3744b939e6ac276f951372a19968c78504  ponte-rede-d4/medir.mjs
+0760ec0ab0ff575f2167d62817ba4e25f5f8ff020925ea061aac4d040db9458d  ponte-rede-d4/rede.test.mjs
+9a5bad76d723f8c5700574462e7534013fc66c442b116058700b02be43e681e8  .github/workflows/ponte-agentes.yml

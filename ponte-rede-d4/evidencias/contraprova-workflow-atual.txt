@@ -1,0 +1,27 @@
+  ✔ RD-1 rede normal: uma busca só, sem nova tentativa (1559.12014ms)
+  ✖ RD-2 busca sem resposta nenhuma (o caso real): desiste em ~10 s, tenta de novo e termina (50678.668385ms)
+  ✖ RD-3 busca que para no meio dos dados: desiste em ~10 s, tenta de novo e termina (50605.580721ms)
+  ✖ RD-4 servidor só manda sinal de vida: desiste em ~10 s, tenta de novo e termina (50520.118474ms)
+  ✖ RD-5 rede parada nas 3 tentativas: falha limpa em menos de 90 s, sem pasta pronta para processar (90448.767745ms)
+  ✖ RD-6 envio das respostas travado antes de chegar: um commit de respostas, nenhum perdido (50585.067143ms)
+  ✖ RD-7 envio chegou e só a confirmação se perdeu: um commit de respostas, nenhum perdido (50719.374581ms)
+  ✖ RD-8 atualização antes do envio travada: um commit de respostas, nenhum perdido (50728.813957ms)
+✖ RD (90847.413786ms)
+ℹ tests 9
+ℹ pass 1
+ℹ fail 8
+✖ failing tests:
+✖ RD-2 busca sem resposta nenhuma (o caso real): desiste em ~10 s, tenta de novo e termina (50678.668385ms)
+  AssertionError [ERR_ASSERTION]: continua travada depois de 50 s
+✖ RD-3 busca que para no meio dos dados: desiste em ~10 s, tenta de novo e termina (50605.580721ms)
+  AssertionError [ERR_ASSERTION]: continua travada depois de 50 s
+✖ RD-4 servidor só manda sinal de vida: desiste em ~10 s, tenta de novo e termina (50520.118474ms)
+  AssertionError [ERR_ASSERTION]: continua travada depois de 50 s
+✖ RD-5 rede parada nas 3 tentativas: falha limpa em menos de 90 s, sem pasta pronta para processar (90448.767745ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+✖ RD-6 envio das respostas travado antes de chegar: um commit de respostas, nenhum perdido (50585.067143ms)
+  AssertionError [ERR_ASSERTION]: continua travado depois de 50 s
+✖ RD-7 envio chegou e só a confirmação se perdeu: um commit de respostas, nenhum perdido (50719.374581ms)
+  AssertionError [ERR_ASSERTION]: continua travado depois de 50 s
+✖ RD-8 atualização antes do envio travada: um commit de respostas, nenhum perdido (50728.813957ms)
+  AssertionError [ERR_ASSERTION]: continua travado depois de 50 s

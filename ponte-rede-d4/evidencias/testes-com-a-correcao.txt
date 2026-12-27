@@ -1,0 +1,20 @@
+  ✔ RD-1 rede normal: uma busca só, sem nova tentativa (1561.994655ms)
+  ℹ 1 s
+  ✔ RD-2 busca sem resposta nenhuma (o caso real): desiste em ~10 s, tenta de novo e termina (31442.16857ms)
+  ℹ 31 s
+  ✔ RD-3 busca que para no meio dos dados: desiste em ~10 s, tenta de novo e termina (32352.49814ms)
+  ℹ 32 s
+  ✔ RD-4 servidor só manda sinal de vida: desiste em ~10 s, tenta de novo e termina (32274.909386ms)
+  ℹ 32 s
+  ✔ RD-5 rede parada nas 3 tentativas: falha limpa em menos de 90 s, sem pasta pronta para processar (67155.018799ms)
+  ℹ 67 s
+  ✔ RD-6 envio das respostas travado antes de chegar: um commit de respostas, nenhum perdido (17124.177238ms)
+  ℹ 17 s
+  ✔ RD-7 envio chegou e só a confirmação se perdeu: um commit de respostas, nenhum perdido (17003.966048ms)
+  ℹ 16 s
+  ✔ RD-8 atualização antes do envio travada: um commit de respostas, nenhum perdido (16879.52934ms)
+  ℹ 16 s
+✔ RD (67554.037821ms)
+ℹ tests 9
+ℹ pass 9
+ℹ fail 0
