@@ -166,6 +166,7 @@ test("RP-14 dez pedidos disputando na mesma execução: um leva; choque antigo n
   await ponte(); const st = ids.map(([a, id]) => [a, abre(a, id).status]), dona = st.find((x) => x[1] === 201)[0]; assert.equal(st.filter((x) => x[1] === 201).length, 1); assert.ok(st.every(([a, s]) => (a === dona ? s !== 409 : s === 409))); assert.equal(guardadas().length, 1);
   const f = path.join(DADOS, "ponte/reservas"), r = JSON.parse(fs.readFileSync(path.join(f, guardadas()[0]), "utf8")); fs.writeFileSync(path.join(f, cod(8) + ".json"), JSON.stringify({ ...r, ordem: cod(8) })); g(DADOS, "add", "-A"); g(DADOS, "commit", "-qm", "à mão"); g(DADOS, "push", "-q", "origin", "HEAD:ponte-agentes");
   await vai(D1, { acao: "caixa" }); const s = await sobe(); assert.equal(s.c, 0, s.e);
+  assert.deepEqual(R.choquesVivos(DADOS, [cod(5)]), [], "nem quando esta execução gravou outra reserva"); assert.equal(R.choquesVivos(DADOS, [cod(8)]).length, 1, "a desta execução em choque é vista");
 });
 
 // ------------------------------------------------------------------ parecer do D3 em ORD-20261227-CV05MPW2
@@ -197,4 +198,36 @@ test("RP-18 (C3) ordem aberta pelo pedido 'fase' reserva e conclui em exigir; ou
 test("RP-19 ponte sem a chave das reservas: não reserva nem conclui em exigir, e diz o que falta; desligada, nada muda", async () => {
   await novo([await ordem(1, D1)]); const c = entrega(1, { "a/x.mjs": "2\n" }); for (const v of ["", "curta"]) { troca = { PONTE_RESERVAS_HMAC: v }; assert.match((await reserva(D1, 1, ["pasta:a/"])).erro, /PONTE_RESERVAS_HMAC/); assert.match((await conclui(D1, 1, c)).erro, /PONTE_RESERVAS_HMAC/); } assert.deepEqual([guardadas(), central.fases], [[], []]);
   await novo([await ordem(1, D1)], "desligado"); troca = { PONTE_RESERVAS_HMAC: "" }; assert.equal((await conclui(D1, 1, c)).status, 201);
+});
+
+// ------------------------------------------------------------------ parecer do D3 em ORD-20261227-PH703TNK
+const FORA = path.join(T, "fora"), RES = path.join(DADOS, "ponte/reservas");
+/** tudo o que existe na pasta, com conteúdo; link aparece como link, sem ser seguido */
+const retrato = (d) => fs.readdirSync(d, { recursive: true }).sort().map((n) => { const f = path.join(d, n), s = fs.lstatSync(f); return [n, s.isSymbolicLink() ? "-> " + fs.readlinkSync(f) : s.isFile() ? fs.readFileSync(f, "utf8") : "pasta"]; });
+const enche = (d) => { fs.rmSync(d, { recursive: true, force: true }); escreve(d, "importante.txt", "não apagar"); escreve(d, "sub/dentro.txt", "nem aqui"); };
+test("RP-20 (C4) ponte/reservas trocada por link simbólico ou por arquivo: reservar e concluir são recusados e nada do destino é lido, gravado ou apagado", async () => {
+  for (const tipo of ["link para fora", "link para outra pasta do ramo", "link quebrado", "arquivo"]) {
+    await novo([await ordem(1, D1)]); const c = entrega(1, { "a/x.mjs": "2\n" }); assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 201); const boa = fs.readFileSync(arqReserva(1), "utf8"); fs.rmSync(RES, { recursive: true }); enche(FORA); fs.writeFileSync(path.join(FORA, cod(1) + ".json"), boa);
+    if (tipo === "arquivo") fs.writeFileSync(RES, "x"); else fs.symlinkSync({ "link para fora": FORA, "link para outra pasta do ramo": "respostas", "link quebrado": path.join(T, "nao-existe") }[tipo], RES);
+    const antes = retrato(FORA), respostas = guardadasEm("respostas");
+    assert.match((await reserva(D1, 1, ["pasta:a/", "pasta:b/"])).erro, /ponte\/reservas não é pasta de verdade/, tipo); const r = await conclui(D1, 1, c); assert.equal(r.status, 409, tipo); assert.match(r.erro, /não é pasta de verdade.*não registrada/);
+    assert.deepEqual(retrato(FORA), antes, tipo); assert.ok(respostas.every((n) => guardadasEm("respostas").includes(n)), tipo + ": as respostas continuam"); assert.ok(!fs.existsSync(path.join(T, "nao-existe"))); assert.ok(!fs.lstatSync(RES).isDirectory(), "o que estava no ramo fica para alguém ver"); assert.deepEqual(central.fases, []);
+  }
+});
+const guardadasEm = (p) => fs.readdirSync(path.join(DADOS, "ponte", p));
+test("RP-21 (C4) a pasta ponte inteira trocada por link simbólico: a reserva é recusada e as reservas do destino ficam como estavam", async () => {
+  await novo([await ordem(1, D1)]); fs.rmSync(FORA, { recursive: true, force: true }); fs.renameSync(path.join(DADOS, "ponte"), FORA); fs.symlinkSync(FORA, path.join(DADOS, "ponte")); enche(path.join(FORA, "reservas")); const antes = retrato(path.join(FORA, "reservas"));
+  assert.match((await reserva(D1, 1, ["pasta:a/"])).erro, /^ponte não é pasta de verdade/); assert.deepEqual(retrato(path.join(FORA, "reservas")), antes);
+});
+test("RP-22 (C4) limpeza sem apagar recursivo: sai o arquivo ilegível e o próprio link; o destino do link e a subpasta ficam, e a reserva nova vale", async () => {
+  await novo([await ordem(1, D1), await ordem(2, D2)]); enche(FORA); escreve(RES, "lixo.json", "{"); escreve(RES, "sub/dentro.txt", "fica"); fs.symlinkSync(FORA, path.join(RES, "elo-pasta")); fs.symlinkSync(path.join(FORA, "importante.txt"), path.join(RES, cod(1) + ".json")); const antes = retrato(FORA);
+  const r = await reserva(D1, 1, ["pasta:a/"]); assert.equal(r.status, 201); assert.deepEqual(r.ilegiveis_retiradas, [cod(1) + ".json", "elo-pasta", "lixo.json"]); assert.deepEqual(r.pastas_mantidas, ["sub"]);
+  assert.deepEqual(retrato(FORA), antes, "o destino dos links não muda"); assert.deepEqual(guardadas(), [cod(1) + ".json", "sub"]); assert.ok(fs.lstatSync(arqReserva(1)).isFile()); assert.equal(fs.readFileSync(path.join(RES, "sub/dentro.txt"), "utf8"), "fica");
+  central.ordens[0].estado = "impedida"; escreve(RES, cod(2) + ".json/x", "1"); const tudo = retrato(RES), n = await reserva(D2, 2, ["pasta:a/"]); assert.equal(n.status, 409); assert.match(n.erro, /pasta no lugar da reserva/); assert.deepEqual(retrato(RES), tudo, "recusou sem soltar nem apagar nada");
+});
+test("RP-23 (C4) com o link no ramo, a ponte segue: avisar conclui com aviso, desligado não muda, as respostas sobem; reserva desta execução não sobe por cima de link", async () => {
+  await novo([await ordem(1, D1)], "avisar"); assert.equal((await sobe()).c, 0); enche(FORA); fs.symlinkSync(FORA, RES); g(DADOS, "add", "-A"); g(DADOS, "commit", "-qm", "link à mão"); g(DADOS, "push", "-q", "origin", "HEAD:ponte-agentes"); const antes = retrato(FORA);
+  const r = await conclui(D1, 1, entrega(1, { "a/x.mjs": "2\n" })); assert.deepEqual([r.status, r.reserva_solta], [201, false]); assert.match(r.aviso_recursos.erro, /não é pasta de verdade/); const s = await sobe(); assert.equal(s.c, 0, s.e); assert.match(g(ORIGEM, "show", "--name-only", "--format=", "ponte-agentes"), /ponte\/respostas\//);
+  assert.throws(() => R.choquesVivos(DADOS, [cod(1)]), /não é pasta de verdade/); assert.deepEqual(retrato(FORA), antes);
+  await novo([await ordem(1, D1)], "desligado"); fs.symlinkSync(FORA, RES); assert.deepEqual(await vai(D1, { acao: "fase", codigo: cod(1), fase: "conclusao", detalhe: "x" }), { status: 201, d: {} }); assert.deepEqual(retrato(FORA), antes);
 });
