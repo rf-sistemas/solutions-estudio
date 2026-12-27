@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261227013630-267eef-ordens",
+ "agente": "dev1-rotina",
+ "em": "2026-12-27T01:36:30.192Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "Oi8o2q60npuru9dM",
+  "tag": "nDR0PbwSZcxWlCNPK/hegg==",
+  "dados": "pLwrRdr7inDZ3O4K0qTUfT8="
+ },
+ "assinatura": "HEiJ9hxASi4Woata0/3UXUleSEuWy/69y+nvCKYl1el3jMFVT+4t0PTALEeNpMClJs6RZ6QJEKLFmRTwhiiRDQ=="
+}
