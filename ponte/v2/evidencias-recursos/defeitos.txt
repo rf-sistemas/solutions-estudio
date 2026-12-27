@@ -2,8 +2,8 @@ ok  sem comparar recursos: pego por RC-04, RP-03, RP-14
 ok  pasta não protege o que está dentro: pego por RC-02, RP-03
 ok  sem a regra da mesma finalidade: pego por RC-04, RP-04
 ok  dúvida solta a reserva do outro: pego por RP-07
-ok  reserva vencida segura para sempre: pego por RP-07
-ok  selo não conferido: pego por RP-10
+ok  reserva vencida segura para sempre: pego por RP-07, RP-15
+ok  selo não conferido: pego por RP-10, RP-16
 ok  reserva de ordem que não é da sessão: pego por RP-05, RP-09
 ok  commit velho aceito: pego por RP-05
 ok  arquivo fora da reserva aceito: pego por RP-05
@@ -15,4 +15,12 @@ ok  solta mesmo com recusa da Central: pego por RP-08
 ok  push sem conferir a corrida: pego por RP-12
 ok  choque antigo para a ponte: pego por RP-14
 ok  reserva não vai no commit: pego por RP-11, RP-13
-17 de 17 defeitos pegos
+ok  C1: reserva ilegível volta a parar tudo: pego por RP-10, RP-16
+ok  C1: ilegível fica no ramo: pego por RP-10
+ok  C1: selo com a chave do agente: pego por RP-16, RP-19
+ok  C2: conclusão não olha as outras reservas: pego por RP-17
+ok  C2: reserva morta barra a dona de verdade: pego por RP-15, RP-17
+ok  C3: fase não anota a sessão: pego por RP-18
+ok  C3: fase toma a ordem de outra sessão: pego por RP-18
+ok  C3: anota mesmo desligada: pego por RP-18
+25 de 25 defeitos pegos

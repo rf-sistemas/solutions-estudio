@@ -6,8 +6,8 @@ const L = [
   ["pasta não protege o que está dentro", REC, 'return x === y || x.startsWith(y + "/") || y.startsWith(x + "/");', "return x === y;", "RC-02|RP-03"],
   ["sem a regra da mesma finalidade", REC, "mesma = r.tarefa === outra.tarefa && r.finalidade === outra.finalidade", "mesma = false", "RC-04|RP-04"],
   ["dúvida solta a reserva do outro", REC, "return false;\n    const o", "return true;\n    const o", "RP-07"],
-  ["reserva vencida segura para sempre", REC, "Date.parse(r.ate) <= agora || await encerrada", "await encerrada", "RP-07"],
-  ["selo não conferido", REC, "|| r.selo !== selo(k, r)", "", "RP-10"],
+  ["reserva vencida segura para sempre", REC, "Date.parse(r.ate) > agora && !(await", "!(await", "RP-07|RP-15"],
+  ["selo não conferido", REC, "chave && r.selo === selo(chave, r)", "true", "RP-10|RP-16"],
   ["reserva de ordem que não é da sessão", REC, "if (!f || f.length) return", "if (false) return", "RP-05|RP-09"],
   ["commit velho aceito", REC, "if (ponta !== commit)", "if (false)", "RP-05"],
   ["arquivo fora da reserva aceito", REC, "if (fora.length) return", "if (false) return", "RP-05"],
@@ -19,6 +19,14 @@ const L = [
   ["push sem conferir a corrida", YML, "node ../codigo/ponte/v2/recursos.mjs conferir . && ", "", "RP-12"],
   ["choque antigo para a ponte", REC, "(minhas.includes(a.ordem) || minhas.includes(b.ordem)) && ", "", "RP-14"],
   ["reserva não vai no commit", YML, "git add -A ponte/reservas", "true", "RP-11|RP-13"],
+  ["C1: reserva ilegível volta a parar tudo", REC, "const conflitos = [], soltas = [];", 'const conflitos = ilegiveis.map((ordem) => ({ ordem })), soltas = [];', "RP-10|RP-16"],
+  ["C1: ilegível fica no ramo", REC, "for (const n of ilegiveis) fs.rmSync", "for (const n of []) fs.rmSync", "RP-10"],
+  ["C1: selo com a chave do agente", EXE, "chave: R.chaveDaPonte(process.env.PONTE_RESERVAS_HMAC)", 'chave: (de("dev1-claude")?.chave || "").padEnd(32, "x")', "RP-16|RP-19"],
+  ["C2: conclusão não olha as outras reservas", REC, "if (conflitos.length) return nao(", "if (false) return nao(", "RP-17"],
+  ["C2: reserva morta barra a dona de verdade", REC, "if (k && await viva(y, x, agora))", "if (k)", "RP-15|RP-17"],
+  ["C3: fase não anota a sessão", EXE, "reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase);", "", "RP-18"],
+  ["C3: fase toma a ordem de outra sessão", "ponte/v2/inicio.mjs", "i >= 0 && minha !== false", "i >= 0", "RP-18"],
+  ["C3: anota mesmo desligada", EXE, 'if (x.modo !== "desligado" && resultado.status === 201) reg', "if (resultado.status === 201) reg", "RP-18"],
 ];
 const um = ([nome, arq, de, para, quais], i) => new Promise((ok) => {
   const d = path.join(T, String(i)); for (const x of ["ponte", "custodia", ".github", "docs/acionamento"]) fs.cpSync(path.join(RAIZ, x), path.join(d, x), { recursive: true });

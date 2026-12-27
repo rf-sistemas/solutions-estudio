@@ -42,6 +42,7 @@ jobs:
       - name: Processar pedidos assinados
         run: node codigo/ponte/v2/executar.mjs dados
         env:
+          PONTE_RESERVAS_HMAC: ${{ secrets.PONTE_RESERVAS_HMAC }}
           PTS_URL: https://lxotkjkthjviuectamtl.supabase.co/functions/v1/pts-hml
           EXECUCAO_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PTS_DEV1_TOKEN: ${{ secrets.PTS_DEV1_TOKEN }}
