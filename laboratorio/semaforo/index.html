@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Semáforo interativo · laboratório</title>
+<style>
+  :root { color-scheme: light dark; --fundo: #eef1f4; --texto: #17202a; --suave: #4a5866; --borda: #8795a3; --botao: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #12171c; --texto: #eef2f5; --suave: #aebac5; --borda: #6d7b88; --botao: #1f272f; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    font: 16px/1.5 system-ui, sans-serif; background: var(--fundo); color: var(--texto); text-align: center; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  p { margin: 0; color: var(--suave); }
+  .caixa { display: grid; gap: 14px; padding: 18px; border-radius: 28px; background: #20262c; border: 2px solid #46515c; }
+  .luz { width: 96px; height: 96px; padding: 0; border-radius: 50%; border: 3px solid #0c0f12; background: var(--cor); opacity: .22; cursor: pointer;
+    font: 700 1.75rem/1 system-ui, sans-serif; color: #0c0f12; transition: opacity .15s, box-shadow .15s; }
+  .luz[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 32px var(--cor); }
+  #luz-vermelho { --cor: #ff5a4f; } #luz-amarelo { --cor: #ffc928; } #luz-verde { --cor: #3ddc78; }
+  :focus-visible { outline: 3px solid #4da3ff; outline-offset: 3px; }
+  #estado { min-height: 1.5em; font-size: 1.25rem; font-weight: 700; color: var(--texto); }
+  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .acoes button { min-height: 44px; padding: 8px 20px; border-radius: 10px; border: 1px solid var(--borda); background: var(--botao); color: inherit; font: inherit; cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) { .luz { transition: none; } }
+</style>
+</head>
+<body>
+<h1>Semáforo interativo</h1>
+<p>Prévia de laboratório. Toque em uma luz ou ligue o modo automático.</p>
+<div class="caixa" role="group" aria-label="Luzes do semáforo">
+  <button type="button" class="luz" id="luz-vermelho" data-cor="vermelho" aria-label="Vermelho" aria-pressed="true"></button>
+  <button type="button" class="luz" id="luz-amarelo" data-cor="amarelo" aria-label="Amarelo" aria-pressed="false"></button>
+  <button type="button" class="luz" id="luz-verde" data-cor="verde" aria-label="Verde" aria-pressed="false"></button>
+</div>
+<p id="estado" role="status">Vermelho: pare</p>
+<div class="acoes">
+  <button type="button" id="proxima">Próxima luz</button>
+  <button type="button" id="automatico">Ligar automático</button>
+</div>
+<script>
+(() => {
+  "use strict";
+  // Ordem do ciclo: vermelho → verde → amarelo → vermelho. "ms" é o tempo de cada luz no modo automático.
+  const LUZES = {
+    vermelho: { texto: "Vermelho: pare", proxima: "verde", ms: 4000 },
+    verde: { texto: "Verde: siga", proxima: "amarelo", ms: 4000 },
+    amarelo: { texto: "Amarelo: atenção", proxima: "vermelho", ms: 1500 },
+  };
+  const botoes = [...document.querySelectorAll(".luz")];
+  const estado = document.getElementById("estado");
+  const automatico = document.getElementById("automatico");
+  let atual = "vermelho", ligado = false, relogio = null;
+
+  function agendar() {
+    clearTimeout(relogio);
+    relogio = ligado ? setTimeout(() => acender(LUZES[atual].proxima), LUZES[atual].ms) : null;
+  }
+  function acender(cor) {
+    atual = cor;
+    for (const b of botoes) {
+      const acesa = b.dataset.cor === cor;
+      b.setAttribute("aria-pressed", String(acesa));
+      b.textContent = acesa ? "●" : "";
+    }
+    estado.textContent = LUZES[cor].texto;
+    agendar();
+  }
+  function alternar(valor) {
+    ligado = valor;
+    automatico.textContent = ligado ? "Desligar automático" : "Ligar automático";
+    agendar();
+  }
+  // Escolher uma luz à mão desliga o automático, para a escolha não ser trocada em seguida.
+  for (const b of botoes) b.addEventListener("click", () => { alternar(false); acender(b.dataset.cor); });
+  document.getElementById("proxima").addEventListener("click", () => { alternar(false); acender(LUZES[atual].proxima); });
+  automatico.addEventListener("click", () => alternar(!ligado));
+  acender(atual);
+})();
+</script>
+</body>
+</html>
