@@ -1,0 +1,89 @@
+== base do HML simulada, com o C-8 rodada nova de cb90884 instalado, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== os três achados do D3 (0JJB9LPR), antes e depois
+OK    D01  antes: grava fora de repos e de desde, uma tarefa com defeito derruba o passo, e o veto lido tarde não conta
+OK    D02  depois: os dois filtros valem, a outra tarefa grava, e o veto lido tarde derruba
+== instalação, atributos, permissões e volta
+OK    I01  a pasta rodada-nova/ está intacta, e os cinco SQL são a montagem exata
+OK    I02  a conferência, só leitura, dá tudo certo antes e depois; instalar não muda um dado do banco
+OK    I03  mudam três corpos e nasce uma função; dono, permissões e atributos de todas as outras ficam iguais
+OK    I04  inerte: ninguém ganhou permissão, nada agendado, nenhuma chave, e o passo responde 409
+OK    I05  ida e volta sobre f0: banco idêntico (pg_dump igual)
+OK    I05  ida e volta sobre h0: banco idêntico (pg_dump igual)
+OK    I06  instalar duas vezes, ou voltar sem instalar: recusa
+OK    I07  c8_vigente com outro corpo: recusa, sem mudar nada
+OK    I08  c8_foco com outro corpo: recusa, sem mudar nada
+OK    I09  c8_nativos_passo executável por service_role: recusa, sem mudar nada
+OK    I10  chave dos nativos já gravada: recusa, sem mudar nada
+OK    I11  passo já no cron: recusa, sem mudar nada
+OK    I12  eventos sem a hora de origem: recusa, sem mudar nada
+OK    I13  os 6 casos rodaram
+OK    I14  dispensa que cairia com a hora certa do veto: recusa e diz a tarefa; com aceite explícito, aplica
+== roteiro de ativação e reversão de c8_nativos
+OK    L01  ligar sem este delta instalado: recusa
+OK    L02  ligar: uma agenda e uma chave, com desde = hora da ligação
+OK    L03  ligado, os ciclos antigos não entram; ligar de novo, ou voltar com ele ligado: recusa
+OK    L04  desligar, duas vezes: agenda e chave fora, passo 409, banco idêntico ao de antes de ligar
+== teste geral: várias tarefas, um passo por minuto, com motor e vigia no meio
+OK    G01  24 minutos: gravam as 4 que podem; as 3 com defeito, as 2 recusadas e a vetada ficam como estavam; nenhum erro solto
+OK    G02  no mesmo ensaio: nenhuma ordem criada ou mudada, nenhuma outra tarefa tocada, 0 acionamento, cadeias íntegras
+OK    G03  tirado o defeito, as três voltam à fila sozinhas e gravam; recusadas e vetada seguem iguais
+OK    G04  falha no meio da gravação: continua sendo erro e desfaz a transação inteira
+OK    G05  dois passos ao mesmo tempo na mesma tarefa: um grava, o outro não repete
+== tarefas comuns e regressão com o delta instalado
+OK    C01  tarefas comuns sobre f0, c8_nativos des: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    C02  tarefas comuns sobre h0, c8_nativos des: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    C03  tarefas comuns sobre f0, c8_nativos lig: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    C04  tarefas comuns sobre h0, c8_nativos lig: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    S01  os 62 testes de rodada-nova/ passam sem mudança
+OK    S02  os 60 originais do C-8 passam
+OK    S03  focal: 59 de 60, igual à base (T12 mudou em 4ca9d57)
+OK    S04  revisor, com prazo 0: 29 de 31, igual à base
+OK    S05  rodadas, com prazo 0: 39 de 39
+OK    S06  rodadas, com o prazo padrão: 28 de 39, igual à base (os 11 mudaram em cb90884)
+== filtros, isolamento e veto tardio
+OK    F01  chave ausente: a rodada nova não tem vez, e o passo responde 409
+OK    F02  repos só de outro repositório: nenhuma nota
+OK    F03  desde em 2099: nenhuma nota
+OK    F04  entrega nova um instante antes de desde: não entra
+OK    F05  desde que não é data: ninguém entra
+OK    F06  repos em texto, e não em lista: ninguém entra
+OK    F07  ligado em texto: desligada também na rodada nova
+OK    F08  dentro dos dois filtros: vale a hora da entrega NOVA, e a nota é gravada uma vez
+OK    F09  o ramo que grava executada segue filtrado por c8_foco
+OK    I01  erro ao avaliar uma tarefa a gravar: ela sai da fila, e outra grava no mesmo passo
+OK    I02  erro ao avaliar uma rodada nova: idem, e a outra grava
+OK    I03  erro ao simular a tarefa da vez: resposta 500 com o nome dela, sem erro solto e sem gravar
+OK    I04  todas com erro: o passo responde, cita as duas e não grava
+OK    I05  desde com data impossível: ninguém entra, nada é gravado, e o passo responde
+OK    I06  sem defeito, a mesma tarefa grava, sem com_erro
+OK    I07  nada disso ficou no banco
+OK    V01  veto escrito ANTES do parecer e lido só depois: derruba, e não há nota
+OK    V02  depois de "prossiga", volta a valer
+OK    V03  veto escrito DEPOIS do parecer: não acorda o revisor, como antes
+OK    V04  escrito antes e chegado ao registro depois: vale a hora da escrita
+OK    V05  hora de origem adiantada não livra: vale a mais antiga das duas
+OK    V06  dúvida escrita antes e lida depois: também segura
+OK    V07  mensagem sem efeito, lida tarde: não derruba
+OK    V08  suspensão marcada depois, por mensagem escrita antes do parecer: derruba
+OK    V09  suspensão por mensagem escrita depois do parecer: não derruba
+OK    V10  sem entrega nova, veto lido tarde não mexe na dispensa original
+OK    Z01  nada ficou: o molde da WW8YZH segue executada no seq 6 e dispensado
+OK    T00  os 27 testes rodaram
+== contraprovas: cada regra estragada de propósito tem de ser pega
+OK    m1 pega por: F02
+OK    m2 pega por: F03 F04 I05
+OK    m3 pega por: F08
+OK    m4 pega por: F05 F06
+OK    m5 pega por: defeito
+OK    m6 pega por: F09 I01 I04 I05
+OK    m7 pega por: F02 F03 F05 F06 F08 F09 I01
+OK    m8 pega por: I01 I02 I04
+OK    m9 pega por: defeito
+OK    m10 pega por: V08
+OK    m11 pega por: V09
+OK    m12 pega por: V01 V04 V05 V06
+OK    m13 pega por: V04
+OK    m14 pega por: V05
+OK    m15 pega por: V03
+OK    M00  as 15 contraprovas foram pegas
+TUDO OK

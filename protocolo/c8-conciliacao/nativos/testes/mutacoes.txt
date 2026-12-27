@@ -1,0 +1,15 @@
+if (r ? 'gravaria' and k->'repos' ? (r->>'repo') and ==> if (r ? 'gravaria' and
+ and (r->>'entregue_em')::timestamptz >= (k->>'desde')::timestamptz) is true then ==> ) is true then
+ult := r.oid; fato_em := r.em; fem := r.em; ==> ult := r.oid; fato_em := r.em; fem := fx.em;
+jsonb_typeof(k->'repos') = 'array' and k->>'desde' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$') is not true then return null; end if;\n  r := ==> true) is not true then return null; end if;\n  r :=
+exception when others then return jsonb_build_object('erro', left(sqlstate || ' ' || sqlerrm, 200)); ==> 
+case when pts_hml.c8_foco(p_tarefa)->'nativo' = 'true'::jsonb then '{"vez": "conciliar"}'::jsonb end; ==> '{"vez": "conciliar"}'::jsonb;
+from c where c.v ? 'vez') ==> from c)
+, (select jsonb_object_agg(c.id, c.v->'erro') from c where c.v ? 'erro') into ==> , null::jsonb into
+    exception when others then\n      raise warning ==>     exception when division_by_zero then\n      raise warning
+least(i.suspensa_em, (select least(y.origem_em, y.em) from estudio_joana.eventos y where y.protocolo = i.protocolo and y.seq = i.suspensa_msg)) <= fato_em ==> i.suspensa_em <= fato_em
+least(i.suspensa_em, (select least(y.origem_em, y.em) from estudio_joana.eventos y where y.protocolo = i.protocolo and y.seq = i.suspensa_msg)) <= fato_em ==> i.suspensa_em is not null
+least(y.origem_em, y.em, l.em) <= fato_em ==> l.em <= fato_em
+least(y.origem_em, y.em, l.em) <= fato_em ==> least(y.em, l.em) <= fato_em
+least(y.origem_em, y.em, l.em) <= fato_em ==> least(y.origem_em, l.em) <= fato_em
+least(y.origem_em, y.em, l.em) <= fato_em ==> true
