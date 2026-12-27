@@ -1,0 +1,193 @@
+== contrato 0011b750426117e8fdf6094fd6c98f7a53f64ac9 + eventos v0.2 e despertar v0.3, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== montagem, instalação inerte, simulação e volta
+OK    I01  o SQL é a montagem exata das fontes fixadas (PIL-02 0b8578a, regra b299beb)
+OK    I00  a conferência prévia é a montada, roda em transação só leitura e dá as 45 linhas certas no laboratório
+OK    I10  os pinos da conferência e da instalação são os que o laboratório calcula agora
+OK    I02  instalar só acrescenta as quatro funções; nada existente muda
+OK    I03  a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    I04  instalar por cima de função existente: recusa inteira
+OK    I05  chave já ligada: recusa inteira
+OK    I06  simular todas as tarefas, em transação só leitura, não muda um dado do banco
+OK    I07  volta com a regra em uso por outra peça: para sem mudar nada
+OK    I08  volta depois de usar: o registro fica, com a cadeia íntegra
+OK    I09  duas ao mesmo tempo: uma grava, a outra espera e não duplica
+== A-1 do D3: os dois defeitos no SQL auditado (9591966) e o mesmo roteiro no SQL corrigido
+OK    B00  o SQL de antes é o auditado pelo D3
+OK    B01  antes: os dois defeitos se reproduzem (NULL grava; NULL ignora a trava do revisor)
+OK    B02  depois: NULL só simula; NULL não dispensa o aceite do revisor
+== A-2 a A-6 do D3: cada defeito no SQL de antes (4638379) e o mesmo roteiro no corrigido
+OK    H00  o SQL de antes é o da ordem (sha256 53e65371…)
+OK    H01  antes: revisor e auditoria ligados depois são acionados (A-2); entrega de outro repositório é gravada (A-4)
+OK    H02  depois: nada é acionado; a entrega de outro repositório é recusada
+OK    H11  gatilho novo em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H12  transicao_ok trocada: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H13  gatilho de eventos desligado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H14  gatilho de eventos apagado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H15  gatilho com o mesmo nome e outra função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H16  mesmo texto, outro search_path: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H17  outra versão da mesma função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H18  regra de reescrita em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    H21  antes: a volta do C-8 completo apaga a regra, e o conciliador quebra
+OK    H22  depois: com o C-8 completo e a trava dele ligados, o conciliador grava, com a cadeia íntegra
+OK    H23  volta do D1 antes da nossa: o banco recusa e nada muda
+OK    H24  a mesma volta sem parar no erro: também nada muda, e o conciliador segue funcionando
+OK    H25  volta completa com a regra em uso: para sem mudar nada
+OK    H26  volta só do conciliador: o C-8 completo fica como se instalado sozinho; sobra só o diagnóstico
+OK    H27  voltas na ordem do roteiro: o banco fica igual ao de antes de tudo (pg_dump igual)
+OK    H28  conciliador por cima do C-8 completo: recusa inteira
+OK    H31  antes: a simulação falha em transação só leitura, trava a linha e espera quem a trava
+OK    H32  depois: roda em transação só leitura, não trava e não espera
+== pinos do HML (ORD-20261224-AQTCYZ6M): a mesma base com os dois corpos que o HML tem, sem os comentários
+OK    J01  reconstrução exata: no Postgres, md5 e tamanho dos dois corpos são os lidos no HML (4947 e 638)
+OK    J02  da base para a do HML mudam só as 6 linhas com comentário (4 saem, 2 perdem o sufixo); atributos, dono e permissões iguais
+OK    J03  antes (e49ba2b): a conferência dá false só nesses dois pinos, como no HML, e a instalação recusa
+OK    J04  depois: o preflight dá as 45 linhas certas na base do HML, e a coluna lido diz qual corpo achou
+OK    J05  na base do HML: instalar só acrescenta as quatro funções, e nasce desligado
+OK    J06  na base do HML: a volta devolve o banco ao estado de antes (pg_dump igual)
+OK    J07  só um dos dois corpos trocado: cada função é conferida por si, e a instalação aceita
+OK    J08  na base do HML: gravar e depois voltar; o registro fica, a cadeia é íntegra e os dois corpos não mudam
+OK    J09  na base do HML: duas ao mesmo tempo, uma grava e a outra não duplica
+-- as 8 bases divergentes do A-3, agora sobre a base do HML
+OK    J11  gatilho novo em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J12  transicao_ok trocada: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J13  gatilho de eventos desligado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J14  gatilho de eventos apagado: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J15  gatilho com o mesmo nome e outra função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J16  mesmo texto, outro search_path: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J17  outra versão da mesma função: antes passava; agora a conferência aponta e a instalação recusa inteira
+OK    J18  regra de reescrita em eventos: antes passava; agora a conferência aponta e a instalação recusa inteira
+-- o que os pinos novos NÃO aceitam
+OK    J21  motor: uma condição funcional trocada no corpo do HML: a conferência aponta e a instalação recusa inteira
+OK    J22  transição: um estado a mais no corpo do HML: a conferência aponta e a instalação recusa inteira
+OK    J23  motor: corpo do HML com um comentário novo (hash desconhecido, nada é normalizado): a conferência aponta e a instalação recusa inteira
+OK    J24  transição: corpo do HML com um espaço a mais no fim (hash desconhecido): a conferência aponta e a instalação recusa inteira
+OK    J25  motor: corpo do contrato com um comentário a mais (hash desconhecido): a conferência aponta e a instalação recusa inteira
+OK    J26  motor: corpo do HML, sem SECURITY DEFINER: a conferência aponta e a instalação recusa inteira
+OK    J27  motor: corpo do HML, outro search_path: a conferência aponta e a instalação recusa inteira
+OK    J28  transição: corpo do HML, volátil em vez de imutável: a conferência aponta e a instalação recusa inteira
+OK    J29  transição: corpo do HML, sem search_path: a conferência aponta e a instalação recusa inteira
+OK    J30  transição com o corpo do motor (o pino vale só para a sua função): a conferência aponta e a instalação recusa inteira
+OK    J31  outra função conferida, só com um comentário a mais (não tem segundo pino): a conferência aponta e a instalação recusa inteira
+OK    J32  os 11 casos rodaram
+OK    J41  contraprova: com a conferência estragada (m = md5_lab and a = atrib_lab or m = md5_hml), passariam: J26 J27 J28 J29
+OK    J42  contraprova: com a conferência estragada ((m = md5_lab or md5_hml is not null) and a = atrib_lab), passariam: J21 J22 J23 J24 J25 J30
+OK    J43  contraprova: com a conferência estragada ((m = md5_lab or m in (select h.md5_hml from hml h)) and a = atrib_lab), passariam: J30
+OK    J44  as 3 contraprovas rodaram
+-- a regressão da gravação e da retenção na base do HML
+OK    J51  A-1 na base do HML: NULL só simula e não dispensa o aceite
+OK    J52  A-2 e A-4 na base do HML, com o motor do HML: nada é acionado; outro repositório é recusado
+OK    J53  todos os testes de regra, prova, autoria, travas e retenção (os da lista abaixo) passam também na base do HML
+== regra, prova, autoria e travas
+OK    D01  recém-instalado: desligado, não grava
+OK    D02  só o valor true exato liga (o texto "true" não)
+OK    G01  sem repositório autorizado para a ordem: recusa
+OK    G02  entrega de outro repositório: recusa, dizendo os dois
+OK    G03  autorização só de outras ordens não serve para esta
+OK    G04  autorização que não é um texto (lista): recusa
+OK    G05  nome parecido não basta: igualdade exata
+OK    G06  permissão assinada da tarefa lista outro repositório: recusa
+OK    G07  permissão assinada que inclui o repositório: grava, e o evento cita repositório, ramo e commit
+OK    S01  simular roda em transação só leitura
+OK    N01  p_gravar NULL: só simula, igual a false, e não grava
+OK    N02  os dois parâmetros NULL: só simula
+OK    P01  piloto, simulação: diz o que gravaria e não grava
+OK    P02  piloto: cada ordem com a sua natureza; auditoria não move estado
+OK    P03  piloto: para em executada, pela última execução do D1 (commit b), nunca pela auditoria (commit c)
+OK    P04  piloto: a prova citada (fase e sha256) é a linha gravada na Central
+OK    P05  CONFORME não vira teste, evidência nem decisão
+OK    P06  tarefa só com auditoria concluída: nada a conciliar
+OK    C01  antes: o diagnóstico acusa conclusao_sem_transicao
+OK    C02  PIL-02: grava os 2 estados, em nome do executor e pelo emissor dele
+OK    C03  depois: divergência fechada e cadeia íntegra
+OK    C04  repetir não duplica
+OK    C05  já em execução: grava só executada
+OK    C06  conclusão repetida com o mesmo commit: um só registro
+OK    K01  K04: informar concluída não move estado
+OK    K02  revisar concluída não move estado
+OK    F01  conclusão sem linha ENTREGA: nada
+OK    F02  conclusão sem recebida: recusa
+OK    F03  ordem aberta ou impedida: nada
+OK    F04  tarefa só criada: recusa, atribuir é do orquestrador
+OK    F05  duas conclusões com commits diferentes: recusa
+OK    F06  tarefa inexistente: 404
+OK    A01  ordem de outro agente não prova trabalho do responsável
+OK    A02  conclusão que não foi gravada pelo agente: recusa
+OK    A03  fase adulterada por baixo: a cadeia de hash acusa
+OK    A04  ordem adulterada por baixo: o selo acusa
+OK    A05  emissor sem o projeto: recusa, nenhum emissor ganha projeto
+OK    V01  ordem mais nova em andamento explica o estado: nada
+OK    V02  ordem mais nova cancelada: a regra única recusa
+OK    V03  devolvida depois da entrega: entrega velha não conta
+OK    V04  ordem nova depois da devolução: volta a andar
+OK    T01  tarefa travada: recusa
+OK    T02  permissão vencida: recusa
+OK    R01  revisor automático ligado: recusa sem o aceite explícito
+OK    N03  revisor ligado e p_acorda_revisor NULL: recusa, igual a false
+OK    N04  revisor ligado e os dois NULL: recusa
+OK    N05  aceite true do revisor não abre a gravação com p_gravar NULL
+OK    R02  com o aceite explícito: grava
+OK    R03  agente de auditoria automático ligado: também recusa
+OK    R04  agente manual ativo não é acionado pelo motor: não recusa
+OK    R05  sem aceite: os itens que a gravação abriu ficam retidos e são informados; o do executor, que já existia, não muda
+OK    R06  revisor e auditoria ligados DEPOIS: o motor não aciona nada desta tarefa
+OK    R07  p_acorda_revisor NULL também retém
+OK    R08  com aceite explícito: nada é retido, e o motor aciona
+OK    R09  soltar depois é outro ato explícito (roteiro do LEIA-ME): reabre o item e o aviso à auditoria
+OK    E01  falha no segundo passo: vira erro, e o primeiro também não fica
+OK    E02  passada a falha, a mesma chamada completa
+OK    X01  nenhuma ordem, fase, acionamento, alerta, decisão, aviso à Joana, configuração ou chamada de rede nasce ao conciliar
+OK    X02  efeito na caixa: "auditar" ao revisor e aviso ao D3 nascem retidos; o item do executor segue aberto até a revisão, como no caminho normal
+OK    X03  ninguém ganhou permissão de executar
+OK    T00  os 60 testes rodaram
+== parecer, com a leitura do D4 (4b4bd02) presente
+OK    Q01  CONFORME de outro escopo: não vale como parecer
+OK    Q02  APROVADO do mesmo commit: é informado, não gravado
+OK    Q03  parecer antigo, de antes da última entrega
+OK    Q04  parecer de commit divergente
+OK    Q05  parecer que pede correção
+OK    Q00  os 5 testes rodaram
+== contraprovas: cada regra do conciliador estragada de propósito tem de ser pega
+OK    m1 pega por: D01,D02 
+OK    m2 pega por: D02 
+OK    m3 pega por: P01,P03,P04,P06,C04,K01,K02,F01,V01,V03,V04 
+OK    m4 pega por:  ERROR:  C-8: executada recusado pelo registro: criada → executada não existe. Nada foi 
+OK    m5 pega por: F05 
+OK    m6 pega por: A01 
+OK    m7 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: emissor inativo. Nada foi gravado
+OK    m8 pega por: A04 
+OK    m9 pega por: A03 
+OK    m10 pega por: F02,A02 
+OK    m11 pega por: A02 
+OK    m12 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: tarefa travada: limite_custo — aguarda 
+OK    m13 pega por:  ERROR:  C-8: em_execucao recusado pelo registro: R-PTS-08: permissão da tarefa venceu. Na
+OK    m14 pega por: R01,N03,N04,N05,R02,R03 
+OK    m15 pega por: N05,R02 
+OK    m16 pega por: R03 
+OK    m17 pega por: R04 
+OK    m18 pega por: I09 (201/ERROR:  C-8: em_/executada:4)
+OK    m19 pega por: G07,S01,N01,N02,P01,P03,P04,C02,C03,C04,C05,C06,V04,N05,R02,R04,R05,R07,R08,R09,E01,E02,X01,X02 
+OK    m20 pega por: V02 
+OK    m21 pega por: G07,S01,N01,N02,P01,P03,P04,C02,C03,C04,C06,V04,N05,R02,R04,R05,R07,R08,R09,E01,E02,X01,X02 
+OK    m22 pega por: E01 
+OK    m23 pega por:  ERROR:  cannot execute SELECT FOR UPDATE in a read-only transaction
+OK    m24 pega por: P04 
+OK    m25 pega por: P02 
+OK    m26 pega por: X03 
+OK    m27 pega por: N01,N02,N05 
+OK    m28 pega por: N03,N04 
+OK    m29 pega por:  ERROR:  cannot execute SELECT FOR UPDATE in a read-only transaction
+OK    m30 pega por: R05,R06,R07,X02 
+OK    m31 pega por: R07 
+OK    m32 pega por: R02,R08 
+OK    m33 pega por: R05,X02 
+OK    m34 pega por: G01,G03,G04,G05,S01,N01,N02,C01,C02 
+OK    m35 pega por: G02,G05,S01 
+OK    m36 pega por: G05 
+OK    m37 pega por: G04 
+OK    m38 pega por: G01,G03,G04,G05,S01,N01,N02,C01,C02 
+OK    m39 pega por: G06,G07 
+OK    m40 pega por: G07 
+OK    m41 pega por: G07 
+OK    m42 pega por: X03 
+OK    M00  as 42 contraprovas foram pegas
+TUDO OK

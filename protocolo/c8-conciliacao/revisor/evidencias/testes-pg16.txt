@@ -1,0 +1,82 @@
+== base do HML simulada, com a nativa e o C-8 focal de 8f54d986, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== o defeito, antes e depois
+OK    B01  antes: com o revisor ligado, 422; ligado depois, o vigia reabre 2 vezes, o motor aciona revisor e auditor 2 vezes cada e sai aviso de agente parado
+OK    B02  depois: as duas gravam, sem acionamento, reabertura ou aviso
+== instalação inerte e volta
+OK    I01  as fontes do C-8 estão intactas, e os três SQL são a montagem exata
+OK    I02  mudam só c8_conciliar, motor_ciclo e vigia_sem_resposta, e nasce c8_dispensa; nenhuma configuração
+OK    I03  ida e volta sobre f0: banco idêntico (pg_dump igual)
+OK    I03  ida e volta sobre h0: banco idêntico (pg_dump igual)
+OK    I04  instalar duas vezes: recusa
+OK    I05  com autorização gravada: recusa, para nascer desligada
+OK    I06  vigia com um espaço a mais: recusa, sem mudar nada
+OK    I07  motor sem SECURITY DEFINER: recusa, sem mudar nada
+OK    I08  motor de outro dono: recusa, sem mudar nada
+OK    I09  sem o C-8 focal: recusa
+OK    I10  voltas anteriores antes desta: recusam, sem mudar nada
+OK    I11  volta sem o delta: recusa
+OK    I12  volta com tarefa dispensada: recusa e diz quais, sem mudar nada
+OK    I13  volta com aceite: o registro fica, íntegro, e a cobrança antiga retorna
+OK    I14  a conferência roda em transação só leitura e distingue antes e depois, com os dois motores
+== tarefas não nativas: mesmo roteiro sem e com o delta
+OK    C01  sobre f0: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    C02  sobre h0: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+== concorrência
+OK    R01  duas gravações e o motor ao mesmo tempo: uma grava, a outra não duplica, ninguém é acionado
+OK    R02  80 voltas de motor e vigia em duas sessões, durante quatro gravações: 0 acionamento e 0 reabertura
+== regressão com o delta instalado
+OK    G01  os 60 testes originais do C-8 passam sem mudança
+OK    G02  dos 60 do C-8 focal, 59 passam; só T12 (recusar com o revisor ligado) muda, e é o pedido da ordem
+== prova, dispensa e falsificação
+OK    N01  revisor ligado, conclusão sem auditoria: recusa e nada muda
+OK    N02  revisor ligado, parecer CORRIGIR: recusa
+OK    N03  revisor ligado, parecer fora do ciclo nativo: recusa
+OK    N04  revisor ligado, veto do titular: recusa
+OK    N05  revisor ligado, parecer sem assinatura: recusa
+OK    N06  só com a chave geral e o revisor ligado: recusa sem aceite, como antes
+OK    N07  dispensa que não se confirma: erro, e nada fica gravado
+OK    N08  com aceite explícito: os itens ficam abertos e o revisor é acionado, como antes
+OK    P01  prova focal válida: grava executada com o revisor ligado, sem aceite; os itens nascem retidos
+OK    P02  4 voltas de motor e vigia com os prazos vencidos: 0 acionamento, 0 reabertura, 0 aviso
+OK    P03  nada fingido: sem teste, evidência, em_teste, aprovação ou decisão; a cadeia não ganhou evento
+OK    P04  repetir: nada a conciliar, nenhum item novo
+OK    P05  autorização retirada ou vencida depois: a dispensa fica
+OK    P06  veto do titular depois de gravado: não acorda o revisor
+OK    P07  auditoria nova já cancelada: a dispensa fica
+OK    Q01  auditoria mais nova: a dispensa cai, e motor e vigia cobram como antes
+OK    Q02  ordem de execução mais nova: a dispensa cai
+OK    Q03  o auditor mudou o parecer: a dispensa cai
+OK    Q04  conclusão refeita: a dispensa cai
+OK    Q05  parecer adulterado por baixo: a dispensa cai
+OK    Q06  entrega adulterada por baixo: a dispensa cai
+OK    Q07  evento que não cita as duas fases: a dispensa cai
+OK    Q08  item reaberto por decisão humana: o revisor é acionado uma vez e cobrado, como antes
+OK    Q09  o revisor assumiu (em_teste): a dispensa acaba
+OK    Q10  tarefa fora de executada, mesmo sem evento novo: a dispensa acaba
+OK    Q11  etiqueta com hash que não é o do parecer: a dispensa cai
+OK    X01  executor copia o texto do evento numa tarefa comum: não dispensa, o revisor é acionado
+OK    X02  texto e etiqueta de OUTRA tarefa: não dispensa
+OK    X03  a etiqueta do item retido é imutável
+OK    X04  defeito dentro da dispensa: motor e vigia seguem de pé e cobram como antes
+OK    X05  ninguém ganhou permissão de executar
+OK    T00  os 31 testes rodaram
+== contraprovas: cada regra estragada de propósito tem de ser pega
+OK    m1 pega por: N07 P01 P03 P04 P07 Q01 evento
+OK    m2 pega por: N06
+OK    m3 pega por: P02 P03 P05 P06
+OK    m4 pega por: P02 P03 P05 P06 P07 Q01 Q08 more
+OK    m5 pega por: Q10
+OK    m6 pega por: Q08
+OK    m7 pega por: X02
+OK    m8 pega por: Q11
+OK    m9 pega por: Q05
+OK    m10 pega por: Q06
+OK    m11 pega por: Q01
+OK    m12 pega por: Q02
+OK    m13 pega por: P07
+OK    m14 pega por: Q07
+OK    m15 pega por: relation
+OK    m16 pega por: X05
+OK    m17 pega por: N07
+OK    M00  as 17 contraprovas foram pegas
+TUDO OK

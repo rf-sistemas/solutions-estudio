@@ -1,0 +1,17 @@
+is not true and foco is null then ==> is not true then
+is not true and foco is null then ==> is not true and false then
+and not pts_hml.c8_dispensa(r.tarefa) then ==> then
+    continue when pts_hml.c8_dispensa(r.tarefa);
+t.estado is distinct from 'executada' or t.revisor is null ==> t.revisor is null
+and c.agente = t.revisor and c.motivo <> 'informar' order ==> and c.motivo = 'auditar' and c.encerrado ~ 'parecer' order
+where ordem_id = m[1] and tarefa = p_tarefa and ==> where ordem_id = m[1] and ;;; where ordem_id = m[4] and tarefa = p_tarefa and ==> where ordem_id = m[4] and
+(fa.id::text, fa.hash) is distinct from (m[2], m[3]) or ==> 
+where f.id in (fa.id, fx.id) and ==> where f.id in (fx.id) and
+where f.id in (fa.id, fx.id) and ==> where f.id in (fa.id) and
+o.tipo in ('executar', 'auditar') ==> o.tipo in ('executar')
+o.tipo in ('executar', 'auditar') ==> o.tipo in ('auditar')
+and o.estado not in ('cancelada', 'recusada')) then return false ==> ) then return false
+strpos(obs, 'fase ' || fx.id || ' sha256 ' || fx.hash || ';') > 0 and strpos(obs, 'na ordem ' || a.ordem_id || ', fase ' || fa.id || ' sha256 ' || fa.hash || ',') > 0 ==> true
+exception when others then return false; ==> 
+c8_dispensa(text) from public, anon, authenticated, service_role ==> c8_dispensa(text) from anon
+t.revisor is not null and not pts_hml.c8_dispensa(p_tarefa) then ==> false then
