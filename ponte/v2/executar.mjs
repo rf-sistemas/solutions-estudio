@@ -14,7 +14,7 @@ import fs from "node:fs"; import path from "node:path"; import os from "node:os"
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
 import { sessaoDaFase, sessaoReal } from "./sessao.mjs";
-import { iniciar, fases, conferirOrdens, podeSemCifra, registro } from "./inicio.mjs";
+import { iniciar, fases, conferirOrdens, podeSemCifra, registro, retomada, ABERTURA } from "./inicio.mjs";
 import * as R from "./recursos.mjs";
 
 const AQUI = path.dirname(new URL(import.meta.url).pathname);
@@ -208,8 +208,11 @@ async function processar(p, c, reg) {
         catch (e) { aviso = { status: 409, erro: String(e?.message || e) }; }
         if (aviso?.status === 409 && x.modo === "exigir") return { resultado: { ...aviso, erro: aviso.erro + " (conclusão não registrada)" }, erro, log: linhas };   // nada foi à Central
       }
-      resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
-      if (x.modo !== "desligado" && resultado.status === 201) reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase);   // C3: quem abre por "fase" também reserva e conclui
+      const toma = x.modo !== "desligado" && await retomada(api, p, c.agente, await conferidor(), reg);   // C5: lido ANTES de gravar; depois da fase o estado já não diz
+      const incerta = () => { if (toma) reg.anotar(p.codigo, sessaoReal(p.sessao), ABERTURA[Math.max(0, ABERTURA.indexOf(p.fase) - 1)]); };   // como em `fases`: a Central pode ter gravado
+      try { resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) }); } catch (e) { incerta(); throw e; }   // D5 S-1: a sessão real do pedido assinado
+      if (resultado.status >= 500) incerta();
+      if (x.modo !== "desligado" && resultado.status === 201) reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase, toma);   // C3: quem abre por "fase" também reserva e conclui
       if (aviso) resultado.aviso_recursos = aviso;
       if (x.modo !== "desligado" && resultado.status === 201 && ["conclusao", "impedimento"].includes(p.fase)) resultado.reserva_solta = R.soltar(DADOS, p.codigo, c.agente, x.chave);
     }

@@ -39,3 +39,12 @@ ok 4 - RP-23 (C4) com o link no ramo, a ponte segue: avisar conclui com aviso, d
 # tests 4
 # pass 4
 # fail 0
+== RP-24 a RP-28 (rodados em paralelo com as outras partes)
+ok 1 - RP-24 (C5) impedida, retomada (pendente ou acionada) e aberta por 'fase' por sessão nova: ela reserva e conclui em exigir; a antiga não
+ok 2 - RP-25 (C5) sem retomada ninguém toma a ordem: em 'recebida' ou em execução, a dona continua a mesma e a outra sessão segue barrada
+ok 3 - RP-26 (C5) reserva que a sessão antiga deixou: a dona nova não conclui com ela; pede de novo e passa a ser dela
+ok 4 - RP-27 (C5) resposta perdida: sem saber o estado, nada é gravado e a mesma fase repetida resolve; fase incerta não deixa a ordem presa à sessão antiga
+ok 5 - RP-28 (C5) desligado: a fase não consulta as ordens nem anota dona, mesmo com a ordem retomada
+# tests 5
+# pass 5
+# fail 0

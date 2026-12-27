@@ -1,6 +1,6 @@
 // node ponte/v2/recursos.mutacoes.mjs — planta um defeito por vez numa cópia descartável e roda os testes que deveriam acusá-lo. Sai 1 se algum passar.
 import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { spawn } from "node:child_process";
-const RAIZ = path.resolve(import.meta.dirname, "../.."), T = fs.mkdtempSync(path.join(os.tmpdir(), "mut-")), REC = "ponte/v2/recursos.mjs", EXE = "ponte/v2/executar.mjs", YML = ".github/workflows/ponte-agentes.yml";
+const RAIZ = path.resolve(import.meta.dirname, "../.."), T = fs.mkdtempSync(path.join(os.tmpdir(), "mut-")), REC = "ponte/v2/recursos.mjs", EXE = "ponte/v2/executar.mjs", INI = "ponte/v2/inicio.mjs", YML = ".github/workflows/ponte-agentes.yml";
 const L = [
   ["sem comparar recursos", REC, "outra.recursos.some((b) => cruza(a, b))", "false", "RC-04|RP-03|RP-14"],
   ["pasta não protege o que está dentro", REC, 'return x === y || x.startsWith(y + "/") || y.startsWith(x + "/");', "return x === y;", "RC-02|RP-03"],
@@ -24,8 +24,8 @@ const L = [
   ["C1: selo com a chave do agente", EXE, "chave: R.chaveDaPonte(process.env.PONTE_RESERVAS_HMAC)", 'chave: (de("dev1-claude")?.chave || "").padEnd(32, "x")', "RP-16|RP-19"],
   ["C2: conclusão não olha as outras reservas", REC, "if (conflitos.length) return nao(", "if (false) return nao(", "RP-17"],
   ["C2: reserva morta barra a dona de verdade", REC, "if (k && await viva(y, x, agora))", "if (k)", "RP-15|RP-17"],
-  ["C3: fase não anota a sessão", EXE, "reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase);", "", "RP-18"],
-  ["C3: fase toma a ordem de outra sessão", "ponte/v2/inicio.mjs", "i >= 0 && minha !== false", "i >= 0", "RP-18"],
+  ["C3: fase não anota a sessão", EXE, "reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase, toma);", "", "RP-18"],
+  ["C3: fase toma a ordem de outra sessão", INI, "(minha !== false && i > n)", "i > n", "RP-18|RP-25"],
   ["C3: anota mesmo desligada", EXE, 'if (x.modo !== "desligado" && resultado.status === 201) reg', "if (resultado.status === 201) reg", "RP-18"],
   ["C4: link ou arquivo aceito no lugar da pasta", REC, "if (!s.isDirectory()) throw", "if (false) throw", "RP-20|RP-21|RP-23"],
   ["C4: a conferência segue o link", REC, "fs.lstatSync(d, { throwIfNoEntry: false })", "fs.statSync(d, { throwIfNoEntry: false })", "RP-20|RP-21|RP-23"],
@@ -35,6 +35,13 @@ const L = [
   ["C4: pasta no lugar da reserva não é vista antes", REC, 'if (mantidas.includes(p.codigo + ".json")) return', "if (false) return", "RP-22"],
   ["C4: soltar vira erro depois da Central", REC, "catch { return false; }\n  const r = boas", "catch (e) { throw e; }\n  const r = boas", "RP-23"],
   ["C4: link no ramo para a ponte inteira", REC, "if (!minhas.length) return [];", "", "RP-23"],
+  ["C5: a retomada não troca a dona", INI, "(retomada || (minha", "(false || (minha", "RP-24|RP-26"],
+  ["C5: toda fase de outra sessão conta como retomada", INI, "agente, sessao, reg) !== null;", "agente, sessao, reg) !== undefined;", "RP-18|RP-25"],
+  ["C5: Central muda vale como não retomada", INI, 'throw new Error("não consegui conferir se a ordem foi retomada', 'return false; throw new Error("não consegui conferir se a ordem foi retomada', "RP-27"],
+  ["C5: conexão cortada deixa a ordem com a sessão antiga", EXE, "catch (e) { incerta(); throw e; }", "catch (e) { throw e; }", "RP-27"],
+  ["C5: erro 5xx deixa a ordem com a sessão antiga", EXE, "if (resultado.status >= 500) incerta();", "", "RP-27"],
+  ["C5: recusa certa troca a dona", EXE, "if (resultado.status >= 500) incerta();", "if (resultado.status >= 400) incerta();", "RP-27"],
+  ["C5: consulta mesmo desligada", EXE, 'const toma = x.modo !== "desligado" && await', "const toma = await", "RP-28"],
 ];
 const um = ([nome, arq, de, para, quais], i) => new Promise((ok) => {
   const d = path.join(T, String(i)); for (const x of ["ponte", "custodia", ".github", "docs/acionamento"]) fs.cpSync(path.join(RAIZ, x), path.join(d, x), { recursive: true });

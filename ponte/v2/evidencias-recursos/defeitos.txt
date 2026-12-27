@@ -21,7 +21,7 @@ ok  C1: selo com a chave do agente: pego por RP-16, RP-19
 ok  C2: conclusão não olha as outras reservas: pego por RP-17
 ok  C2: reserva morta barra a dona de verdade: pego por RP-15, RP-17
 ok  C3: fase não anota a sessão: pego por RP-18
-ok  C3: fase toma a ordem de outra sessão: pego por RP-18
+ok  C3: fase toma a ordem de outra sessão: pego por RP-18, RP-25
 ok  C3: anota mesmo desligada: pego por RP-18
 ok  C4: link ou arquivo aceito no lugar da pasta: pego por RP-20, RP-21, RP-23
 ok  C4: a conferência segue o link: pego por RP-20, RP-21, RP-23
@@ -31,4 +31,11 @@ ok  C4: limpeza volta a apagar recursivo: pego por RP-22
 ok  C4: pasta no lugar da reserva não é vista antes: pego por RP-22
 ok  C4: soltar vira erro depois da Central: pego por RP-23
 ok  C4: link no ramo para a ponte inteira: pego por RP-23
-33 de 33 defeitos pegos
+ok  C5: a retomada não troca a dona: pego por RP-24, RP-26
+ok  C5: toda fase de outra sessão conta como retomada: pego por RP-18, RP-25
+ok  C5: Central muda vale como não retomada: pego por RP-27
+ok  C5: conexão cortada deixa a ordem com a sessão antiga: pego por RP-27
+ok  C5: erro 5xx deixa a ordem com a sessão antiga: pego por RP-27
+ok  C5: recusa certa troca a dona: pego por RP-27
+ok  C5: consulta mesmo desligada: pego por RP-28
+40 de 40 defeitos pegos

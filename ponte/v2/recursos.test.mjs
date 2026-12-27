@@ -55,7 +55,7 @@ before(async () => {
   srv = http.createServer((q, s) => { let b = ""; q.on("data", (x) => b += x).on("end", () => {
     const corpo = b ? JSON.parse(b) : null, eu = q.headers.authorization === "Bearer PTS_DEV1" ? D1 : D2, resp = (st, d) => { s.writeHead(st); s.end(JSON.stringify(d)); }; let m;
     if (q.url === "/pts/v1/ordens") return central.fora === eu ? resp(503, {}) : resp(200, { ordens: central.ordens.filter((o) => o.ord.para === eu && o.estado !== "concluida") });
-    if ((m = q.url.match(/ordens\/(.+)\/fase$/))) { const o = central.ordens.find((x) => x.codigo === m[1]); central.fases.push(corpo.fase); if (central.recusa) return resp(central.recusa, { erro: "x" }); o.estado = { execucao: "em_execucao", conclusao: "concluida", impedimento: "impedida" }[corpo.fase] || "recebida"; return resp(201, {}); }
+    if ((m = q.url.match(/ordens\/(.+)\/fase$/))) { const o = central.ordens.find((x) => x.codigo === m[1]); central.fases.push(corpo.fase); if (central.recusa) return resp(central.recusa, { erro: "x" }); o.estado = { execucao: "em_execucao", conclusao: "concluida", impedimento: "impedida" }[corpo.fase] || "recebida"; if (central.perde === "conexão") return q.socket.destroy(); return resp(central.perde || 201, {}); }
     resp(404, {});
   }); }); await new Promise((r) => srv.listen(0, "127.0.0.1", r)); url = `http://127.0.0.1:${srv.address().port}`;
 });
@@ -230,4 +230,34 @@ test("RP-23 (C4) com o link no ramo, a ponte segue: avisar conclui com aviso, de
   const r = await conclui(D1, 1, entrega(1, { "a/x.mjs": "2\n" })); assert.deepEqual([r.status, r.reserva_solta], [201, false]); assert.match(r.aviso_recursos.erro, /não é pasta de verdade/); const s = await sobe(); assert.equal(s.c, 0, s.e); assert.match(g(ORIGEM, "show", "--name-only", "--format=", "ponte-agentes"), /ponte\/respostas\//);
   assert.throws(() => R.choquesVivos(DADOS, [cod(1)]), /não é pasta de verdade/); assert.deepEqual(retrato(FORA), antes);
   await novo([await ordem(1, D1)], "desligado"); fs.symlinkSync(FORA, RES); assert.deepEqual(await vai(D1, { acao: "fase", codigo: cod(1), fase: "conclusao", detalhe: "x" }), { status: 201, d: {} }); assert.deepEqual(retrato(FORA), antes);
+});
+
+// ------------------------------------------------------------------ C5: ordem retomada e aberta pelo pedido `fase` por sessão nova
+const ABRE = ["recebida", "sessao_iniciada", "execucao"], S3 = "cse_019f95wTerceiraSessao0000", faseDe = (fase, s) => vai(D1, { acao: "fase", codigo: cod(1), fase, detalhe: "x" }, s);
+const abreCom = async (s, fases = ABRE) => { for (const f of fases) assert.equal((await faseDe(f, s)).status, 201, f); };
+test("RP-24 (C5) impedida, retomada (pendente ou acionada) e aberta por 'fase' por sessão nova: ela reserva e conclui em exigir; a antiga não", async () => {
+  for (const estado of ["pendente", "acionada"]) for (const primeira of ["fases", "fase"]) {
+    const caso = `${estado}, primeira aberta por ${primeira}`; await novo([await ordem(1, D1)], "exigir", primeira === "fases"); if (primeira === "fase") await abreCom(S1);
+    assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 201); assert.equal((await faseDe("impedimento", S1)).reserva_solta, true); central.ordens[0].estado = estado;
+    await abreCom(S2); const r = await reserva(D1, 1, ["pasta:a/"], S2); assert.equal(r.status, 201, `${caso}: ${r.erro}`);
+    const c = entrega(1, { "a/x.mjs": "2\n" }); central.fases = []; for (const x of [await reserva(D1, 1, ["pasta:a/"], S1), await conclui(D1, 1, c, { s: S1 })]) { assert.equal(x.status, 409, caso); assert.match(x.erro, /por esta sessão/); } assert.deepEqual(central.fases, []);
+    const f = await conclui(D1, 1, c, { s: S2 }); assert.deepEqual([f.status, f.reserva_solta, f.aviso_recursos], [201, true, undefined], `${caso}: ${f.erro}`);
+  }
+});
+test("RP-25 (C5) sem retomada ninguém toma a ordem: em 'recebida' ou em execução, a dona continua a mesma e a outra sessão segue barrada", async () => {
+  await novo([await ordem(1, D1)], "exigir", false); await abreCom(S1, ["recebida"]); await abreCom(S2, ["recebida", "sessao_iniciada"]); await abreCom(S1, ["sessao_iniciada", "execucao"]); await abreCom(S2, ["execucao"]);
+  assert.match((await reserva(D1, 1, ["pasta:a/"], S2)).erro, /por esta sessão/); assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 201);
+  central.ordens[0].estado = "acionada"; await abreCom(S2, ["recebida"]); await abreCom(S3, ["sessao_iniciada", "execucao"]); assert.match((await reserva(D1, 1, ["pasta:a/"], S3)).erro, /por esta sessão/, "no ciclo novo, só a primeira que abriu"); assert.equal((await reserva(D1, 1, ["pasta:a/"], S2)).status, 201);
+});
+test("RP-26 (C5) reserva que a sessão antiga deixou: a dona nova não conclui com ela; pede de novo e passa a ser dela", async () => {
+  await novo([await ordem(1, D1)]); await reserva(D1, 1, ["pasta:a/"]); central.ordens[0].estado = "pendente"; await abreCom(S2); const c = entrega(1, { "a/x.mjs": "2\n" });
+  assert.match((await conclui(D1, 1, c, { s: S2 })).erro, /reserva é de outra sessão/); assert.equal((await reserva(D1, 1, ["pasta:a/"], S2)).status, 201); assert.equal(guardadas().length, 1); assert.equal((await conclui(D1, 1, c, { s: S2 })).status, 201);
+});
+test("RP-27 (C5) resposta perdida: sem saber o estado, nada é gravado e a mesma fase repetida resolve; fase incerta não deixa a ordem presa à sessão antiga", async () => {
+  await novo([await ordem(1, D1)]); central.ordens[0].estado = "pendente"; central.fora = D1; assert.match((await faseDe("recebida", S2)).erro, /retomada \(nada gravado/); assert.deepEqual(central.fases, []); central.fora = null; await abreCom(S2); assert.equal((await reserva(D1, 1, ["pasta:a/"], S2)).status, 201);
+  for (const perde of [500, "conexão"]) { await novo([await ordem(1, D1)]); central.ordens[0].estado = "acionada"; central.perde = perde; await faseDe("recebida", S2); assert.equal(central.ordens[0].estado, "recebida", "a Central gravou"); central.perde = null; await abreCom(S2, ["sessao_iniciada", "execucao"]); assert.equal((await reserva(D1, 1, ["pasta:a/"], S2)).status, 201, String(perde)); }
+  await novo([await ordem(1, D1)]); central.ordens[0].estado = "acionada"; central.recusa = 409; assert.equal((await faseDe("recebida", S2)).status, 409); central.recusa = null; central.ordens[0].estado = "em_execucao"; assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 201, "recusa certa não troca a dona");
+});
+test("RP-28 (C5) desligado: a fase não consulta as ordens nem anota dona, mesmo com a ordem retomada", async () => {
+  await novo([await ordem(1, D1)], "desligado"); central.ordens[0].estado = "pendente"; central.fora = D1; const livro = () => (fs.readFileSync(path.join(DADOS, "ponte/processados.txt"), "utf8").match(/dona=/g) || []).length, antes = livro(); await abreCom(S2); assert.equal(livro(), antes); assert.ok(antes > 0);
 });

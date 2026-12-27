@@ -1,0 +1,11 @@
+# RP-24 a RP-28 com o código do commit dbbcfda (antes da correção): RP-24 a RP-27 precisam falhar; RP-28 (desligada) passa nos dois
+not ok 1 - RP-24 (C5) impedida, retomada (pendente ou acionada) e aberta por 'fase' por sessão nova: ela reserva e conclui em exigir; a antiga não
+    pendente, primeira aberta por fases: a ordem está em_execucao e precisa estar em execução por esta sessão (nada gravado)
+not ok 2 - RP-25 (C5) sem retomada ninguém toma a ordem: em 'recebida' ou em execução, a dona continua a mesma e a outra sessão segue barrada
+not ok 3 - RP-26 (C5) reserva que a sessão antiga deixou: a dona nova não conclui com ela; pede de novo e passa a ser dela
+    'a ordem está em_execucao e precisa estar em execução por esta sessão (conclusão não registrada)'
+  actual: 'a ordem está em_execucao e precisa estar em execução por esta sessão (conclusão não registrada)'
+not ok 4 - RP-27 (C5) resposta perdida: sem saber o estado, nada é gravado e a mesma fase repetida resolve; fase incerta não deixa a ordem presa à sessão antiga
+ok 5 - RP-28 (C5) desligado: a fase não consulta as ordens nem anota dona, mesmo com a ordem retomada
+# pass 1
+# fail 4
