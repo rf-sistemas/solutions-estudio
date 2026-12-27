@@ -1,0 +1,58 @@
+encaixado em <temp>/fn
+== antes: função em uso sem encaixe (C-01..03 e L-01 TÊM de falhar)
+✖ C-01 · 339: «após a entrega, ao D3» não é condição; segue a pergunta comum, sem citar condição
+✖ C-02 · 373: limite de segurança e item do relatório não são condição; segue a pergunta comum
+✖ C-03 · 520: «Validar em laboratório» é trabalho; o comando explícito sai numa entrega só, autorizado por comando
+✖ L-01 · limite diário: o número do banco aparece como USO, não como teto
+ℹ pass 17
+ℹ fail 4
+== depois: classificação, contraprovas e motivo do limite
+✔ C-01 · 339: «após a entrega, ao D3» não é condição; segue a pergunta comum, sem citar condição
+✔ C-02 · 373: limite de segurança e item do relatório não são condição; segue a pergunta comum
+✔ C-03 · 520: «Validar em laboratório» é trabalho; o comando explícito sai numa entrega só, autorizado por comando
+✔ K-01 · contraprova (condicao): Encaminhe ao D1: tela de login, se o Bruno aprovar.
+✔ K-02 · contraprova (condicao): Encaminhe ao D1: tela de login. Validado pelo titular.
+✔ K-03 · contraprova (condicao): Encaminhe ao D1: tela de login, após validar em laboratório com o Bruno.
+✔ K-04 · contraprova (condicao): Encaminhe ao D1: tela de login, mediante autorização do Renato.
+✔ K-05 · contraprova (condicao): Encaminhe ao D1: tela de login, depende da aprovação do Bruno.
+✔ K-06 · contraprova (condicao): Encaminhe ao D1: tela de login, sem ultrapassar autorizações. Só depois que o Bruno aprovar.
+✔ K-07 · contraprova (condicao): Desenvolva a tela de login e, após a entrega, encaminhe ao D1.
+✔ K-08 · contraprova (condicao): Encaminhe ao D1: tela de login, aguardando o ok do Bruno.
+✔ K-09 · contraprova (condicao): Encaminhe ao D1: tela de login depois que o Bruno validar em laboratório.
+✔ K-10 · contraprova (condicao): Encaminhe ao D1: tela de login, quando o titular aprovar.
+✔ K-11 · contraprova (condicao): Encaminhe ao D1: tela de login. Validar em laboratório se o Bruno liberar.
+✔ K-12 · contraprova (sem_comando): Encaminhe ao D1 amanhã: tela de login.
+✔ K-13 · contraprova (sem_comando): Encaminhe ao D1: tela de login. Deixe para amanhã.
+✔ K-14 · contraprova (sem_comando): Encaminhe ao D1: tela de login. O D3 auditará somente essa alteração, mas só quando eu avisar.
+✔ K-15 · contraprova (sem_comando): Encaminhe ao D1: tela de login, desisti.
+✔ K-16 · contraprova (nao_sai): Não encaminhe ao D1 a tela de login.
+✔ K-17 · contraprova (nao_sai): Encaminhe ao D1: faça o merge no main e libere o acesso ao banco.
+✔ L-01 · limite diário: o número do banco aparece como USO, não como teto
+✔ P-1 · pré-existente: «após» no meio da oração não é lido como condição (nem antes, nem agora) # achado para o D3; igual à função em uso
+✖ P-2 · pré-existente: sai como comando ao D1 (nem antes, nem agora); o D1 não publica, mas a Joana não recusa como ato exclusivo # achado para o D3; igual à função em uso
+ℹ tests 23
+ℹ pass 21
+ℹ fail 0
+ℹ todo 2
+✖ failing tests:
+== SQL em PG16 descartável, paridade JS/SQL, volta e tela
+✔ S-01 · antes: o banco e a função em uso concordam (e ambos acusam condição falsa nas 3 mensagens)
+✔ S-02 · enc_neutro.sql instala só sobre a base conferida; segunda vez PARA
+✔ S-03 · depois: JS e SQL concordam frase a frase; as 3 mensagens deixam de ter condição; contraprovas continuam com condição
+✔ S-04 · 520: o banco aceita a autorização por comando (_enc_comando e sem condição), como a função
+✔ S-05 · volta: _enc_condicao volta ao corpo exato do HML e _enc_neutro sai
+✔ T-01 · antes (corpo do HML, md5 72f70947): a resposta definitiva vira «Mensagem registrada.» — o defeito
+✔ T-02 · depois: a resposta real aparece (inclusive a recusa); o que não é resposta continua escondido
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+ℹ todo 0
+== defeitos plantados
+✔ pego: 520 sem âncora: «após validar em laboratório» deixa de ser condição
+✔ pego: 339 sem o D3: «após a entrega, encaminhe ao D1» deixa de ser condição
+✔ pego: 373 largo: qualquer «depende da minha aprovação» deixa de ser condição
+✔ pego: JS e SQL divergem: o banco aceita «após a entrega» sem o D3
+✔ pego: o neutro não é aplicado no condicao(): a pergunta da 339 volta a citar condição
+✔ pego: o motivo do limite volta a parecer teto
+✔ pego: a tela volta a esconder a recusa
+defeitos: 7 pegos, 0 não pegos

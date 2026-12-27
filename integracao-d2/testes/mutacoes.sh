@@ -37,7 +37,7 @@ J=[("a função pergunta 'Encaminho ao D1?' a pedido do D2","e","if (d2 && x.con
 ("v24: missão que cita o D2 assina o texto trocado","e",'["sha256: await sha(texto) }", "sha256: await sha(original) }", 2]','["sha256: await sha(texto) }", "sha256: await sha(texto) }", 2]',"^D2-19")]
 for (t,w,a,b,q) in J:
     x=e if w=="e" else g; assert x.count(a)==1,(t,x.count(a)); p=f"{d}/mf{n}"; os.mkdir(p)
-    open(p+"/encaixar.mjs","w").write(e.replace(a,b) if w=="e" else e); shutil.copy(f+"/v24.SHA256SUMS",p); open(p+"/destino.mjs","w").write(g.replace(a,b) if w=="g" else g); print(f"{n}|js|{t}|{q}"); n+=1
+    open(p+"/encaixar.mjs","w").write(e.replace(a,b) if w=="e" else e); shutil.copy(f+"/base.SHA256SUMS",p); open(p+"/destino.mjs","w").write(g.replace(a,b) if w=="g" else g); print(f"{n}|js|{t}|{q}"); n+=1
 P
 [ -s "$X/lista" ] || exit 1; chmod -R a+rX "$X"
 um() { IFS='|' read -r i k n t <<< "$1"; m=d2

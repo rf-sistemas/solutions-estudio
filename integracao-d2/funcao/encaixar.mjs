@@ -1,11 +1,13 @@
-// Gera a função completa da Joana nativa com o D2, sobre a v24 do D1 (solutions-tests e1d6145: missão autônoma + continuidade do D4): node encaixar.mjs <pasta da função em uso> <pasta nova>
-// Cada troca tem de casar o número exato de vezes; versão diferente = PARA, sem gravar nada.
+// Gera a função completa da Joana nativa com o D2, sobre a função EM USO no HML (Edge v23: v24 do D1 + entrega única), com ou sem a classificação 7N61AYDE:
+// node encaixar.mjs <pasta da função em uso> <pasta nova>. Cada troca tem de casar o número exato de vezes; versão diferente = PARA, sem gravar nada.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const [de, para] = process.argv.slice(2); if (!de || !para) { console.error("uso: node encaixar.mjs <de> <para>"); process.exit(2); }
-// a base tem de ser a v24 exata, arquivo por arquivo: nova versão do D1 ou do D4 = parar e refazer a conferência, nunca sobrescrever o trabalho deles
-const base = Object.fromEntries(fs.readFileSync(path.join(import.meta.dirname, "v24.SHA256SUMS"), "utf8").trim().split("\n").map((l) => l.split(/\s+/).reverse())), tem = fs.readdirSync(de).filter((f) => fs.statSync(path.join(de, f)).isFile());
-const fora = [...new Set([...tem, ...Object.keys(base)])].filter((f) => !tem.includes(f) || base[f] !== crypto.createHash("sha256").update(fs.readFileSync(path.join(de, f))).digest("hex"));
-if (fora.length) { console.error("PARAR: a função não é a v24 (e1d6145); diferem: " + fora.join(", ")); process.exit(1); }
+// a base tem de ser UM dos conjuntos conferidos, inteiro, arquivo por arquivo (base.SHA256SUMS): nova versão do D1 ou do D4 = parar e refazer a conferência, nunca sobrescrever o trabalho deles.
+// Conjuntos não se misturam: um arquivo de um e outro de outro = PARA.
+const conjuntos = []; for (const l of fs.readFileSync(path.join(import.meta.dirname, "base.SHA256SUMS"), "utf8").trim().split("\n")) { const c = /^# conjunto: (\S+)/.exec(l); if (c) conjuntos.push({ nome: c[1], h: {} }); else if (l.trim() && conjuntos.length) { const [x, f] = l.split(/\s+/); conjuntos.at(-1).h[f] = x; } }
+const tem = fs.readdirSync(de).filter((f) => fs.statSync(path.join(de, f)).isFile()), hs = Object.fromEntries(tem.map((f) => [f, crypto.createHash("sha256").update(fs.readFileSync(path.join(de, f))).digest("hex")]));
+const difere = (c) => [...new Set([...tem, ...Object.keys(c.h)])].filter((f) => c.h[f] !== hs[f]), achado = conjuntos.find((c) => !difere(c).length);
+if (!achado) { console.error("PARAR: a função não é nenhum dos conjuntos conferidos; diferem: " + conjuntos.map((c) => c.nome + " → " + difere(c).join(", ")).join(" · ")); process.exit(1); }
 if (path.resolve(de) === path.resolve(para)) { console.error("PARAR: a saída não pode ser a pasta de origem"); process.exit(2); }
 const T = {
   "encaminhar.mjs": [
@@ -45,4 +47,4 @@ const T = {
 const novo = {}; for (const [f, l] of Object.entries(T)) { let s = fs.readFileSync(path.join(de, f), "utf8");
   for (const [a, b, n] of l) { const k = s.split(a).length - 1; if (k !== n) { console.error(`PARAR: ${f}: "${a.slice(0, 70)}" casou ${k}, esperado ${n}`); process.exit(1); } s = s.split(a).join(b); } novo[f] = s; }
 fs.mkdirSync(para, { recursive: true }); for (const f of fs.readdirSync(de)) if (fs.statSync(path.join(de, f)).isFile()) fs.copyFileSync(path.join(de, f), path.join(para, f));
-for (const [f, s] of Object.entries(novo)) fs.writeFileSync(path.join(para, f), s); fs.copyFileSync(path.join(import.meta.dirname, "destino.mjs"), path.join(para, "destino.mjs")); console.log("encaixado em " + para);
+for (const [f, s] of Object.entries(novo)) fs.writeFileSync(path.join(para, f), s); fs.copyFileSync(path.join(import.meta.dirname, "destino.mjs"), path.join(para, "destino.mjs")); console.log("encaixado em " + para + " (base " + achado.nome + ")");
