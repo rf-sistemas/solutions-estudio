@@ -51,7 +51,7 @@ A suíte do D1 foi usada com um ajuste: o RG-08 chamava o painel sem identidade 
 
 ## Instalação, quando autorizada
 1. Nativa: `node funcao/encaixar.mjs <pasta do D1> <destino>`, `testes/proxima-versao.sh <pasta do D1>` e publicar o destino.
-2. MCP: publicar `funcao/mcp-estudio-entrada.ts` como o `index.ts` do `mcp-estudio`. Ela importa o v31 no commit 284a471 (ramo `claude/d4-mcp-v31-painel`): a 34c6b67, hoje no ar, com uma linha a mais trocada.
+2. MCP: publicar `funcao/mcp-estudio-entrada.ts` como o `index.ts` do `mcp-estudio`. Ela importa o v31 no commit 284a471 (ramo `claude/d4-mcp-v31-painel`): a 34c6b67, hoje no ar, com uma única linha alterada.
 3. Banco: `psql -1 -v ON_ERROR_STOP=1 -f sql/isolamento.sql`.
 4. Conferir: `select joana_memoria.isolamento_conferir()` deve dar `ok: true`. Repetir depois de cada publicação da nativa. Se acusar, aplicar `isolamento.sql` de novo.
 
