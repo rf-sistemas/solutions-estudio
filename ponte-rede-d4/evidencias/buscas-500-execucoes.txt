@@ -1,0 +1,7 @@
+500 execuções desde 2026-12-18T22:03:50Z, 998 buscas do git
+mediana 3 s · 95% até 5 s · maior sem trava 9 s
+travadas (mais de 30 s): 4
+  2026-12-25T07:41:29Z   896 s  Pedidos (ramo ponte-agentes)  cancelled  execução 51749214463
+  2026-12-25T18:09:05Z   176 s  Código fixo (main)  success  execução 51826872476
+  2026-12-27T16:24:27Z   683 s  Pedidos (ramo ponte-agentes)  success  execução 52137195211
+  2026-12-27T16:59:41Z   743 s  Pedidos (ramo ponte-agentes)  success  execução 52141499105
