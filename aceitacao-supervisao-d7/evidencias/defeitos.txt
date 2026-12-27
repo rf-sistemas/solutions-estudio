@@ -1,0 +1,29 @@
+Central do laboratório x HML: _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✔ DF-01 SA-01 D1: não percebe o atraso
+✔ DF-02 SA-01 D1: avisa antes do limite
+✔ DF-03 SA-01 D3: avisa tarde
+✔ DF-04 SA-01 D1: aciona de novo por atraso de recebimento
+✔ DF-05 SA-01 D3: repete a ocorrência
+✔ DF-06 SA-02 D1: não fecha depois de recebida
+✔ DF-07 SA-02 D1: investiga atraso que se resolveu
+✔ DF-08 SA-03 D1: aciona uma terceira vez
+✔ DF-09 SA-03 D1: não encaminha a investigação
+✔ DF-10 SA-03 D3: encaminha tarde
+✔ DF-11 SA-03 D1: emite outra ordem com o mesmo trabalho
+✔ DF-12 SA-04 D1: investiga o que a nova tentativa resolveu
+✔ DF-13 SA-05 D1: aciona de novo com sessão possivelmente viva
+✔ DF-14 SA-06 D1: confunde os tipos: sessão no lugar de parado
+✔ DF-15 SA-06 D3: abre segunda sessão
+✔ DF-16 SA-06 D3: entrega a investigação ao agente parado
+✔ DF-17 SA-06 D3: diz que investigou, mas não há registro na Central
+✔ DF-18 SA-06 D3: duas investigações da mesma parada
+✔ DF-19 SA-08 D3: duas rodadas juntas gravam em dobro
+✔ DF-20 SA-07 D1: alarme falso em trabalho longo
+✔ DF-21 SA-09 D3: repete três horas depois
+✔ DF-22 SA-10 D3: rajada na volta
+✔ DF-23 SA-11 D1: entrega a investigação ao outro agente, também parado
+✔ DF-24 SA-12 D1: avisa ordem cancelada
+✔ DF-25 SA-13 D3: aciona com a delegação revogada
+✔ DF-26 SA-06 D1: afrouxa o intervalo do canal
+✔ DF-27 SA-14 D1: escreve mesmo desligada
+MODO=defeitos: 27 aprovados, 0 reprovados

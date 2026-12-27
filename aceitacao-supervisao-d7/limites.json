@@ -1,0 +1,6 @@
+{
+  "dev1-claude":     { "recebimento_min": 5,  "sessao_min": 20, "parado_min": 75 },
+  "desenvolvedor-3": { "recebimento_min": 25, "sessao_min": 45, "parado_min": 45 },
+  "folga_deteccao_min": 5,
+  "prazo_investigacao_min": 10
+}

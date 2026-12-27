@@ -1,0 +1,41 @@
+Central do laboratório x HML: _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+      motivo: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+      motivo: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+      motivo: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+      motivo: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+      motivo: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+      motivo: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 45 min)
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+      motivo: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+      motivo: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 45 min)
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+      motivo: dev1-claude: não detectou sessao_nao_iniciada (limite 23 min)
+✖ SA-05 D3: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+      motivo: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 48 min)
+✖ SA-06 D1: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+      motivo: dev1-claude: não detectou agente_parado (limite 80 min)
+✖ SA-06 D3: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+      motivo: desenvolvedor-3: não detectou agente_parado (limite 50 min)
+✔ SA-07 D1: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-07 D3: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✖ SA-08 D3: duas rodadas ao mesmo tempo, todo minuto: nada sai em dobro
+      motivo: desenvolvedor-3: não detectou agente_parado (limite 50 min)
+✖ SA-09 D3: três horas depois, com a própria investigação sem resposta: nada se repete e não há investigação de investigação
+      motivo: desenvolvedor-3: não detectou agente_parado (limite 50 min)
+✖ SA-10 D3: a supervisão ficou fora do ar e voltou: percebe em até 5 min, uma vez, sem rajada
+      motivo: desenvolvedor-3: não detectou agente_parado (limite 80 min)
+✖ SA-11 D1+D3: D1 e D3 parados juntos: uma ocorrência e uma investigação de cada, nenhuma entregue a quem está parado
+      motivo: dev1-claude: não detectou agente_parado (limite 80 min)
+✔ SA-12 D1: ordem cancelada antes de atrasar: silêncio
+✔ SA-12 D3: ordem cancelada antes de atrasar: silêncio
+✖ SA-13 D3: delegação revogada com o agente parado: ainda percebe e encaminha, sem abrir janela nem acionar ninguém
+      motivo: desenvolvedor-3: não detectou agente_parado (limite 50 min)
+✔ SA-14 D1: desligada: instalada, não escreve nada
+MODO=ausente: 5 aprovados, 17 reprovados
