@@ -1,7 +1,7 @@
 // D4 · continuidade da Joana nativa (27/12/2026). Envolve as dependências do atender(): NENHUM arquivo da nativa muda, só o index.ts chama comContinuidade().
 // Lê public.joana_continuidade: conversas anteriores do titular, o que o ChatGPT registrou, memória dos outros projetos. Registra a proposta de memória que nascer da mensagem.
 // Desligada, porta fora do ar ou outra pessoa: tudo segue exatamente como antes. Nada aqui emite ordem, aprova memória ou chama o modelo a mais.
-export const VERSAO_CONTINUIDADE = "CONTINUIDADE/1.0";
+export const VERSAO_CONTINUIDADE = "CONTINUIDADE/1.1";
 export const MARCA = "[[MEMORIA]]";
 const MAX = 4000, curto = (t, n) => { const s = String(t ?? "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const plano = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -70,6 +70,8 @@ export function comContinuidade(msg, dep) {
     const para = aviso ? (texto.slice(0, MAX - aviso.length - 2).trim() + "\n\n" + aviso).trim() : texto; fim = { de: texto, para }; return para;
   };
   const rpc = async (fn, args) => {
+    // identidade em toda leitura de memória e painel: o banco decide o que esta pessoa pode receber (isolamento.sql); sem ele, o campo é ignorado
+    if (fn === "joana_integral_painel" || fn === "joana_memoria_busca") args = { ...args, p: { ...args?.p, protocolo: msg.protocolo } };
     const op = args?.op, p = args?.p;
     if (fn === "joana_integral" && op === "contexto") {
       const [x, c] = await Promise.all([dep.rpc(fn, args), porta("contexto").catch(() => null)]);

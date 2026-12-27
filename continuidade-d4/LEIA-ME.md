@@ -26,11 +26,11 @@ Ordem do Renato de 27/12/2026: conversar com a Joana sem repetir contexto, em co
 - **D1:** ao publicar a próxima nativa, rode `encaixar.mjs` sobre a sua pasta. Publicar sem isso não quebra nada, só retira a continuidade do Estúdio.
 
 ## Testes
-`testes/rodar.sh` (conversas), `reinicio.sh`, `defeitos.sh`, `regressao-d1.sh`. Resultados em `evidencias/`. Função, memória, busca, painel, canal e Central são os reais, em PostgreSQL descartável; o texto do modelo é roteiro.
+`testes/rodar.sh` (conversas), `reinicio.sh`, `defeitos.sh`, `regressao-d1.sh`. `proxima-versao.sh` roda tudo com outra versão da nativa. Resultados em `evidencias/`. Função, memória, busca, painel, canal e Central são os reais, em PostgreSQL descartável; o texto do modelo é roteiro.
 `RA-1` da suíte do D1 falha igual com e sem esta peça: a função publicada é mais nova que aquela suíte.
 
 ## Limites
 - As conversas do ChatGPT não podem ser lidas; só chega o que a Joana de lá registra (memória, demanda, comentário).
 - A mesma ideia dita com palavras diferentes pode virar segunda proposta, marcada como relacionada quando há palavras em comum.
 - Um "sim" sozinho não gera proposta.
-- Achado antigo, fora desta entrega: a busca de longo prazo filtra por projeto, não por pessoa. Outro usuário do mesmo projeto pode receber trecho de conversa do Renato.
+- Isolamento por pessoa: ver `AUDITORIA-D3.md`. Está pronto em laboratório e ainda não instalado no HML.
