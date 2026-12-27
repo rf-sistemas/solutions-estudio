@@ -38,7 +38,12 @@ T = {
  "joana_memoria._ret_vez": ([(f"x.agente = case p_para when 'desenvolvedor-3' then {D1} else 'desenvolvedor-3' end", f"case p_para when 'desenvolvedor-3' then x.agente in {DOIS} else x.agente = 'desenvolvedor-3' end", 1)], None),
  "joana_memoria._ret_ordem_unica": ([(f"('desenvolvedor-3', {D1})", f"('desenvolvedor-3', {D1}, {D2})", 1), (f"new.para = {D1}", f"new.para in {DOIS}", 1)], None),
  "public.joana_encaminhar": ([
-    ("nl bigint; ef text;", "nl bigint; ef text; ex text;", 1),
+    ("nl bigint; ef text;", "nl bigint; ef text; ex text; sd jsonb;", 1),
+    # limite individual (como o D1 fez no ciclo e na missão): o D2 usa o saldo dele na Central, sem leitura não sai; o D1 segue com o limite de sempre, sem contar o que é do D2
+    ("    select count(*) into n from joana_memoria.intencoes y where y.em > now() - interval '24 hours' and y.tarefa is not null;\n    if n >= (select", """    if ex = 'desenvolvedor-2' then sd := pts_hml._central_saldo(ex);
+      if coalesce((sd->>'saldo_24h')::int, 0) <= 0 then return jsonb_build_object('status', 409, 'codigo', 'limite_dia', 'erro', case when sd->>'saldo_24h' is null then 'não deu para ler o limite do D2 na Central' else 'limite individual de 24 h do D2 na Central atingido (' || (sd->>'usados_24h') || ' de ' || (sd->>'teto_24h') || ')' end); end if; end if;
+    select count(*) into n from joana_memoria.intencoes y where y.em > now() - interval '24 hours' and y.tarefa is not null and y.executor = 'dev1-claude';
+    if ex = 'dev1-claude' and n >= (select""", 1),
     # o banco relê o texto gravado e decide o executor; a função e o modelo não escolhem
     ("joana_memoria._enc_comando(ev.texto) and not joana_memoria._enc_condicao(ev.texto)   -- r9 I-1", "joana_memoria._enc_comando(joana_memoria._enc_lido(ev.texto)) and not joana_memoria._enc_condicao(ev.texto)   -- r9 I-1", 1),
     ("    -- r6 I-4: veto, desistência ou dúvida DEPOIS da autorização vence", """    ex := joana_memoria._enc_destino(ev.texto);   -- D2: só pelo comando explícito "Encaminhe ao D2:"; todo o resto é D1, como antes
@@ -56,6 +61,8 @@ T = {
     ("where x.decisao = 'corrigir' and x.estado not in ('feito', 'encerrado') and x.codigo in ('sem_janela', 'fora_do_escopo', 'janela_curta') and x.entrou_em > now() - interval '72 hours' and x.entrou_em > $1)$q$ into r using corte;",
      "where x.decisao = 'corrigir' and x.estado not in ('feito', 'encerrado') and x.codigo in ('sem_janela', 'fora_do_escopo', 'janela_curta') and x.entrou_em > now() - interval '72 hours' and x.entrou_em > $1\n        and (select i.executor from joana_memoria.intencoes i where i.id = x.intencao) = $2)$q$ into r using corte, p_agente;", 1)], None),
  "joana_memoria._intencao_protegida": ([("new.projeto, new.texto_sha256,", "new.projeto, new.executor, new.texto_sha256,", 1), ("old.projeto, old.texto_sha256,", "old.projeto, old.executor, old.texto_sha256,", 1)], None),
+ # L1 do inventário do D1: o botão antigo "Entregar credencial" (atividade.html) trocaria a chave e o token do D2 em uso. Só recusa com o d2-hml ATIVO
+ "pts_hml.gerar_credencial": ([("  select count(*) + 1 into n from pts_hml.chaves", "  if p_emissor = 'd2-hml' and (select ativo from pts_hml.emissores where id = p_emissor) then return jsonb_build_object('status',409,'erro','o D2 está em uso com a credencial da tela credencial-d2.html; desligar o D2 antes de trocar'); end if;\n  select count(*) + 1 into n from pts_hml.chaves", 1)], None),
  "pts_hml.d1_vencida_ciclo": ([(f"x.para = {D1}", f"x.para in {DOIS}", 1)], None),
 }
 AUX = """

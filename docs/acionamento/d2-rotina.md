@@ -59,7 +59,7 @@ Regra de ouro: **sem ordem válida, nada é gravado no registro** (nenhuma fase,
      O mesmo vale para `entregar` e `relatorio` (campo `seq_esperada` obrigatório, igualdade exata — o "recebido" da caixa não avança o seq).
    - **Ordem `executar` (entrega de código) — regra fixa (L2, parecer D3 nota 86):**
      - trabalhe SÓ num ramo próprio da ordem: `entrega/<código da ordem em minúsculas>` (ex.: `entrega/ord-20261215-abcd1234`), criado a partir do `main` atual do repositório da ordem (ou do commit que a ordem de correção mandar);
-     - NUNCA faça commit ou push em `main`, `od016`, `ponte-agentes` ou ramo de outra ordem; nunca `push --force`; nada de merge;
+     - NUNCA faça commit ou push em `main`, `od015`, `ponte-agentes` ou ramo de outra ordem; nunca `push --force`; nada de merge;
      - NÃO aplique migração, NÃO implante função, NÃO publique página, NÃO mexa em segredo, banco ou canal: a entrega é só código e testes no ramo;
      - o repositório é o que a ordem disser, só entre os dois desta rotina: `rf-sistemas/solutions-estudio` (padrão) e `rf-sistemas/ia-propria-solutions` (IA própria, responsabilidade do D2). Se a ordem pedir outro repositório ou sistema (ex.: MR/CPE, NAFS, solutions-tests),
        registre `impedimento` "repositório <nome> fora do ambiente da rotina" e pare;

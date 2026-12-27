@@ -1,0 +1,38 @@
+Rodada completa (27 defeitos). Os 3 ligados ao D2-23 valem pela repetição abaixo: naquela hora o D2-23 ainda falhava por erro do teste.
+✔ a função pergunta 'Encaminho ao D1?' a pedido do D2: pego por D2-05
+✔ afirmação falsa sobre o D2 passa: pego por D2-15
+✔ autorização assina o texto trocado: pego por D2-01
+✔ auxiliar aberta a todos: pego por D2-13
+✔ botão antigo troca a credencial em uso: pego por D2-24
+✔ correção do D2 abre janela do D1: pego por D2-16
+✔ correção do D2 usa o saldo do D1: pego por D2-23
+✔ correção do D3 vai ao D1: pego por D2-01
+✔ cota do D1 barra o D2: pego por D2-22
+✔ emissor do ciclo não conhece o D2: pego por D2-01
+✔ executor pode mudar depois: pego por D2-06
+✔ fila do D3 ignora o D2: pego por D2-16
+✔ janela do D1 serve ao D2: pego por D2-17
+✔ ligação não conferida: pego por D2-04
+✔ limite do D2 não conferido: pego por D2-23
+✔ menção ao D2 vira destino: pego por D2-05
+✔ nasce ligado: pego por D2-04
+✔ ordem vencida do D2 prende o agente: pego por D2-11
+✔ pedido ao D2 gasta a cota do D1: pego por D2-22
+✔ pergunta sobre o D2 segura o ciclo: pego por D2-07
+✔ recibo diz D1: pego por D2-01
+✔ sem leitura do saldo passa: pego por D2-23
+✔ tarefa criada em nome do D1: pego por D2-01
+✔ trabalho do D2 abre janela do D1: pego por D2-09
+✔ v24: missão endereçada ao D2 vai ao D1: pego por D2-19
+✔ v24: missão que cita o D2 assina o texto trocado: pego por D2-19
+✔ veto falando do D2 não é lido: pego por D2-17
+defeitos: 27 pegos, 0 não pegos
+
+Repetição dos 6 do delta, com o D2-23 corrigido:
+✔ botão antigo troca a credencial em uso: pego por D2-24
+✔ correção do D2 usa o saldo do D1: pego por D2-23
+✔ cota do D1 barra o D2: pego por D2-22
+✔ limite do D2 não conferido: pego por D2-23
+✔ pedido ao D2 gasta a cota do D1: pego por D2-22
+✔ sem leitura do saldo passa: pego por D2-23
+defeitos: 6 pegos, 0 não pegos

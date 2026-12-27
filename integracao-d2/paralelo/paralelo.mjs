@@ -6,8 +6,8 @@ const [raiz, meu, ...op] = process.argv.slice(2), arg = (n) => { const i = op.in
 const git = (...a) => { const r = spawnSync("git", ["-C", raiz, ...a], { encoding: "utf8", maxBuffer: 1 << 28 }); return { ok: r.status === 0, st: r.status, s: String(r.stdout || "").trim(), e: String(r.stderr || "").trim() }; };
 const fim = (st, o) => { console.log(JSON.stringify(o, null, 1)); process.exit(st); }, falha = (m) => fim(2, { ok: false, erro: m });
 const linhas = (s) => s.split("\n").filter(Boolean);
-/** só o dono mexe: guia e chaves dos outros agentes, delegação, e o ramo da ponte não passa por entrega */
-export const RESERVADO = (f) => (/^ponte\/v2\/chaves\//.test(f) && f !== "ponte/v2/chaves/d2-rotina.json") || /^docs\/acionamento\/dev(1|3)-/.test(f) || f === "custodia/chaves-ordens.json";
+/** só o dono mexe: guia e chaves dos outros agentes, delegação, conferência das ordens, workflows, e o ramo da ponte não passa por entrega */
+export const RESERVADO = (f) => (/^ponte\/v2\/chaves\//.test(f) && f !== "ponte/v2/chaves/d2-rotina.json") || /^docs\/acionamento\/dev(1|3)-/.test(f) || f === "custodia/chaves-ordens.json" || f === "custodia/ordens-core.mjs" || f.startsWith(".github/workflows/");
 if (!raiz || !meu) falha("uso: node paralelo.mjs <repositório> <ramo> [--planejo arquivos] [--dias n]");
 if (git("rev-parse", "--is-shallow-repository").s !== "false") falha("histórico incompleto: git fetch --unshallow origin");
 const main = "origin/main", eu = git("rev-parse", "--verify", meu + "^{commit}"); if (!eu.ok || !git("rev-parse", "--verify", main).ok) falha("ramo ou origin/main não encontrado");

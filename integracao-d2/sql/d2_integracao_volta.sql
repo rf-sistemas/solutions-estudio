@@ -12,14 +12,15 @@ do $p$ declare r record; begin
     ('joana_memoria._enc_conciliar(bigint,text)', 'ca2ec4a333d1218da52821f0dd733e3e'),
     ('joana_memoria._enc_json(joana_memoria.intencoes)', 'acca42b5bfe36e0a443469144812e334'),
     ('joana_memoria._ret_veto(joana_memoria.intencoes)', '4bd565992a6859df8222cfc0dae75893'),
-    ('joana_memoria._ret_avaliar(bigint,boolean)', 'f0b0750e78e279e7ac308add6bc118c9'),
+    ('joana_memoria._ret_avaliar(bigint,boolean)', '3c74231fafbd0a62bce40aeb1ffadf58'),
     ('joana_memoria._ret_elegivel(text,text,text)', '2e7c66660ed549e31dc7e7bedef1b3a6'),
     ('joana_memoria._ret_fila(jsonb,bigint)', 'd257a000cc0cc957a551e29df1c434b2'),
     ('joana_memoria._ret_vez(bigint,text)', '35eb78d6d489e9a1c96723b2c4fedc92'),
     ('joana_memoria._ret_ordem_unica()', '14777990f3fe93f6e9e822a9ef25e6c8'),
-    ('public.joana_encaminhar(text,jsonb)', 'c1fe859272f3e0aae9d672129729f22f'),
+    ('public.joana_encaminhar(text,jsonb)', 'b1e08171e303c27a80329639cf4f3d27'),
     ('pts_hml._jd_precisa(text)', 'abe8ea1c84382a42517e9716fb3cf71e'),
     ('joana_memoria._intencao_protegida()', '50c4450127c8bb6083e90f8090713720'),
+    ('pts_hml.gerar_credencial(text)', '1924635d31138786dc67b71f3c11e2cc'),
     ('pts_hml.d1_vencida_ciclo()', '0e0757f56c620c298705f0b253038ad5')) x(f, m) loop
     if to_regprocedure(r.f) is null or md5(pg_get_functiondef(to_regprocedure(r.f))) <> r.m then raise exception 'PARAR: % não é a deste delta; nada foi mudado', r.f; end if; end loop; end $p$;
 
@@ -229,8 +230,10 @@ begin
       if not coalesce((c->>'pode_retomar')::boolean, false) then return novo || jsonb_build_object('acao', 'aguardar', 'estado', 'emitida', 'codigo', 'central_recusa', 'ordem_id', z.ordem_id, 'motivo', coalesce(pts_hml._joana_limpar(c->>'motivo', 300), 'a Central não a lista para retomada')); end if;
       return novo || jsonb_build_object('acao', 'acionar', 'retomar', true, 'id', z.id, 'ordem_id', z.ordem_id); end if; end if;
   -- 6. limites deste ciclo e da Central
-  if (select count(*) from joana_memoria.retorno_ordens x join pts_hml.ordens y on y.ordem_id = x.ordem_id where x.em > now() - interval '24 hours') >= joana_memoria._ret_cfg('retorno_max_dia')::int then
-    return novo || jsonb_build_object('acao', 'aguardar', 'codigo', 'limite_dia', 'motivo', 'limite de ' || joana_memoria._ret_cfg('retorno_max_dia') || ' ordens do ciclo em 24 h atingido'); end if;
+  -- limite individual autorizado na Central para o agente de destino (teto_24h menos o usado), no lugar do teto global de ordens do ciclo (D1, ordem do Renato 27/12 13:11). Sem leitura: não emite
+  c := pts_hml._central_saldo(novo->>'para');
+  if coalesce((c->>'saldo_24h')::int, 0) <= 0 then
+    return novo || jsonb_build_object('acao', 'aguardar', 'codigo', 'limite_dia', 'motivo', 'limite individual de 24 h de ' || coalesce(novo->>'para', '?') || ' na Central atingido (' || coalesce(c->>'usados_24h', '?') || ' de ' || coalesce(c->>'teto_24h', '?') || ')' || coalesce('; libera às ' || to_char((c->>'libera_em')::timestamptz at time zone 'America/Bahia', 'DD/MM HH24:MI') || ' (Bahia)', '')); end if;
   if r.chamadas >= 40 then return novo || jsonb_build_object('acao', 'encerrar', 'decisao', 'titular', 'codigo', 'tentativas', 'motivo', 'a emissão falhou ' || r.chamadas || ' vezes' || coalesce(' (última: ' || left(r.motivo, 200) || ')', '')); end if;
   el := joana_memoria._ret_elegivel(novo->>'para', r.tarefa, q.ordem_id); if not (el->>'pode')::boolean then return novo || jsonb_build_object('acao', 'aguardar') || (el - 'pode'); end if;
   return novo || jsonb_build_object('acao', 'emitir', 'fim', el->'fim', 'ordem_id', case when not reemitir then q.ordem_id end);
@@ -569,6 +572,24 @@ begin
      or new.autorizada_seq < old.autorizada_seq or (new.autorizada_seq = old.autorizada_seq and (new.autorizada_sha256, new.autorizada_por) is distinct from (old.autorizada_sha256, old.autorizada_por))
      or (old.estado in ('emitida', 'acionada', 'cancelada') and new.estado in ('registrada', 'aguardando', 'emitindo')) then raise exception 'intenção: origem, tarefa e ordem não mudam' using errcode = '42501'; end if;
   new.atualizado_em := clock_timestamp(); return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION pts_hml.gerar_credencial(p_emissor text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pts_hml', 'pg_temp'
+AS $function$
+declare tok text := encode(extensions.gen_random_bytes(32), 'hex'); seg text := encode(extensions.gen_random_bytes(32), 'hex'); n int; cid text; vn text;
+begin
+  if not exists (select 1 from pts_hml.emissores where id = p_emissor) then return jsonb_build_object('status',404,'erro','emissor inexistente'); end if;
+  if p_emissor in (select id from pts_hml.emissores where pode_humano or pode_orquestrar) then return jsonb_build_object('status',403,'erro','emissor privilegiado não recebe credencial por aqui'); end if;
+  select count(*) + 1 into n from pts_hml.chaves where emissor = p_emissor; cid := 'k' || n; vn := 'pts_hml_hmac:' || p_emissor || ':' || cid;
+  perform vault.create_secret(seg, vn, 'OD 016: credencial entregue cifrada ao agente');
+  update pts_hml.chaves set ativa = false where emissor = p_emissor;
+  insert into pts_hml.chaves (emissor, chave_id, vault_nome, ativa) values (p_emissor, cid, vn, true);
+  update pts_hml.emissores set token_sha256 = encode(extensions.digest(tok, 'sha256'), 'hex') where id = p_emissor;
+  return jsonb_build_object('status',201,'emissor',p_emissor,'token',tok,'chave_id',cid,'segredo',seg);
 end $function$;
 
 CREATE OR REPLACE FUNCTION pts_hml.d1_vencida_ciclo()
