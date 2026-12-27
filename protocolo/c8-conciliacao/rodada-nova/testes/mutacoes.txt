@@ -1,0 +1,35 @@
+for r in select o.ordem_id, o.para, o.id as oid, f.id, f.hash, f.em, f.detalhe from pts_hml.ordens o join pts_hml.ordem_atividade f on f.ordem = o.id and f.fase = 'conclusao' and f.agente = o.para ##1 ==> for r in select o.ordem_id, o.para, o.id as oid, f.id, f.hash, f.em, f.detalhe from pts_hml.ordens o join pts_hml.ordem_atividade f on false
+if exists (select 1 from pts_hml.ordem_atividade z where z.ordem = r.oid and z.fase = 'conclusao' and z.id > r.id) then ==> if false then
+if nova and ep is distinct from t.executor then ==> if false then
+if nova and ee[1] is distinct from e0[1] then ==> if false then
+o.tipo = 'auditar' and f.id > de and ==> o.tipo = 'auditar' and
+and o.para in (a.para, pts_hml.cfg('agente_auditoria') #>> '{}') ==> 
+or m[3] is distinct from ee[3]; ==> ;
+or array_length(string_to_array(r.detalhe, 'PARECER:'), 1) <> 2 or ==> or
+continue when assin is false; ==> 
+if assin is not true or exists ==> if exists
+if assin is not true or exists (select 1 from pts_hml.ordens o where o.tarefa = p_tarefa and o.tipo = 'executar' and o.para = va) then ==> if assin is not true then
+i.id is null or i.estado = 'cancelada' or ==> i.id is null or
+or i.suspensa_em <= fato_em or ==> or
+if i.id is null or i.estado = 'cancelada' or i.suspensa_em <= fato_em or (joana_memoria._ret_veto(i) is not null ==> if i.id is null or i.estado = 'cancelada' or i.suspensa_em <= fato_em or (false
+or (joana_memoria._ret_veto(i) is not null ==> or (true
+and l.efeito <> 'nenhum' and l.em <= fato_em)) then ==> and l.efeito <> 'nenhum')) then
+if fato_em > now() - make_interval(mins => prazo) or exists ==> if exists
+if fato_em > now() - make_interval(mins => prazo) or exists ==> if true or exists
+z.tarefa = p_tarefa and z.id > ult and ==> z.tarefa = p_tarefa and
+and z.estado in ('pendente', 'acionada', 'recebida', 'em_execucao') and z.expira_em > now() ==> and z.expira_em > now()
+and z.expira_em > now() ==> 
+ and z.selo = pts_hml._selo_ordem(z)) then ==> ) then
+case when v = 'CORRIGIR' then 'executar' else 'auditar' end, case when v = 'CORRIGIR' then t.executor else pts_hml.cfg('agente_auditoria') #>> '{}' end) and ==> z.tipo, z.para) and
+if not nova and v is distinct from 'CORRIGIR' then ==> if not nova then
+then return jsonb_build_object('status', 200, 'gravado', false, 'motivo', 'rodada já registrada'); ==> and false then return null;
+if g->>'situacao' is distinct from 'nova_aprovada' then ==> if false then
+if p_gravar is not true then return jsonb_build_object('status', 200, 'gravado', false, 'simulacao' ==> if p_gravar is false then return jsonb_build_object('status', 200, 'gravado', false, 'simulacao'
+and k->'ligado' = 'true'::jsonb and ==> and k->>'ligado' = 'true' and
+and k->'repos' ? e.m[1] ==> 
+and w.em >= (k->>'desde')::timestamptz ==> 
+  if found then ==>   if false then
+y.tarefa = p_tarefa and (y.estado, y.decisao, y.codigo) = ('encerrado', 'concluir', 'apto') ==> y.tarefa = p_tarefa
+if (pts_hml.cfg('c8_nativos') -> 'ligado') is distinct from 'true'::jsonb then ==> if false then
+where c.i = floor(extract(epoch from now()) / 60)::bigint % c.n; ==> where c.i = c.n;
+if est = 'executada' then r := pts_hml.c8_rodada(alvo, true); else ==> if false then null; else
