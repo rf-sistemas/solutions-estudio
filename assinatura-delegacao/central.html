@@ -8,8 +8,9 @@
 <link rel="icon" href="../marca/simbolo.png">
 <link rel="stylesheet" href="delegacao.css">
 </head>
-<!-- DESLIGADA: com data-ligado="0" nada é lido nem enviado. Ligar só com ordem do Renato e depois das rotas do D1 (ver LEIA-ME.md). -->
-<body data-ligado="0">
+<!-- LIGADA À CENTRAL por ordem do Renato (26/12/2026, 21h25): só para testar a passkey e assinar a delegação. data-modo="delegacao": não muda os limites da Central; "completo" libera 50, 100 e 200, com outra ordem.
+     Isto não liga o motor das janelas: quem liga é o ligar.sql do D4. Com data-ligado="0" nada é lido nem enviado. -->
+<body data-ligado="1" data-modo="delegacao">
 <header class="top"><img src="../marca/simbolo.png" alt=""><div class="marca"><b>SOLUTIONS</b><span>Estúdio de Desenvolvimento</span></div><a href="../atividade.html">Central de Acionamento</a></header>
 <main id="tela"><p>Esta tela ainda não está ligada à Central.</p></main>
 <script type="module" src="central.mjs"></script>

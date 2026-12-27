@@ -41,7 +41,7 @@ export function montarTela(raiz, { fluxo, agora = () => Date.now(), intervalo = 
   function abrirForm() {
     const v = vig(); modo = "form"; visto = v?.codigo ?? null; primeira = false; const L = ls();
     e = { agentes: Object.fromEntries(L.filter((l) => l.assinado && !l.impede).map((l) => [l.id, partida(l)])), projetos: v ? v.projetos ?? null : undefined, ate: v && !v.permanente ? new Date(v.ate) : null };
-    $("sub").textContent = v ? "A nova assinatura substitui a atual inteira." : "Depois da sua assinatura, a Joana abre, renova e encerra as janelas sozinha, dentro destes limites.";
+    $("sub").textContent = v ? "A nova assinatura substitui a atual inteira." : !d.situacao.ligado ? "O motor das janelas está desligado. A assinatura fica guardada e nenhuma janela abre até ligar." : "Depois da sua assinatura, a Joana abre, renova e encerra as janelas sozinha, dentro destes limites.";
     const projs = [...new Set([...(d.projetos || []), ...(v?.projetos || [])])];
     $("corpo").className = "form"; $("corpo").innerHTML = `<form class="card" id="fm" novalidate>
       <fieldset><legend>Agentes e limite de cada um</legend><ul class="devs">${L.map((l) => `<li data-agente="${l.id}" class="${l.impede ? "off" : ""}"></li>`).join("")}</ul></fieldset>

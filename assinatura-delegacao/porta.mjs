@@ -1,4 +1,4 @@
-// D7 · porta para a função pts-hml. As rotas abaixo AINDA NÃO ESTÃO no servidor: são as da proposta do D4 para o D1 (janelas-delegadas-d4/painel/capacidade-painel.patch, ecd1db1).
+// D7 · porta para a função pts-hml. As rotas abaixo estão na pts-hml desde a v2.14-d3-jj2 (D1, 26/12/2026) e são as da proposta do D4 (janelas-delegadas-d4/painel/capacidade-painel.patch, ecd1db1).
 // Endereço único para tela, D4 e D1: janelas-joana. Não confundir com /painel/central/delegacao, que já existe e trata de quem pode emitir ORDENS.
 export const ROTA = "/pts/v1/painel/central/janelas-joana";
 export function criarPorta({ base, token, prazo = 20000 }) {
@@ -13,3 +13,5 @@ export function criarPorta({ base, token, prazo = 20000 }) {
     async chave() { const r = await pedir("GET", "/pts/v1/custodia/situacao"); if (r.status !== 200 || !r.fixada?.credencial) throw new Error("não encontrei a sua passkey cadastrada"); return r.fixada; },
   };
 }
+/** só a assinatura da delegação: a tela não recebe os níveis de capacidade, então oferece apenas o que a Central já permite, e a rota de capacidade não é chamada */
+export const soDelegacao = (porta) => ({ ...porta, async situacao() { const s = await porta.situacao(); return s?.capacidade ? { ...s, capacidade: { ...s.capacidade, niveis: [] } } : s; }, async capacidade() { return { status: 403, erro: "mudar os limites não está liberado nesta etapa" }; } });

@@ -1,6 +1,6 @@
 # Janelas autônomas · instalação DESLIGADA (TSK-20261217-G1EB1T)
 
-Pacote da tela (D7) com o D4 `ecd1db1`, no ramo `claude/d7-limites-individuais`. **Nada aqui foi executado.** Cada passo precisa da autorização do Renato.
+Pacote da tela (D7) com o D4 `ecd1db1`, no ramo `claude/d7-limites-individuais`. **Executado em 26/12/2026:** tela no PR 27; banco, rotas e nativa pelo D1. Depois, por ordem do Renato (21h25), a tela foi ligada à Central só para a passkey e a assinatura; ver `LEIA-ME.md`. O que segue é o registro da instalação desligada.
 
 Pareceres do D3 (solutions-tests): `9561940`, instalar desligado APTO sobre a `c45a63f` (tela e banco); `dd1ca6b`, `ecd1db1` APTO, com J-1, J-2 e J-3 fechados. Da `c45a63f` para cá, a tela só mudou em comentários.
 

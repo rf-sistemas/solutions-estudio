@@ -1,6 +1,6 @@
 # D7 · assinatura única da delegação de janelas à Joana (TSK-20261217-G1EB1T)
 
-Integração de laboratório com a entrega final do D4 `ecd1db1`, aprovada pelo D3. Instalação desligada: `INSTALACAO-DESLIGADA.md`. Auditoria feita sobre a `c45a63f`: `AUDITORIA-D3.md`. Nada publicado, nada ligado, sem PR e sem despesa. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
+Integração de laboratório com a entrega final do D4 `ecd1db1`, aprovada pelo D3. Instalação desligada: `INSTALACAO-DESLIGADA.md`. Auditoria feita sobre a `c45a63f`: `AUDITORIA-D3.md`. **No ar, ligada à Central só para testar a passkey e assinar a delegação** (ordem do Renato, 26/12/2026, 21h25 da Bahia). O motor das janelas continua desligado. Banco, Joana nativa e ponte, funções do D1 e pasta do D4 não foram alterados.
 
 ## O que a tela faz
 - **Assinar:** desenvolvedores, capacidade de cada um (por janela, em 24 h, horas), projetos e validade (permanente ou com data, no horário da Bahia). Uma digital cobre a delegação inteira.
@@ -18,12 +18,12 @@ Integração de laboratório com a entrega final do D4 `ecd1db1`, aprovada pelo 
 - Só afirma o que a Central confirmou. Resposta perdida é conferida por leitura; sem leitura, diz "não confirmado". Reenviar usa a mesma assinatura.
 
 ## Arquivos
-- `index.html`: prévia, com dados e digital simulados (`previa/`), 11 situações no seletor. `central.html`: a tela real, **desligada** (`data-ligado="0"`).
+- `index.html`: prévia, com dados e digital simulados (`previa/`), 11 situações no seletor. `central.html`: a tela real, com `data-ligado="1"` e `data-modo="delegacao"`: não oferece limite acima do que a Central já permite e não chama a rota de capacidade. `data-modo="completo"` libera 50, 100 e 200, com outra ordem. Acesso: botão “Janelas” no Painel de Homologação.
 - `nucleo.mjs` (regras), `fluxo.mjs` (capacidade, delegação e revogação), `porta.mjs` (servidor), `tela.mjs` (desenho), `assinador-passkey.mjs` (passkey).
 - O texto assinado vem de `../janelas-delegadas-d4/cliente/delegacao.mjs`, sem cópia: a tela só funciona com essa pasta junto.
 
 ## O que o servidor precisa (D1)
-As rotas ainda não estão na `pts-hml`. **Nome único: `janelas-joana`**, o da proposta que o D4 escreveu para o D1 (`../janelas-delegadas-d4/painel/capacidade-painel.patch`). O nome `janelas-delegadas`, do `f3fc5cf`, deixa de valer. O humano vem do login:
+As rotas estão na `pts-hml` desde a `v2.14-d3-jj2` (D1, 26/12/2026). **Nome único: `janelas-joana`**, o da proposta que o D4 escreveu para o D1 (`../janelas-delegadas-d4/painel/capacidade-painel.patch`). O nome `janelas-delegadas`, do `f3fc5cf`, deixa de valer. O humano vem do login:
 
 | Rota | Uso |
 |---|---|
@@ -36,8 +36,8 @@ O `status` do corpo vai também como código HTTP, e o `codigo` do banco precisa
 Já usadas, sem mudança: `GET /painel/central?dias=7` (canais com `intervalo_min`, saldos e ordens, que já vêm), `GET /painel/resumo` (lista de projetos; sem o campo, a tela pede os códigos) e `GET /custodia/situacao`.
 
 ## Testes
-`bash testes/assinatura-delegacao/rodar.sh`: 59 (26 de regra e contrato, 16 de tela, 17 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 39 defeitos plantados.
-Os 17 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
+`bash testes/assinatura-delegacao/rodar.sh`: 61 (26 de regra e contrato, 17 de tela, 18 com o banco). `node testes/assinatura-delegacao/mutacoes.mjs`: 39 defeitos plantados.
+Os 18 com o banco usam a tela real, uma passkey virtual do Chromium, o trecho de rota que o D4 propôs (aplicado numa cópia do arquivo do D1) e o SQL do D4 num PostgreSQL 16 descartável. Simulados: o resto da função `pts-hml` e a chave.
 O contrato é conferido contra os arquivos do D4: endereço, método, operações, corpo, faltas e acontecimentos. Se ele mudar um nome, AD-R21 ou AD-R22 acusa.
 Não testado: passkey do Renato, tablet físico e HML.
 
@@ -52,6 +52,6 @@ Não testado: passkey do Renato, tablet físico e HML.
 - Pausar, retomar e ajustar limites sem nova assinatura existem no contrato do D4, mas não nesta tela. Hoje a retomada é pela conversa com a Joana.
 - A janela assinada por atividade.html continua separada e prevalece sobre a delegada do mesmo desenvolvedor.
 
-## Para ligar (só com ordem do Renato)
-1. Pacote do D4 instalado, com o `aceite.sh` 8 de 8, na ordem do LEIA-ME dele. 2. Rotas acima no ar. 3. `data-ligado="1"` em `central.html` e link na Central. 4. Ensaio com a passkey real no HML.
-Voltar: `data-ligado="0"`. Isso não revoga a delegação em vigor.
+## Ligar o motor (outra ordem do Renato)
+`sql/ligar.sql` do D4. Uma delegação assinada antes disso passa a valer na hora em que ele roda.
+Desconectar a tela: `data-ligado="0"` em `central.html`. Isso não revoga a delegação em vigor: revogar é na tela, antes, ou `revogar` pela Central.
