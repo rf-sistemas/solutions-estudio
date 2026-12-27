@@ -5,9 +5,9 @@ Antes de cada etapa: `node integracao-d2/laboratorio/prontidao.mjs`. Se disser I
 
 | # | Quem | Passo | Certo quando |
 |---|---|---|---|
-| 1 | D3 | Auditar este ramo | APROVADO no commit |
+| 1 | D3 | Auditar este ramo, com `conferir-entrega.mjs` certo | `PARECER: APROVADO` com as referências, no commit entregue (formato em `LEIA-ME.md`) |
 | 2 | Renato | Escolher entre o pacote do D2 e o do D8: os dois não convivem | decisão registrada |
-| 3 | Renato | Autorizar a mescla. Mesclar só este ramo; os dois de origem já estão nele | `main` com a reserva em `desligado` e sem `d2-rotina.json` |
+| 3 | Renato | Autorizar a mescla. Mesclar só este ramo; os dois de origem e o da ordem cancelada (0066yp86) já estão nele | `main` com a reserva em `desligado` e sem `d2-rotina.json` |
 | 4 | D1 | Conferir que a ponte continua igual para ele | próxima ordem do D1 abre e conclui |
 | 5 | D2, sessão assistida | `sql/conferir.sql` no HML | 15 iguais. **Menos que 15: parar** e refazer a base; alguém mudou uma função |
 | 6 | D2, sessão assistida | `sql/d2_integracao.sql` e `sql/conferir.sql` de novo | 15 do D2 no lugar, "pedidos ao D2 ligados" `false` |
