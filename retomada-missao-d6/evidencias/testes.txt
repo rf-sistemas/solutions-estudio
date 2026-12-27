@@ -1,0 +1,13 @@
+✔ RM-00 ANTES, sem o pacote: com o limite já em 4, horas de rotina não retomam nada
+✔ RM-01 caso real: um ato autorizado e o resto sozinho até a auditoria 3 do D3; mesma tarefa, uma ordem por passo
+✔ RM-02 depois da auditoria 3 o ciclo segue igual: aprovada, a etapa 2 fecha e a etapa 3 nasce uma vez
+✔ RM-03 o limite novo vale: com CORRIGIR até a auditoria 4 a missão para de novo e o mesmo retorno não serve para outra retomada
+✔ RM-04 repetir e concorrer: vinte chamadas ao mesmo tempo dão uma retomada, uma janela e uma ordem
+✔ RM-05 recusas sem deixar nada: sem autorização, limite não elevado, outro retorno, missão errada
+✔ RM-06 veto do titular vence a retomada, antes e depois dela
+✔ RM-07 ordem emitida por outra via, outra missão ativa ou retorno mais novo: não duplica
+✔ RM-08 a janela é a da delegação, com as travas dela: pausa, delegação revogada e saldo esgotado recusam; janela aberta é reaproveitada
+✔ RM-09 proteção: fora do ato autorizado o retorno encerrado continua fechado; a trilha não se altera; só o dono executa
+✔ RM-10 instalar é inerte e voltar devolve a função idêntica; instalar duas vezes ou sobre base mudada PARA
+✔ RM-11 os roteiros conferir.sql e retomar.sql, como a sessão assistida os usa
+total: 12 ok, 0 falhas

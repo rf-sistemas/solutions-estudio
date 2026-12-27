@@ -1,0 +1,13 @@
+0827ff8f9296ad58eb2b1b11a63a80dd7e115d5671c92338634c30d2e93f69fc  ./LEIA-ME.md
+cc393de909f1dd485385315984f33a859a4cb7bffe7cf8765e3f451dae51e6a6  ./evidencias/defeitos-plantados.txt
+d37ecc7ced350bae3b21b4ba4a7c661cc0c4eb7cdaacaa6149b5c624cd6fa5cc  ./evidencias/regressao.txt
+853c5f63bb26d984baba3635e8fce628b1a070eb7ca03059cfc7682bdfb057f2  ./evidencias/testes.txt
+9861f54e366331d757de01ffd3464857f33eb2bace4973a30a64909a9ceaaccb  ./sql/conferir.sql
+2fe241c2e9f340e4667e8d95601ca07a3f7f65fb0b13eb0e56f705ff51137193  ./sql/instalar.sql
+1d5263752b6a2bd2f6cc27bd33af291039c3a2ce2866538d33bad1965c374cb5  ./sql/retomar.sql
+42ab41c2930c963b0b284d9ea2e982525fb97bb039152d6ba4d310d9c190d5e2  ./sql/reverter.sql
+6ac24a8e6065fb1cf29dede2aeb01c5429fa74c7c97b23ac5b3f884dc8076d58  ./testes/base.sh
+d15701a6e1da3ca0f5dda5b2e86a981aa35d5ac51cfb5f31205619072fccf9af  ./testes/mutacoes.sh
+185300bc4c2f0cea6dbfdc0f593af423f96f7bd7e17b3baa7a31b7d68fc0671b  ./testes/regressao.sh
+76d2579ed8ae2b804ce01acfc69194b7b3f70cdafb48d6aabfa2adc1d71c77eb  ./testes/retomada.test.mjs
+40a24e2e6fe3a883bf389fae1f4e256eb76482c67dd8c18b35639211d59a7f12  ./testes/rodar.sh

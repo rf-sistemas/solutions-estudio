@@ -1,0 +1,94 @@
+// Retomada autorizada de limite_rodadas numa missão. Reais: Central, PTS, canal do D3, janelas delegadas, retorno, missão e função v24. Simulados: modelo, /fire, GitHub, passkey, sessões dos agentes e relógio.
+import { test } from "node:test"; import assert from "node:assert/strict"; import { execFile } from "node:child_process"; import { promisify } from "node:util";
+const Q = await import(process.env.JRT + "/apoio.mjs"), { R, H, N, D1, D3, sql, js, ordens, fins, sit, ret, parecer, entrega, d1, d3, drenar, abertas, janelas } = Q, eq = assert.deepEqual;
+const PLANO = { chama: "planejar_missao", args: { objetivo: "Entregar duas prévias em laboratório: relógio digital e cronômetro.", etapas: [
+  { titulo: "Prévia HTML do relógio digital", objetivo: "Arquivo index.html com relógio digital que atualiza a cada segundo, com teste do formato." },
+  { titulo: "Prévia HTML do cronômetro", objetivo: "Arquivo index.html com cronômetro iniciar, pausar e zerar, com teste da pausa." },
+  { titulo: "Prévia HTML do temporizador", objetivo: "Arquivo index.html com temporizador regressivo, com teste do zero." }] } };
+const MISSAO = "Sua missão é entregar prévias em laboratório: relógio, cronômetro e temporizador, sem implantação e sem despesas.";
+const mis = (b) => js(b, "select to_jsonb(m) || jsonb_build_object('etapas', (select jsonb_agg(to_jsonb(e) order by n) from joana_memoria.missao_etapas e where e.missao = m.id)) from joana_memoria.missoes m order by id desc limit 1");
+const inten = (b, n) => js(b, `select coalesce((select to_jsonb(i) from joana_memoria.intencoes i join joana_memoria.missao_etapas e on e.intencao = i.id where e.n = ${n} order by e.missao desc limit 1), 'null')`);
+const limite = (b, n) => sql(b, `update joana_memoria.config set valor = '${n}' where chave = 'retorno_max_rodadas'`);
+/** um minuto do que roda sozinho no HML: janelas, ciclo da Central, recuperação da nativa, retomada da nativa, rotinas da missão. Ninguém mais age */
+async function sozinho(b, n = 1, passo = 1) { for (let k = 0; k < n; k++) { await Q.minuto(b, 1, passo); globalThis.__rpc = Q.R.rpcDe(b); await N.dep(b, N.modelo("x")).encaminhar.retomar(); js(b, "select joana_memoria.missao_rodada()"); js(b, "select joana_memoria.missao_criar_etapa()"); } }
+async function ate(b, cond, oque, n = 40, passo = 5) { for (let k = 0; k < n; k++) { const v = cond(); if (v) return v; await sozinho(b, 1, k ? passo : 1); } assert.fail(oque + ": " + JSON.stringify([mis(b), js(b, "select jsonb_agg(to_jsonb(r)) from joana_memoria.retornos r where estado not in ('feito','encerrado')")])); }
+const viva = (b, t, para, fin) => ordens(b, t).find((o) => o.para === para && o.fires && o.estado === "acionada" && (!fin || o.fin === fin));
+/** o caso real: etapa 1 aprovada; na etapa 2 o D3 pede correção nas auditorias 1 e 2, com limite 2; a janela do D1 fecha "sem trabalho" depois; só então o limite sobe para 4 */
+async function parada(b, { fecha = true, max = 4 } = {}) {
+  sql(b, "update joana_memoria.config set valor = 'true' where chave = 'missao'"); limite(b, 2); await H.jan(b, D1); globalThis.__rpc = Q.R.rpcDe(b);
+  const p = N.pedido(b), c = await N.conversar(b, p, MISSAO, N.modelo(PLANO, "Plano registrado.")); let i = inten(b, 1); assert.ok(i, c.resposta);
+  const o1 = await ate(b, () => viva(b, i.tarefa, D1), "ordem da etapa 1"); await d1(b, o1.codigo); await drenar(b);
+  let a = await ate(b, () => viva(b, i.tarefa, D3), "auditoria da etapa 1"); await d3(b, a.codigo, parecer("APROVADO", a.codigo)); await drenar(b);
+  await ate(b, () => inten(b, 2)?.tarefa, "etapa 2"); i = inten(b, 2); let o = await ate(b, () => viva(b, i.tarefa, D1), "ordem da etapa 2");
+  await d1(b, o.codigo, entrega(o.codigo, "b")); await drenar(b); a = await ate(b, () => viva(b, i.tarefa, D3, "auditoria-1"), "auditoria 1"); await d3(b, a.codigo, parecer("CORRIGIR", a.codigo, "b")); await drenar(b);
+  o = await ate(b, () => viva(b, i.tarefa, D1, "correcao-1"), "correção 1"); await d1(b, o.codigo, entrega(o.codigo, "c")); await drenar(b);
+  a = await ate(b, () => viva(b, i.tarefa, D3, "auditoria-2"), "auditoria 2"); await d3(b, a.codigo, parecer("CORRIGIR", a.codigo, "c")); await drenar(b);
+  const r = ret(b, a.codigo), m = mis(b); eq([r.estado, r.decisao, r.codigo, m.estado, m.etapas[1].estado], ["encerrado", "titular", "limite_rodadas", "parada", "parada"]);
+  if (fecha) { for (let k = 0; k < 9; k++) await sozinho(b, 1, 10); eq(abertas(b, D1), 0, "a janela do D1 devia ter fechado sem trabalho"); } if (max) limite(b, max);
+  return { p, tarefa: i.tarefa, aud: a.codigo, at: r.atividade, cod: m.codigo, r, m }; }
+const retomar = (b, x, aut = "ordem do Renato (laboratório)") => js(b, `select joana_memoria.retorno_recuperar('${x.cod}', ${x.at}, '${aut}')`);
+const foto = (b) => sql(b, "select md5(concat((select jsonb_agg(to_jsonb(r) order by atividade) from joana_memoria.retornos r), (select jsonb_agg(to_jsonb(m)) from joana_memoria.missoes m), (select jsonb_agg(to_jsonb(e) order by missao, n) from joana_memoria.missao_etapas e), (select count(*) from joana_memoria.retorno_passos), (select count(*) from joana_memoria.missao_passos), (select count(*) from joana_memoria.retorno_recuperacoes), (select count(*) from pts_hml.janelas where encerrada_em is null), (select count(*) from pts_hml.ordens), (select count(*) from pts_hml.tarefas)))");
+const recusa = (b, x, re, nome, aut) => { const f = foto(b), r = retomar(b, x, aut); assert.ok(r.status >= 400, nome + ": " + JSON.stringify(r)); assert.match(r.erro, re, nome); eq(foto(b), f, nome + ": não deixou nada"); };
+const nova = (molde = process.env.MOLDE_RM || "depois") => Q.banco({ molde });
+const cont = (b, t) => sql(b, `select count(*) from ${t}`), rep = (b, q) => sql(b, "set session_replication_role = replica; " + q);
+
+test("RM-00 ANTES, sem o pacote: com o limite já em 4, horas de rotina não retomam nada", async () => { const b = await nova("antes"), x = await parada(b), n = ordens(b, x.tarefa).length; await sozinho(b, 12, 10);
+  eq([mis(b).estado, sit(b, x.aud), ordens(b, x.tarefa).length, abertas(b, D1)], ["parada", ["encerrado", "titular", "limite_rodadas"], n, 0]); });
+
+test("RM-01 caso real: um ato autorizado e o resto sozinho até a auditoria 3 do D3; mesma tarefa, uma ordem por passo", async () => { const b = await nova(), x = await parada(b), tar = cont(b, "pts_hml.tarefas"), antes = fins(b, x.tarefa);
+  const passos = js(b, `select jsonb_agg(to_jsonb(p) order by id) from joana_memoria.retorno_passos p where atividade = ${x.at}`), mp = js(b, "select jsonb_agg(to_jsonb(p) order by id) from joana_memoria.missao_passos p");
+  const r = retomar(b, x); eq([r.status, r.codigo, r.proxima, r.janela.codigo], [200, "retomado", "correcao-2", "aberta"], JSON.stringify(r)); eq([mis(b).estado, mis(b).etapas[1].estado, mis(b).etapa_atual], ["ativa", "em_curso", 2]);
+  const c = await ate(b, () => viva(b, x.tarefa, D1, "correcao-2"), "correção 2", 6, 1); assert.match(c.texto, new RegExp(`parecer do D3 em ${x.aud}`)); eq(sit(b, x.aud), ["feito", "corrigir", "acionada"]);
+  await d1(b, c.codigo, entrega(c.codigo, "d")); await drenar(b); const a = await ate(b, () => viva(b, x.tarefa, D3, "auditoria-3"), "auditoria 3"); assert.match(a.texto, new RegExp("d".repeat(40)));
+  eq(fins(b, x.tarefa), [...antes, "correcao-2:1", "auditoria-3:1"]); eq(cont(b, "pts_hml.tarefas"), tar, "nenhuma tarefa nova"); eq(janelas(b, D1).filter((j) => /retomada autorizada/.test(j.motivo)).length, 1);
+  // trilha original intacta, e a fotografia guarda o que a linha dizia
+  eq(js(b, `select jsonb_agg(to_jsonb(p) order by id) from joana_memoria.retorno_passos p where atividade = ${x.at}`).slice(0, passos.length).map((p) => [p.id, p.passo, p.detalhe]), passos.map((p) => [p.id, p.passo, p.detalhe]));
+  eq(js(b, "select jsonb_agg(to_jsonb(p) order by id) from joana_memoria.missao_passos p").slice(0, mp.length).map((p) => [p.id, p.passo, p.detalhe]), mp.map((p) => [p.id, p.passo, p.detalhe]));
+  const f = js(b, "select to_jsonb(c) from joana_memoria.retorno_recuperacoes c"); eq([f.original.retorno.codigo, f.original.retorno.estado, f.original.missao.estado, f.original.etapa.motivo, f.limite, f.auditorias], ["limite_rodadas", "encerrado", "parada", x.m.etapas[1].motivo, 4, 2]);
+  console.log("RM-01 " + JSON.stringify(fins(b, x.tarefa))); });
+
+test("RM-02 depois da auditoria 3 o ciclo segue igual: aprovada, a etapa 2 fecha e a etapa 3 nasce uma vez", async () => { const b = await nova(), x = await parada(b); retomar(b, x); const c = await ate(b, () => viva(b, x.tarefa, D1, "correcao-2"), "correção 2"); await d1(b, c.codigo, entrega(c.codigo, "d")); await drenar(b);
+  const a = await ate(b, () => viva(b, x.tarefa, D3, "auditoria-3"), "auditoria 3"); await d3(b, a.codigo, parecer("APROVADO", a.codigo, "d")); await drenar(b); await ate(b, () => inten(b, 3)?.tarefa, "etapa 3"); await sozinho(b, 3); eq(mis(b).etapas.map((e) => e.estado), ["concluida", "concluida", "em_curso"]); eq(cont(b, "joana_memoria.intencoes"), "3"); });
+
+test("RM-03 o limite novo vale: com CORRIGIR até a auditoria 4 a missão para de novo e o mesmo retorno não serve para outra retomada", async () => { const b = await nova(), x = await parada(b); retomar(b, x); let k = "d";
+  for (const n of [2, 3]) { const c = await ate(b, () => viva(b, x.tarefa, D1, `correcao-${n}`), `correção ${n}`); await d1(b, c.codigo, entrega(c.codigo, k)); await drenar(b); const a = await ate(b, () => viva(b, x.tarefa, D3, `auditoria-${n + 1}`), `auditoria ${n + 1}`); await d3(b, a.codigo, parecer("CORRIGIR", a.codigo, k)); await drenar(b); k = "e"; }
+  const n = ordens(b, x.tarefa).length; await sozinho(b, 5, 5); eq([mis(b).estado, ordens(b, x.tarefa).length], ["parada", n]); assert.match(mis(b).motivo, /auditoria 4/); eq(retomar(b, x).codigo, "ja_retomado"); eq(mis(b).estado, "parada");
+  const y = js(b, "select to_jsonb(r) from joana_memoria.retornos r order by atividade desc limit 1"); recusa(b, { ...x, at: y.atividade }, /auditoria 4, a última/, "no limite de novo"); });
+
+test("RM-04 repetir e concorrer: vinte chamadas ao mesmo tempo dão uma retomada, uma janela e uma ordem", async () => { const b = await nova(), x = await parada(b), [cmd, ...arg] = process.env.PSQL.split(" "), ex = promisify(execFile), j = janelas(b, D1).length;
+  const rs = await Promise.all(Array.from({ length: 20 }, () => ex(cmd, [...arg, "-d", b.db, "-qtA", "-c", `select joana_memoria.retorno_recuperar('${x.cod}', ${x.at}, 'ordem do Renato (laboratório)')->>'codigo'`]).then((r) => r.stdout.trim())));
+  eq([rs.filter((r) => r === "retomado").length, rs.filter((r) => r === "ja_retomado").length], [1, 19], JSON.stringify(rs)); await Promise.all([H.rodada(b), H.rodada(b), R.agenda(b), R.agenda(b)]); await sozinho(b, 4); retomar(b, x); await sozinho(b, 2);
+  eq([janelas(b, D1).length - j, ordens(b, x.tarefa).filter((o) => o.fin === "correcao-2").map((o) => o.fires), cont(b, "joana_memoria.retorno_recuperacoes")], [1, [1], "1"]); });
+
+test("RM-05 recusas sem deixar nada: sem autorização, limite não elevado, outro retorno, missão errada", async () => { const b = await nova(), x = await parada(b, { max: null }); recusa(b, x, /auditoria 2, a última/, "limite ainda 2"); limite(b, 4); recusa(b, x, /qual ordem do titular/, "sem autorização", "ok"); recusa(b, { ...x, cod: "MIS-20260101-000000" }, /inexistente/, "missão");
+  const outro = js(b, `select to_jsonb(r) from joana_memoria.retornos r where atividade < ${x.at} order by atividade desc limit 1`); recusa(b, { ...x, at: outro.atividade }, /só retorno encerrado por limite/, "retorno feito"); const e1 = js(b, "select to_jsonb(r) from joana_memoria.retornos r order by atividade limit 1"); recusa(b, { ...x, at: e1.atividade }, /não é da etapa atual/, "etapa 1");
+  rep(b, `update joana_memoria.retornos set codigo = 'impedimento' where atividade = ${x.at}`); recusa(b, x, /só retorno encerrado por limite/, "outro motivo"); });
+
+test("RM-06 veto do titular vence a retomada, antes e depois dela", async () => { const b = await nova(), x = await parada(b); await N.conversar(b, x.p, "Pare, não siga com a missão.", N.modelo("Certo, paro.")); recusa(b, x, /pediu para não seguir/, "veto antes");
+  const c = await nova(), y = await parada(c); eq(retomar(c, y).codigo, "retomado"); await N.conversar(c, y.p, "Pare, não siga com a missão.", N.modelo("Certo, paro.")); const n = ordens(c, y.tarefa).length; await sozinho(c, 5); eq([ordens(c, y.tarefa).length, mis(c).estado], [n, "parada"]); });
+
+test("RM-07 ordem emitida por outra via, outra missão ativa ou retorno mais novo: não duplica", async () => { const b = await nova(), x = await parada(b);
+  rep(b, `insert into pts_hml.ordens select (jsonb_populate_record(o, jsonb_build_object('id', (select max(id) + 1 from pts_hml.ordens), 'ordem_id', 'ORD-20261227-MANUAL01', 'codigo', 'ORD-20261227-MANUAL01', 'estado', 'pendente', 'expira_em', now() + interval '5 hours', 'ord', jsonb_set(o.ord, '{ordem_id}', '"ORD-20261227-MANUAL01"')))).* from pts_hml.ordens o where ordem_id = (select ordem_id from pts_hml.ordens where tarefa = '${x.tarefa}' and para = 'dev1-claude' order by id desc limit 1)`); recusa(b, x, /outra via/, "outra via");
+  const c = await nova(), y = await parada(c); rep(c, "insert into joana_memoria.missoes (codigo, protocolo, seq, solicitante, projeto, texto_sha256, objetivo) select 'MIS-20261227-OUTRA1', protocolo, seq + 100000, solicitante, projeto, texto_sha256, objetivo from joana_memoria.missoes limit 1"); recusa(c, y, /outra missão ativa.*MIS-20261227-OUTRA1/, "outra missão ativa");
+  sql(c, "update joana_memoria.missoes set estado = 'concluida' where codigo = 'MIS-20261227-OUTRA1'"); recusa(c, y, /MIS-20261227-OUTRA1/, "a missão nova já fez o trabalho"); sql(c, "update joana_memoria.missoes set estado = 'cancelada' where codigo = 'MIS-20261227-OUTRA1'"); eq(retomar(c, y).codigo, "retomado", "a nova foi cancelada");
+  const d = await nova(), z = await parada(d); rep(d, `insert into joana_memoria.retornos select (jsonb_populate_record(r, jsonb_build_object('atividade', r.atividade + 1000, 'estado', 'aguardando'))).* from joana_memoria.retornos r where atividade = ${z.at}`); recusa(d, z, /retorno mais novo/, "retorno mais novo"); });
+
+test("RM-08 a janela é a da delegação, com as travas dela: pausa, delegação revogada e saldo esgotado recusam; janela aberta é reaproveitada", async () => { const b = await nova(), x = await parada(b); eq((await H.painel(b, "pausar", { agente: D1 })).status, 200); recusa(b, x, /pausadas/, "pausa"); assert.ok((await H.painel(b, "retomar", { agente: D1 })).status < 300); await sozinho(b, 1); eq(retomar(b, x).codigo, "retomado");
+  const c = await nova(), y = await parada(c); eq((await H.painel(c, "revogar")).status, 200); recusa(c, y, /delegação/, "revogada");
+  const f = await nova(), v = await parada(f, { fecha: false }); rep(f, `update pts_hml.janelas set escopo = '["TSK-20260101-OUTRA1"]' where encerrada_em is null and agentes ? 'dev1-claude'`); recusa(f, v, /não inclui a tarefa/, "janela aberta sem a tarefa no escopo");
+  const s = await nova(), w = await parada(s); rep(s, "insert into pts_hml.jd_agentes (agente, limite_dia) values ('dev1-claude', 1) on conflict (agente) do update set limite_dia = 1"); recusa(s, w, /já usou \d+ de 1 acionamentos/, "saldo");
+  const d = await nova(), z = await parada(d, { fecha: false }), n = janelas(d, D1).length; eq(abertas(d, D1), 1); eq(retomar(d, z).janela.codigo, "ja_aberta"); await ate(d, () => viva(d, z.tarefa, D1, "correcao-2"), "correção 2"); eq(janelas(d, D1).length, n); });
+
+test("RM-09 proteção: fora do ato autorizado o retorno encerrado continua fechado; a trilha não se altera; só o dono executa", async () => { const b = await nova(), x = await parada(b), er = (q) => { try { sql(b, q); return "OK"; } catch (e) { return String(e.stderr ?? e.message); } };
+  const abrir = `update joana_memoria.retornos set estado = 'aguardando' where atividade = ${x.at}`; assert.match(er(abrir), /não reabre/); retomar(b, x); await ate(b, () => sit(b, x.aud)[0] === "feito", "feito"); assert.match(er(abrir), /não reabre/);
+  rep(b, `update joana_memoria.retornos set estado = 'encerrado', codigo = 'limite_rodadas' where atividade = ${x.at}`); assert.match(er(abrir), /não reabre/, "a autorização vale só na transação dela");
+  for (const q of ["update joana_memoria.retorno_recuperacoes set limite = 9", "delete from joana_memoria.retorno_recuperacoes", "truncate joana_memoria.retorno_recuperacoes"]) assert.notEqual(er(q), "OK", q);
+  for (const p of ["anon", "authenticated", "service_role"]) eq([sql(b, `select has_function_privilege('${p}', 'joana_memoria.retorno_recuperar(text,bigint,text)', 'execute')`), sql(b, `select has_table_privilege('${p}', 'joana_memoria.retorno_recuperacoes', 'select')`)], ["f", "f"], p); });
+
+test("RM-11 os roteiros conferir.sql e retomar.sql, como a sessão assistida os usa", async () => { const b = await nova(), x = await parada(b), [cmd, ...arg] = process.env.PSQL.split(" "), ex = promisify(execFile), rodar = async (f) => (await ex(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-v", `missao=${x.cod}`, "-v", `retorno=${x.at}`, "-v", "autorizacao=ordem do Renato (laboratório)", "-f", `${process.env.A6}/../sql/${f}.sql`])).stdout;
+  const f = foto(b); assert.match(await rodar("conferir"), /missão\|parada[\s\S]*retorno\|encerrado · limite_rodadas[\s\S]*janela do D1\|nenhuma/); eq(foto(b), f); assert.match(await rodar("retomar"), /"codigo": "retomado"/); assert.match(await rodar("retomar"), /ja_retomado/); assert.match(await rodar("conferir"), /missão\|ativa[\s\S]*retomada_autorizada/); });
+
+test("RM-10 instalar é inerte e voltar devolve a função idêntica; instalar duas vezes ou sobre base mudada PARA", async () => { const b = await Q.R.nova("antes"), h = () => sql(b, "select md5(pg_get_functiondef('joana_memoria._ret_protegido()'::regprocedure))"), a = h(); eq(a, "8299325a4b7c2b01c721d5b376a45f99", "a bancada tem a mesma função do HML");
+  const todas = () => sql(b, "select md5(string_agg(pg_get_functiondef(p.oid), '' order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('joana_memoria','pts_hml','public','estudio_joana') and p.prokind = 'f'"), t = todas();
+  eq(Q.R.falha(b, "d6_instalar.sql"), "OK"); assert.match(Q.R.falha(b, "d6_instalar.sql"), /já instalado/); eq(Q.R.falha(b, "d6_reverter.sql"), "OK"); eq([h(), todas(), sql(b, "select to_regclass('joana_memoria.retorno_recuperacoes') is null")], [a, t, "t"]); assert.match(Q.R.falha(b, "d6_reverter.sql"), /não está instalado/);
+  sql(b, "do $x$ begin execute replace(pg_get_functiondef('joana_memoria._ret_protegido()'::regprocedure), 'não se apaga', 'nao se apaga'); end $x$"); assert.match(Q.R.falha(b, "d6_instalar.sql"), /mudou/); });
