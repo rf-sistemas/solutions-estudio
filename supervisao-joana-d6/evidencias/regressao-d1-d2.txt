@@ -1,0 +1,10 @@
+antes: 105 ok, 6 falhas
+depois: 105 ok, 6 falhas
+IGUAL, teste a teste
+falham nos dois (são da bancada, já falhavam antes):
+✖ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
+✖ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
+✖ JR-07 delegação revogada, D1 fora da delegação ou peça desligada: nada sai
+✖ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
+✖ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+✖ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido viv

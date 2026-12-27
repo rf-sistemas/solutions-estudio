@@ -1,0 +1,31 @@
+✔ aceita ordem diferente da reservada: pego por SA-10
+✔ agente desligado é chamado: pego por SA-11
+✔ ato do titular vira investigação: pego por SA-04
+✔ autor da entrega investiga a auditoria: pego por SA-18
+✔ chave do agente parado não funciona: pego por SA-13
+✔ decisão aberta ignorada: pego por SA-13
+✔ diagnóstico 'titular' reabre: pego por SA-12
+✔ diagnóstico de outra ordem vale: pego por SA-12
+✔ duas linhas de diagnóstico valem: pego por SA-12
+✔ investiga de novo a mesma ordem: pego por SA-14
+✔ investiga sem tempo de reabrir: pego por SA-05
+✔ investigação na tarefa original: pego por SA-01
+✔ mensagem não lida ignorada: pego por SA-08
+✔ missão fica parada: pego por SA-17
+✔ nasce ligada: pego por SA-19
+✔ não abre a janela de quem investiga: pego por SA-01
+✔ não relê antes de emitir: pego por SA-09
+✔ observar age: pego por SA-19
+✔ porta sem segredo: pego por SA-10
+✔ reaberta esquecida fica calada: pego por SA-16
+✔ reabre com outra ordem na tarefa: pego por SA-15
+✔ reabre sem espera: pego por SA-03
+✔ reserva dupla: pego por SA-10
+✔ reserva vencida vale: pego por SA-10
+✔ sem limite de recuperações: pego por SA-14
+✔ sem limite diário: pego por SA-14
+✔ silêncio avisa a cada rodada: pego por SA-06
+✔ texto do agente com colchetes: pego por SA-22
+✔ validade ignorada: pego por SA-05
+✔ veto ignorado: pego por SA-08|^SA-09
+defeitos: 30 pegos, 0 não pegos
