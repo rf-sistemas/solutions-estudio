@@ -1,0 +1,19 @@
+o.id > x.id and o.estado ==> o.estado
+and o.estado not in ('cancelada', 'recusada') ==> 
+o.tipo = 'auditar' and f.id > fa.id and ==> o.tipo = 'auditar' and
+and o.para in (a.para, pts_hml.cfg('agente_auditoria') #>> '{}') ==> 
+        and exists (select 1 from pts_hml.emissores s where s.id = f.por and o.para = any (s.agentes) and (o.tipo = 'executar' or not x.para = any (s.agentes)))
+        and o.selo = pts_hml._selo_ordem(o)
+        and f.hash = encode( ==> or f.hash = encode(
+order by o.tipo = 'executar' desc, f.id desc loop ==> order by o.tipo = 'executar' desc, f.id loop
+(r.detalhe, entrega, 'gn')) = 1 then ==> (r.detalhe, entrega, 'gn')) >= 0 then
+(r.detalhe, entrega, 'gn')) = 1 then ==> (r.detalhe, entrega, 'gn')) >= 1 then
+(r.detalhe, entrega, 'gn')) = 1 then ==> (r.detalhe, entrega, 'gn')) = 9 then
+or array_length(string_to_array(r.detalhe, 'PARECER:'), 1) <> 2 or ==> or
+or m[2] <> r.ordem_id or ==> or
+or m[3] is distinct from (regexp_match(fx.detalhe, entrega, 'n'))[3]; ==> ;
+->>'autenticado')::boolean is false; ==> ->>'autenticado')::boolean is null;
+->>'autenticado')::boolean is false; ==> ->>'autenticado')::boolean is not true;
+return m[1] = 'APROVADO'; ==> return true;
+return m[1] = 'APROVADO'; ==> return false;
+and fase = 'conclusao' and id = m[2]::bigint; ==> and fase = 'conclusao' order by id desc limit 1;

@@ -1,0 +1,106 @@
+== base do HML simulada, com o C-8 revisor de 4ca9d57 instalado, em PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+OK    I00  os quatro corpos da bancada são os que a ordem diz instalados no HML
+== os dois achados do D3, antes e depois
+OK    D01  antes: a segunda auditoria APROVADA dá erro; reaprovar ou deixar vencer uma ordem reativa revisor e auditor
+OK    D02  depois: grava, e ninguém é acionado, reaberto ou cobrado
+== caso já registrado com o corpo instalado (molde da WW8YZH: seq 6, 2 ordens, chaves retiradas)
+OK    W01  a conferência, só leitura, dá tudo certo antes e depois, inclusive a linha do caso
+OK    W02  instalar não muda um dado do banco: tarefa, cadeia, caixa e chaves iguais
+OK    W03  volta com o caso registrado e sem rodada nova: aceita, e o banco fica idêntico
+OK    W04  4 voltas de motor e vigia depois: nada acionado, seq 6, dispensa de pé
+OK    W05  volta depois de uma rodada nova: recusa e diz a tarefa, sem mudar nada
+OK    W06  a mesma volta com aceite explícito: aplica
+== instalação, atributos, permissões e volta
+OK    I01  a pasta revisor/ está intacta, e os três SQL são a montagem exata
+OK    I02  muda só o corpo de c8_dispensa; dono, permissões e atributos de todas as funções ficam iguais
+OK    I03  ida e volta sobre f0: banco idêntico (pg_dump igual)
+OK    I03  ida e volta sobre h0: banco idêntico (pg_dump igual)
+OK    I04  instalar duas vezes, ou voltar sem instalar: recusa
+OK    I05  as duas voltas em ordem devolvem o banco de antes do C-8 revisor
+OK    I06  c8_dispensa com um espaço a mais: recusa, sem mudar nada
+OK    I07  c8_dispensa executável por service_role: recusa, sem mudar nada
+OK    I08  c8_dispensa executável por todos: recusa, sem mudar nada
+OK    I09  c8_dispensa volátil: recusa, sem mudar nada
+OK    I10  c8_dispensa strict: recusa, sem mudar nada
+OK    I11  c8_dispensa com SECURITY DEFINER: recusa, sem mudar nada
+OK    I12  c8_dispensa com outro search_path: recusa, sem mudar nada
+OK    I13  c8_dispensa de outro dono: recusa, sem mudar nada
+OK    I14  c8_conciliar executável por authenticated: recusa, sem mudar nada
+OK    I15  vigia executável por anon: recusa, sem mudar nada
+OK    I16  motor sem SECURITY DEFINER: recusa, sem mudar nada
+OK    I17  autorização focal gravada: recusa, sem mudar nada
+OK    I18  chave geral ligada: recusa, sem mudar nada
+OK    I19  os 13 casos rodaram
+== tarefas não nativas e concorrência
+OK    C01  sobre f0: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    C02  sobre h0: caixa, acionamentos, avisos, agentes e registro do motor iguais, linha a linha
+OK    R01  80 voltas de motor e vigia em duas sessões, durante quatro gravações, quatro reaprovações e quatro ordens novas: 0 acionamento e 0 reabertura
+OK    R02  duas gravações ao mesmo tempo depois de CORRIGIR e APROVADO: uma grava, a outra não duplica
+OK    R03  CORRIGIR ainda não confirmado não conta; confirmado, derruba na consulta seguinte
+== regressão com o delta instalado
+OK    G01  os 60 testes originais do C-8 passam sem mudança
+OK    G02  C-8 focal: 59 de 60, como na base; T12 já tinha mudado em 4ca9d57
+OK    G03  C-8 revisor: 29 de 31; mudam só Q01 e Q02 (ordem só emitida derrubava a dispensa), e é o achado 2
+== rodadas, prova e falsificação
+OK    A01  autorização que aponta para o primeiro parecer (CORRIGIR): recusa
+OK    A02  CORRIGIR e depois APROVADO da mesma entrega: grava executada, cadeia íntegra, itens retidos
+OK    A03  4 voltas depois: 0 acionamento, 0 reabertura, 0 aviso; repetir não duplica
+OK    A04  terceira auditoria CORRIGIR antes de gravar: recusa
+OK    A05  a primeira auditoria reafirma CORRIGIR DEPOIS da aprovação: a dispensa cai
+OK    A06  a Central deixa de confirmar a assinatura do APROVADO já gravado: o CORRIGIR anterior, já superado, não volta a valer
+OK    B00  caso simples gravado e dispensado
+OK    B01  auditoria nova só emitida: ninguém é cobrado
+OK    B02  auditoria vencida sem atendimento: ninguém é cobrado
+OK    B03  nova rodada APROVADA da mesma entrega: ninguém é cobrado
+OK    B04  o auditor reafirma APROVADO na mesma ordem: a dispensa fica
+OK    B05  execução nova só emitida: a dispensa fica
+OK    B06  execução nova impedida, sem entrega: a dispensa fica
+OK    B07  entrega em ordem cancelada não vale: a dispensa fica
+OK    N01  conclusão nova sem linha ENTREGA: não é entrega
+OK    N02  conclusão nova com duas linhas ENTREGA: não é entrega
+OK    N03  entrega nova gravada por outro emissor: não é autêntica
+OK    N04  entrega nova adulterada por baixo (hash): não é autêntica
+OK    N05  entrega nova em ordem de selo falso: não é autêntica
+OK    N06  CORRIGIR que a Central diz não assinado: não conta
+OK    N07  CORRIGIR de outro commit: não é desta entrega
+OK    N08  CORRIGIR com o código de outra ordem: não conta
+OK    N09  dois cabeçalhos PARECER: não conta
+OK    N10  CORRIGIR gravado pelo executor: não conta
+OK    N11  CORRIGIR em ordem que não é do auditor: não conta
+OK    N13  CORRIGIR de agente que não é o auditor independente: não conta
+OK    N12  auditoria concluída sem cabeçalho PARECER: não conta
+OK    F01  CORRIGIR real: a dispensa cai na hora
+OK    F02  depois do CORRIGIR, motor e vigia cobram como antes
+OK    F03  parecer inválido por cima não esconde o CORRIGIR real
+OK    F04  APROVADO não assinado por cima não esconde o CORRIGIR real
+OK    F05  CORRIGIR e depois APROVADO, ambos autênticos: vale o mais novo
+OK    F06  APROVADO e depois CORRIGIR: a dispensa cai
+OK    F07  o auditor muda o próprio parecer para CORRIGIR: a dispensa cai
+OK    F08  entrega nova efetiva: a dispensa cai na hora
+OK    F09  reaprovar a entrega ANTIGA não cobre a nova: segue a cobrança
+OK    F10  Central sem resposta sobre a assinatura de um CORRIGIR: na dúvida, a dispensa cai
+OK    F11  item já reaberto pela cobrança: aprovar depois não o apaga nem finge atendimento
+OK    F12  nada fingido: sem teste, decisão ou evento novo depois das rodadas
+OK    T00  os 39 testes rodaram
+== contraprovas: cada regra estragada de propósito tem de ser pega
+OK    m1 pega por: C-8:
+OK    m2 pega por: B07
+OK    m3 pega por: A06
+OK    m4 pega por: N13
+OK    m5 pega por: N03 N10
+OK    m6 pega por: N05
+OK    m7 pega por: C-8:
+OK    m8 pega por: F05 F06
+OK    m9 pega por: N01 N02
+OK    m10 pega por: N02
+OK    m11 pega por: F08 F09
+OK    m12 pega por: N09
+OK    m13 pega por: N08
+OK    m14 pega por: N07
+OK    m15 pega por: F04 F10 N06
+OK    m16 pega por: F10
+OK    m17 pega por: A05 F01 F02 F03 F04 F06 F07 F10 F11
+OK    m18 pega por: B03 B04 F05
+OK    m19 pega por: B04
+OK    M00  as 19 contraprovas foram pegas
+TUDO OK
