@@ -18,8 +18,8 @@ Pedido do Renato em 27/12/2026, para a missão MIS-20261227-79BBB0 (etapa 2, ret
 - Recusa desfaz tudo, inclusive a janela. Repetir responde `ja_retomado`. Um retorno só é retomado uma vez.
 - Nenhuma tarefa, intenção ou missão nova é criada. Só o dono do banco executa; não há tela nem rota.
 
-## Situação real às 18:52 UTC: NÃO retomar a 79BBB0 agora
-Às 18:42 UTC nasceu, no mesmo pedido, a MIS-20261227-AD3D45, que continua a 79BBB0 a partir da etapa 2. O D1 já entregou o C4 (dbbcfda, sobre 1d2b381) e a auditoria ORD-20261227-3TR92380 foi emitida ao D3. Retomar o 1161 mandaria o D1 corrigir C4 e C5 de novo. O pacote recusa esse caso (RM-07). Só cabe retomar se a AD3D45 for cancelada.
+## Situação real às 18:56 UTC: NÃO retomar a 79BBB0 agora
+Às 18:42 UTC nasceu, no mesmo pedido, a MIS-20261227-AD3D45, que continua a 79BBB0 a partir da etapa 2. O D1 já entregou o C4 (dbbcfda, sobre 1d2b381) e o D3 concluiu a auditoria ORD-20261227-3TR92380; a missão nova já está na etapa 2 dela, o C5. Retomar o 1161 mandaria o D1 corrigir C4 e C5 de novo. O pacote recusa esse caso (RM-07). Só cabe retomar se a AD3D45 for cancelada.
 
 ## Usar (sessão assistida, só com ordem do Renato, depois do D3)
 ```
