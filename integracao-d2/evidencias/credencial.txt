@@ -1,0 +1,1 @@
+credencial: a tela gera a do D2, a rotina confere, chave trocada é recusada, a do D1 sai como antes, nenhuma chamada à rede: ok

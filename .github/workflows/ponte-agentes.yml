@@ -51,6 +51,9 @@ jobs:
           EXECUCAO_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PTS_DEV1_TOKEN: ${{ secrets.PTS_DEV1_TOKEN }}
           PTS_DEV1_HMAC: ${{ secrets.PTS_DEV1_HMAC }}
+          # D2: vazios até o Renato criar; sem eles só a identidade d2-rotina deixa de funcionar
+          PTS_D2_TOKEN: ${{ secrets.PTS_D2_TOKEN }}
+          PTS_D2_HMAC: ${{ secrets.PTS_D2_HMAC }}
       - name: Devolver as respostas (cifradas) ao ramo
         working-directory: dados
         run: |
