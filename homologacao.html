@@ -142,6 +142,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
   <div class="titulo">Painel de Homologação</div>
   <div class="topdir">
     <a class="voltar" href="atividade.html" title="Abrir a Central de Acionamento (ordens dos desenvolvedores)" id="irCentral">Central →</a>
+    <a class="voltar" href="assinatura-delegacao/central.html" title="Assinar com a passkey a delegação das janelas à Joana" id="irJanelas">Janelas →</a>
     <div class="pill hml"><i></i>homologação</div>
     <div class="pill" id="pCadeia" title="Cadeia de provas das decisões"><i></i><span>—</span></div>
     <button class="pill chave falta" id="pChave" title="Sua chave de decisão (passkey): só ela assina as decisões"><i></i><span>chave de decisão</span></button>
@@ -185,7 +186,7 @@ console.log(`%c${SISTEMA.codigo} ${SISTEMA.versao} · ${SISTEMA.nome} · ${SISTE
 const CONFIG = { url: "https://lxotkjkthjviuectamtl.supabase.co", anon: "sb_publishable_GOpc6jCN9Q97U_Pg1zifwA_dfcphcyc" };
 let API = CONFIG.url + "/functions/v1/pts-hml";
 // OD 016 (evento 57): a Central/credencial mandam para cá com ?voltar=<página>; depois do login, volta para lá (lista fechada)
-const VOLTAR_OK = ["atividade.html", "credencial.html"];
+const VOLTAR_OK = ["atividade.html", "credencial.html", "assinatura-delegacao/central.html"];
 function irVoltar() { const v = new URLSearchParams(location.search).get("voltar"); if (v && VOLTAR_OK.includes(v)) { location.replace(v); return true; } return false; }
 // prévia local (só em 127.0.0.1/localhost): ?api=<pts-hml local>&token=<login de teste>
 const QS = new URLSearchParams(location.search), LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
