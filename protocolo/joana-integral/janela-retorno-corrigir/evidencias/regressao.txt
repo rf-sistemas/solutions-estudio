@@ -1,0 +1,16 @@
+Suítes originais, sem alteração de caso. jr_antes0 = sem o delta; jr_so = com o delta
+
+jr_antes0 retorno: 67 ok, 0 falhas
+jr_so retorno: 67 ok, 0 falhas
+IGUAL, teste a teste
+
+jr_antes0 janelas: 87 ok, 0 falhas
+jr_so janelas: 86 ok, 1 falhas
+✖ CM-09 J-2: o cadastro muda enquanto a assinatura é gravada: nada é registrado, a delegação de antes continua, e corrigir depois não faz a assinatura valer
+24d23
+< ✔ CM-09 J-2: o cadastro muda enquanto a assinatura é gravada: nada é registrado, a delegação de antes continua, e corrigir depois não faz a assinatura valer
+87a87
+> ✖ CM-09 J-2: o cadastro muda enquanto a assinatura é gravada: nada é registrado, a delegação de antes continua, e corrigir depois não faz a assinatura valer
+
+CM-09 repetida nos dois bancos (26 vezes em cada): sem o delta, 8 falhas; com o delta, 11 falhas. É instável sem o delta também.
+Leitura do teste: as duas assinaturas ficam a ~0,6 s uma da outra e a data tem precisão de segundo; no mesmo segundo, o banco devolve 409 assinatura_antiga antes do ponto que o teste espera. Continua recusando.

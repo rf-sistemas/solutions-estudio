@@ -1,0 +1,17 @@
+✔ JR-00 ANTES (sem o delta): CORRIGIR com o D1 sem janela fica parado; nenhuma janela, nenhuma ordem, e depois de 72 h vai ao titular
+✔ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
+✔ JR-02 ciclo inteiro sem ninguém abrir janela: D1 → D3 CORRIGIR → D1 → D3 APROVADO → fim; uma ordem e um disparo por passo
+✔ JR-03 com a janela do D1 aberta, nada muda: a correção sai na que já existe, igual com e sem o delta (inclusive o reacionamento único da Central quando ninguém abre sessão)
+✔ JR-04 APROVADO não conta como trabalho do D1: nenhuma janela, nenhuma ordem
+✔ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
+✔ JR-06 pausa do Renato: não abre nem emite; ao retomar, sai uma
+✔ JR-07 delegação revogada, D1 fora da delegação ou peça desligada: nada sai
+✔ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
+✔ JR-09 saldo: no teto do dia a correção espera sem gastar; liberado o saldo, sai uma
+✔ JR-10 duplicidade: rodadas, ciclos e agendas ao mesmo tempo → uma janela, uma ordem, um disparo
+✔ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+✔ JR-12 prontidão: rotina do D1 sem token não abre janela; de volta, sai uma
+✔ JR-13 instalar e voltar: idêntico, com ou sem a correção do D3; a ordem das duas não importa; instalar duas vezes ou voltar sem instalar PARA
+✔ JR-14 o D3 não muda: o que a rodada responde para ele é igual com e sem o delta
+✔ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido vivo, só para o D1
+total: 16 ok, 0 falhas

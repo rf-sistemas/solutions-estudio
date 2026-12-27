@@ -1,0 +1,8 @@
+-- SÓ BANCADA. NÃO é a b595f80: aquele commit está num repositório que esta rotina não acessa. Reconstrução a partir do texto da ordem ("retornos 'auditar' aguardando
+-- sem_janela/fora_do_escopo/janela_curta até 72 h contam como trabalho e escopo"), só para o ciclo D1 → D3 andar no laboratório e para provar que o delta do D1 convive com ela.
+do $$ declare d text := pg_get_functiondef('pts_hml._jd_precisa(text)'::regprocedure); a constant text := E'  if p_agente = ''dev1-claude'' and to_regclass(''joana_memoria.intencoes'') is not null then\n'; e text; b constant text := '(select jsonb_agg(distinct o.tarefa) from pts_hml.ordens o';
+begin
+  execute replace(d, a, E'  if p_agente = ''desenvolvedor-3'' and exists (select 1 from joana_memoria.retornos r where r.estado = ''aguardando'' and r.decisao = ''auditar'' and r.codigo in (''sem_janela'', ''fora_do_escopo'', ''janela_curta'') and r.em > now() - interval ''72 hours'' and r.atualizado_em > corte) then return ''auditoria esperando janela''; end if;\n' || a);
+  e := pg_get_functiondef('pts_hml._jd_escopo(text,jsonb)'::regprocedure); if position(b in e) = 0 then raise exception 'âncora do escopo'; end if;
+  execute replace(e, b, '(select jsonb_agg(distinct o.tarefa) from (select tarefa, para, tipo, ord, estado, expira_em from pts_hml.ordens union all select r.tarefa, ''desenvolvedor-3'', ''auditar'', ''{}'', ''pendente'', null from joana_memoria.retornos r where r.estado = ''aguardando'' and r.decisao = ''auditar'' and r.codigo in (''sem_janela'', ''fora_do_escopo'', ''janela_curta'') and r.em > now() - interval ''72 hours'') o');
+end $$;
