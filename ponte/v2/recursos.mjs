@@ -53,24 +53,28 @@ export function choque(r, outra) {
 }
 
 // ------------------------------------------------------------------ guarda em arquivo, um por ordem, com selo da ponte
+// C1 (D3, ORD-20261227-CV05MPW2): o selo usa a chave da PONTE (segredo PONTE_RESERVAS_HMAC), não a do agente. Desligar um agente ou trocar a chave dele não
+// deixa a reserva ilegível: ela segura só o que declarou e só até vencer.
+export const chaveDaPonte = (v) => (typeof v === "string" && v.length >= 32 ? v : null);
 const selo = (chave, r) => { const { selo: _, ...x } = r; return crypto.createHmac("sha256", chave).update("PONTE-RESERVA/1:" + canon(x)).digest("hex"); };
 const marcaSessao = (chave, ordem, sessao) => crypto.createHmac("sha256", chave).update(`PONTE-RESERVA-SESSAO/1:${ordem}|${sessao}`).digest("hex").slice(0, 32);
 export const pastaDe = (dados) => path.join(dados, "ponte", "reservas");
 const arquivoDe = (dados, ordem) => path.join(pastaDe(dados), ordem + ".json");
-/** lê todas; a que não se lê ou não tem o selo da ponte volta em `ilegiveis`, e aí nada novo é reservado (na dúvida, recusa) */
-export function ler(dados, chaveDe) {
+/** lê todas; a que não se lê ou não tem o selo da ponte volta em `ilegiveis` e vale como apagada: não segura nada, a dona não conclui com ela e a próxima reserva a retira */
+export function ler(dados, chave) {
   const d = pastaDe(dados), boas = [], ilegiveis = [];
   for (const n of fs.existsSync(d) ? fs.readdirSync(d).sort() : []) {
     try {
       const f = path.join(d, n); if (!fs.lstatSync(f).isFile()) throw 0;
-      const r = JSON.parse(fs.readFileSync(f, "utf8")), k = chaveDe(r.agente);
-      if (!k || r.v !== 1 || !CODIGO.test(r.ordem) || n !== r.ordem + ".json" || !Number.isFinite(Date.parse(r.ate)) || r.selo !== selo(k, r)) throw 0;
+      const r = JSON.parse(fs.readFileSync(f, "utf8")), ok = chave && r.selo === selo(chave, r);
+      if (!ok || r.v !== 1 || !CODIGO.test(r.ordem) || n !== r.ordem + ".json" || !Number.isFinite(Date.parse(r.ate))) throw 0;
       boas.push(r);
     } catch { ilegiveis.push(n); }
   }
   return { boas, ilegiveis };
 }
 const apagar = (dados, ordem) => fs.rmSync(arquivoDe(dados, ordem), { force: true });
+const SEM_CHAVE = "a ponte está sem a chave das reservas (segredo PONTE_RESERVAS_HMAC, 32 letras ou mais)";
 
 // ------------------------------------------------------------------ ações
 /** a ordem, conferida pela assinatura e em execução por ESTA sessão; senão { erro } */
@@ -93,26 +97,30 @@ async function encerrada(r, apiDe) {
     const o = l.d.ordens.find((x) => x.codigo === r.ordem); return !o || (typeof o.estado === "string" && !VIVAS.includes(o.estado)); } catch { return false; }
 }
 
-/** @param x { dados, modo, chaveDe, apiDe, agora? } @returns { status: 201 | 200 | 409, … } — 409 não muda nada do que já estava reservado */
+/** a reserva ainda segura? Vencida ou de ordem encerrada, não. Agente desligado não dá para perguntar à Central: segura até vencer. */
+const viva = async (r, x, agora) => Date.parse(r.ate) > agora && !(await encerrada(r, x.apiDe));
+
+/** @param x { dados, modo, chave, apiDe, agora? } @returns { status: 201 | 200 | 409, … } — 409 não muda nada do que já estava reservado */
 export async function reservar(api, p, c, conferir, reg, x) {
   if (x.modo === "desligado") throw new Error("reserva de recursos desligada (nada gravado)");
+  if (!x.chave) throw new Error(SEM_CHAVE + " (nada gravado)");
   const recursos = normalizarLista(p.recursos), m = await minhaOrdem(api, p, c, conferir, reg), agora = x.agora ?? Date.now();
   if (m.erro) return { status: 409, erro: m.erro + " (nada gravado)" };
   if (m.o.ord.tipo !== "executar") return { status: 409, erro: "só ordem executar reserva recurso (nada gravado)" };
-  const chave = x.chaveDe(c.agente), { boas, ilegiveis } = ler(x.dados, x.chaveDe);
-  if (ilegiveis.length) return { status: 409, erro: "há reserva ilegível ou sem o selo da ponte; nada foi reservado", ilegiveis };
+  const { chave } = x, { boas, ilegiveis } = ler(x.dados, chave);
   const nova = { v: 1, ordem: p.codigo, agente: c.agente, sessao: marcaSessao(chave, p.codigo, m.sessao), tarefa: m.o.ord.tarefa, finalidade: finalidadeDe(m.o.ord), recursos, em: new Date(agora).toISOString(), ate: m.o.ord.expira_em };
   const conflitos = [], soltas = [];
   for (const r of boas) {
     if (r.ordem === p.codigo) continue;
     const k = choque(nova, r); if (!k) continue;
-    if (Date.parse(r.ate) <= agora || await encerrada(r, x.apiDe)) soltas.push(r.ordem); else conflitos.push(k);
+    if (await viva(r, x, agora)) conflitos.push(k); else soltas.push(r.ordem);
   }
   if (conflitos.length) return { status: 409, erro: "recurso em uso por outra ordem; nada foi reservado", conflitos };
   const atual = boas.find((r) => r.ordem === p.codigo);
-  const volta = { ordem: nova.ordem, finalidade: nova.finalidade, recursos, ate: nova.ate, ...(soltas.length ? { soltas } : {}) };
-  if (atual && atual.sessao === nova.sessao && atual.ate === nova.ate && canon(atual.recursos) === canon(recursos)) return { status: 200, ...volta };
+  const volta = { ordem: nova.ordem, finalidade: nova.finalidade, recursos, ate: nova.ate, ...(soltas.length ? { soltas } : {}), ...(ilegiveis.length ? { ilegiveis_retiradas: ilegiveis } : {}) };
   for (const o of soltas) apagar(x.dados, o);
+  for (const n of ilegiveis) fs.rmSync(path.join(pastaDe(x.dados), n), { recursive: true, force: true });
+  if (atual && atual.sessao === nova.sessao && atual.ate === nova.ate && canon(atual.recursos) === canon(recursos)) return { status: 200, ...volta };
   fs.mkdirSync(pastaDe(x.dados), { recursive: true }); fs.writeFileSync(arquivoDe(x.dados, p.codigo), JSON.stringify({ ...nova, selo: selo(chave, nova) }, null, 1) + "\n");
   return { status: 201, ...volta };
 }
@@ -143,10 +151,14 @@ export async function conferirConclusao(api, p, detalhe, c, conferir, reg, x) {
   const m = await minhaOrdem(api, p, c, conferir, reg);
   if (m.erro) return nao(m.erro);
   if (m.o.ord.tipo !== "executar") return null;
-  const chave = x.chaveDe(c.agente), r = ler(x.dados, x.chaveDe).boas.find((y) => y.ordem === p.codigo);
+  if (!x.chave) return nao(SEM_CHAVE);
+  const { chave } = x, { boas } = ler(x.dados, chave), r = boas.find((y) => y.ordem === p.codigo), agora = x.agora ?? Date.now();
   if (!r) return nao("a ordem não tem reserva de recursos");
   if (r.sessao !== marcaSessao(chave, p.codigo, m.sessao)) return nao("a reserva é de outra sessão desta ordem");
-  if (Date.parse(r.ate) <= (x.agora ?? Date.now())) return nao("a reserva venceu");
+  if (Date.parse(r.ate) <= agora) return nao("a reserva venceu");
+  const conflitos = [];   // C2 (D3): reserva antiga recolocada no ramo tem selo verdadeiro; se ela se cruza com outra viva, nenhuma das duas conclui
+  for (const y of boas) { const k = y.ordem !== r.ordem && choque(r, y); if (k && await viva(y, x, agora)) conflitos.push(k); }
+  if (conflitos.length) return nao("a reserva se cruza com a de outra ordem", { conflitos });
   const e = linhaEntrega(detalhe); if (!e) return nao("falta a linha ENTREGA no fim (o texto é cortado em 2000 letras)");
   if (e.ramo !== "entrega/" + p.codigo.toLowerCase()) return nao("o ramo da entrega não é o desta ordem");
   if (e.repo !== REPO) return nao(`só confiro entrega em ${REPO}`);
@@ -159,8 +171,8 @@ export async function conferirConclusao(api, p, detalhe, c, conferir, reg, x) {
 }
 
 /** solta a reserva da ordem; só a do próprio agente */
-export function soltar(dados, codigo, agente, chaveDe) {
-  const r = ler(dados, chaveDe).boas.find((y) => y.ordem === codigo && y.agente === agente);
+export function soltar(dados, codigo, agente, chave) {
+  const r = ler(dados, chave).boas.find((y) => y.ordem === codigo && y.agente === agente);
   if (r) apagar(dados, codigo); return !!r;
 }
 

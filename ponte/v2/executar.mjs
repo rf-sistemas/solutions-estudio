@@ -13,7 +13,7 @@
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { spawnSync } from "node:child_process";
 import { canon, conferirPedido, cifrar } from "./cripto.mjs";
 import { notaComSeq, exigirSeq, receberEConferir } from "./nota-core.mjs";
-import { sessaoDaFase } from "./sessao.mjs";
+import { sessaoDaFase, sessaoReal } from "./sessao.mjs";
 import { iniciar, fases, conferirOrdens, podeSemCifra, registro } from "./inicio.mjs";
 import * as R from "./recursos.mjs";
 
@@ -171,10 +171,10 @@ async function conferidor() {
   return (ord, assinatura) => K.conferirOrdem(ord, assinatura, ctx);
 }
 
-/** reserva de recursos (recursos.mjs): modo, chave e cliente de cada agente do registro */
+/** reserva de recursos (recursos.mjs): modo, chave da ponte e cliente de cada agente do registro */
 function contextoRecursos() {
   const de = (agente) => { for (const n of fs.readdirSync(path.join(AQUI, "chaves")).filter((x) => x.endsWith(".json")).sort()) { try { const k = cadastro(n.slice(0, -5)); if (k.agente === agente && k.chave) return k; } catch { /* identidade desligada */ } } return null; };
-  return { dados: DADOS, modo: R.modo(path.join(AQUI, "recursos-modo.json")), chaveDe: (a) => de(a)?.chave || null, apiDe: (a) => cliente(de(a)) };
+  return { dados: DADOS, modo: R.modo(path.join(AQUI, "recursos-modo.json")), chave: R.chaveDaPonte(process.env.PONTE_RESERVAS_HMAC), apiDe: (a) => cliente(de(a)) };
 }
 
 async function processar(p, c, reg) {
@@ -209,8 +209,9 @@ async function processar(p, c, reg) {
         if (aviso?.status === 409 && x.modo === "exigir") return { resultado: { ...aviso, erro: aviso.erro + " (conclusão não registrada)" }, erro, log: linhas };   // nada foi à Central
       }
       resultado = await api.chamar("POST", `/pts/v1/ordens/${p.codigo}/fase`, { fase: p.fase, detalhe: String(p.detalhe || "").slice(0, 2000), sessao: sessaoDaFase(p, process.env.EXECUCAO_URL) });   // D5 S-1: a sessão real do pedido assinado
+      if (x.modo !== "desligado" && resultado.status === 201) reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase);   // C3: quem abre por "fase" também reserva e conclui
       if (aviso) resultado.aviso_recursos = aviso;
-      if (x.modo !== "desligado" && resultado.status === 201 && ["conclusao", "impedimento"].includes(p.fase)) resultado.reserva_solta = R.soltar(DADOS, p.codigo, c.agente, x.chaveDe);
+      if (x.modo !== "desligado" && resultado.status === 201 && ["conclusao", "impedimento"].includes(p.fase)) resultado.reserva_solta = R.soltar(DADOS, p.codigo, c.agente, x.chave);
     }
     else throw new Error("ação desconhecida: " + p.acao);
   } catch (e) { erro = String(e?.message || e); log("ERRO " + erro); }

@@ -13,11 +13,16 @@ ok 12 - RP-06 modo avisar: conclui, mas leva o aviso
 ok 13 - RP-07 quem segura já encerrou: vencida, cancelada, impedida ou concluída por fora solta; Central fora do ar não solta
 ok 14 - RP-08 impedimento solta; recusa ou falha da Central não solta
 ok 15 - RP-09 só a sessão que executa, em ordem executar deste agente, reserva
-ok 16 - RP-10 reserva mexida à mão no ramo: nada novo é reservado e a conclusão não a aceita
+ok 16 - RP-10 reserva mexida à mão no ramo vale como apagada: não segura nada, a dona não conclui com ela, e a próxima reserva a retira
 ok 17 - RP-11 sem a reserva no ramo público: sessão não aparece; o push leva reserva e resposta no mesmo commit, e também a retirada
 ok 18 - RP-12 corrida pelo MESMO arquivo, 5 vezes: sempre sobe uma reserva só
 ok 19 - RP-13 corrida por recursos DIFERENTES: as duas sobem, nenhuma se perde
 ok 20 - RP-14 dez pedidos disputando na mesma execução: um leva; choque antigo no ramo não para a ponte
-# tests 20
-# pass 20
+ok 21 - RP-15 (C1) identidade desligada com reserva guardada: segura só o que declarou, e só até vencer; quem venceu não atrapalha a conclusão
+ok 22 - RP-16 (C1) chave trocada: a do agente não muda nada; a da ponte invalida as reservas antigas sem parar ninguém
+ok 23 - RP-17 (C2) reserva antiga, com selo verdadeiro, recolocada no ramo: os dois nunca concluem com o mesmo arquivo
+ok 24 - RP-18 (C3) ordem aberta pelo pedido 'fase' reserva e conclui em exigir; outra sessão não toma a ordem; desligado não anota nada
+ok 25 - RP-19 ponte sem a chave das reservas: não reserva nem conclui em exigir, e diz o que falta; desligada, nada muda
+# tests 25
+# pass 25
 # fail 0

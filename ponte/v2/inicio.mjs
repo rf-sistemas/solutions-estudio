@@ -50,6 +50,8 @@ export function registro(segredo, linhas = []) {
     /** @returns { minha: true | false | null (ninguém anotado), n: índice da última fase confirmada desta sessão } */
     ver(codigo, sessao) { const d = donas.get(h(codigo)); if (!d) return { minha: null, n: -1 }; const n = ABERTURA.findIndex((f) => h(codigo, sessao, f) === d); return { minha: n >= 0, n }; },
     anotar(codigo, sessao, fase) { const k = h(codigo), d = h(codigo, sessao, fase); donas.set(k, d); marca = ` dona=${k}.${d}`; },
+    /** C3 (D3, ORD-20261227-CV05MPW2): fase de abertura gravada pelo pedido `fase`. Não toma a ordem de outra sessão nem volta fase. */
+    anotarFase(codigo, sessao, fase) { const i = ABERTURA.indexOf(fase), { minha, n } = this.ver(codigo, sessao); if (sessao && i >= 0 && minha !== false && i > n) this.anotar(codigo, sessao, fase); },
     marca: () => marca,
   };
 }
