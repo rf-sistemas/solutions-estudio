@@ -208,9 +208,21 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 .esq .esqmsg{font-size:13px;margin-top:10px;min-height:16px;color:var(--cinza)}.esq .esqmsg.err{color:var(--verm)}
 .regras{list-style:none;font-size:12.5px;color:var(--cinza);margin-top:6px}.regras li::before{content:"○ "}.regras li.ok{color:#14a05a}.regras li.ok::before{content:"✓ "}
 .forca{height:6px;border-radius:4px;background:#e6ebf5;margin-top:8px;overflow:hidden}.forca i{display:block;height:100%;width:0;transition:width .2s}
+body.sol-restaurando .app,body.sol-restaurando #login{visibility:hidden}
+body.sol-restaurando::before{content:"Restaurando sessão…";position:fixed;inset:0;display:grid;place-items:center;background:var(--fundo);color:var(--cinza);font-size:14px;z-index:100;pointer-events:none}
 </style>
 </head>
 <body>
+<script>
+/* Evita mostrar o login por um quadro antes de concluir a restauração normal da sessão. */
+try {
+  const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null");
+  if (typeof s?.access_token === "string" && s.access_token) {
+    document.body.classList.add("sol-restaurando");
+    setTimeout(() => document.body.classList.remove("sol-restaurando"), 8000);
+  }
+} catch (_) {}
+</script>
 <div class="login" id="login">
   <div class="box">
     <img src="marca/solutions.png" alt="Solutions">
@@ -421,7 +433,7 @@ $("nSalvar").onclick = async () => {
   } catch (e) { $("nErro").textContent = "Não salvou: " + e.message; }
 };
 $("lDemo").onclick = () => { demo = true; $("login").style.display = "none"; iniciar(); };
-function sair(msg) { if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
+function sair(msg) { document.body.classList.remove("sol-restaurando"); if (!msg && window.EstudioRascunho && EstudioRascunho.segurarSaida()) return;   /* SOL v13 F-1: avisa do rascunho não enviado */
   if (!msg && window.EstudioEnvios && EstudioEnvios.segurarSaida()) return;   /* D7: há mensagem à Joana que não chegou */
   if (window.EstudioEnvios) EstudioEnvios.sair(!!msg);   /* D7: antes de limpar o aparelho */
   if (window.EstudioAvisoHoje) EstudioAvisoHoje.parar();   /* PIL-03 (D7): os avisos da pessoa saem da tela */
@@ -549,12 +561,17 @@ function desenharMenu() {
 $("btNovoProj").onclick = () => formProjeto(null);
 async function ir(vista, arg = {}) {
   E.vista = vista; document.body.classList.remove("aberto"); desenharMenu();
-  $("local").textContent = vista === "conversa" ? (E.projeto?.nome || "Conversa") : vista === "busca" ? "Pesquisa" : (MENU.find((m) => m[0] === vista) || [, ""])[1];
+  const titulo = vista === "conversa" ? (E.projeto?.nome || "Conversa") : vista === "busca" ? "Pesquisa" : (MENU.find((m) => m[0] === vista) || [, ""])[1];
+  $("local").textContent = titulo;
   const c = $("conteudo");
   if (vista === "conversa") return telaConversa();
-  c.innerHTML = `<section class="vista"><div class="vazio">Carregando…</div></section>`;
-  try { await (VISTAS[vista] || (() => {}))(c.firstElementChild, arg); }
-  catch (e) { if (e.message !== "401") c.firstElementChild.innerHTML = `<div class="card"><div class="vazio">Não consegui carregar: ${esc(e.message)}</div></div>`; }
+  const v = document.createElement("section");
+  v.className = "vista"; v.setAttribute("aria-busy", "true");
+  v.innerHTML = `<h1>${esc(titulo)}</h1><div class="vazio" role="status">Carregando…</div>`;
+  c.replaceChildren(v);
+  try { await (VISTAS[vista] || (() => {}))(v, arg); }
+  catch (e) { if (v.isConnected && E.vista === vista && e.message !== "401") v.innerHTML = `<h1>${esc(titulo)}</h1><div class="card"><div class="vazio">Não consegui carregar: ${esc(e.message)}</div></div>`; }
+  finally { v.removeAttribute("aria-busy"); }
 }
 async function contadores() {
   try {
@@ -636,12 +653,14 @@ function telaConversa() {
 }
 async function abrirProjeto() {
   fechadasJoana.clear(); esconderFechadasJoana();   // "+ Nova": o histórico volta inteiro ao abrir o projeto
-  const p = E.projeto; let r = { versoes: [], mensagens: [], pedido: null };
-  try { r = demo ? DEMO.abrir(p.id) : await motor({ acao: "abrir", projeto: p.id }); } catch (e) { aviso("O Motor não respondeu: " + e.message); }
-  const aqui = () => E.projeto?.id === p.id && $("fio"); if (!aqui()) return;   // D7: trocou de projeto enquanto carregava: a resposta atrasada não é desenhada no outro
-  E.pedido = r.pedido || null; E.versoes = r.versoes || [];
-  let pedidos = []; try { pedidos = await rest(`pedidos?select=id,titulo,texto,etapa,status,versao,criado_em,publicado_em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=60`); } catch { /* sem a lista */ }
-  if (!aqui()) return; E.pedidos = pedidos;
+  const p = E.projeto, fio = $("fio"); if (!p || !fio) return;
+  const aqui = () => E.vista === "conversa" && E.projeto?.id === p.id && $("fio") === fio;
+  const [r, pedidos] = await Promise.all([
+    Promise.resolve().then(() => demo ? DEMO.abrir(p.id) : motor({ acao: "abrir", projeto: p.id })).catch((e) => { if (aqui()) aviso("O Motor não respondeu: " + e.message); return { versoes: [], mensagens: [], pedido: null }; }),
+    rest(`pedidos?select=id,titulo,texto,etapa,status,versao,criado_em,publicado_em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=60`).catch(() => [])
+  ]);
+  if (!aqui()) return;
+  E.pedido = r.pedido || null; E.versoes = r.versoes || []; E.pedidos = pedidos;
   if (E.conversaAtual) return abrirConversa(E.conversaAtual);
   desenharMsgs(r.mensagens || []); passos();
   if (!document.body.classList.contains("semdev")) desenharAba();
@@ -840,8 +859,9 @@ function historico() {
 }
 async function abrirConversa(id) {
   E.conversaAtual = id;
+  const fio = $("fio"), proj = E.projeto?.id;
   const [ms, ax] = await Promise.all([rest(`mensagens?select=de,texto,em&pedido=eq.${id}&order=id`), rest(`anexos?select=id,nome,tipo,pedido&pedido=eq.${id}`).catch(() => [])]);
-  if (E.conversaAtual !== id || !$("fio")) return;   // D7: já abriu outra conversa ou outro projeto
+  if (E.conversaAtual !== id || !fio || $("fio") !== fio || E.projeto?.id !== proj) return;   // D7: já abriu outra conversa ou outro projeto
   desenharMsgs(ms.map((m, i) => ({ ...m, anexos: i === 0 ? ax : [] })));
   const p = (E.pedidos || []).find((x) => x.id === id);
   $("cSub").textContent = `Conversa nº ${id}${p ? " · " + (p.titulo || "") : ""}`;
@@ -895,10 +915,13 @@ function novaConversa() {
 const selEtapa = (p) => p.etapa >= 5 || p.status === "publicado" ? `<span class="selo ok">Publicado${p.versao ? " v" + p.versao : ""}</span>` : p.etapa === 4 ? `<span class="selo ag">Sua aprovação</span>` : p.status === "erro" ? `<span class="selo no">Erro</span>` : `<span class="selo az">Em andamento</span>`;
 
 /* ---------- painel de desenvolvimento ---------- */
+let abaVez = 0;
 async function desenharAba() {
   const d = $("devc"); if (!d) return;
-  const a = E.aba, p = E.projeto;
-  if (window.EstudioEntregas && await EstudioEntregas.desenhar(a, d)) return;   // D7: entrega do desenvolvedor, no repositório e commit dela
+  const a = E.aba, p = E.projeto, vezAba = ++abaVez;
+  const aqui = () => vezAba === abaVez && $("devc") === d && E.aba === a && E.projeto === p;
+  if (window.EstudioEntregas && await EstudioEntregas.desenhar(a, d)) return;
+  if (!aqui()) return;   // D7: entrega do desenvolvedor, no repositório e commit dela
   if (a === "previa") {
     const tem = E.pedido && E.pedido.etapa === 4;
     d.innerHTML = `<div class="prev"><div class="pv-top"><i></i><i></i><i></i>&nbsp;<span>${esc(E.pedido?.titulo || "Prévia")}${E.pedido?.versao ? ` · ${esc(p.codigo)} v${E.pedido.versao}` : ""}</span></div><div id="pvArea"><div class="vazio" style="min-height:300px;display:grid;place-items:center">A prévia aparece aqui quando o Motor terminar a alteração.${p.site ? `<br><br><a href="${esc(p.site)}" target="_blank" rel="noopener">Abrir o sistema publicado</a>` : ""}</div></div></div>
@@ -912,22 +935,24 @@ async function desenharAba() {
     if (tem && E.pedido.previa_url) {
       const f = document.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-modals allow-popups");
       const vez = E.previaVez = (E.previaVez || 0) + 1; E.previaSha = null; desenharEstadoAprovacao();   /* P-04 (D5 43d4556): o SHA-256 só vale para a prévia baixada AGORA; queda de rede ou erro não deixa o antigo valendo */
-      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
-        .catch(() => { if (vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
+      fetch(E.pedido.previa_url).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); }).then(async (h) => { const s = window.EstudioAprovacao ? await EstudioAprovacao.sha256Texto(h) : null; if (!aqui() || vez !== E.previaVez) return; E.previaSha = s; desenharEstadoAprovacao(); const base = p.site ? `<base href="${p.site}">` : ""; f.srcdoc = /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, (m) => m + base) : base + h; $("pvArea").innerHTML = ""; $("pvArea").appendChild(f); })
+        .catch(() => { if (!aqui() || vez !== E.previaVez) return; E.previaSha = null; desenharEstadoAprovacao(); $("pvArea").innerHTML = `<div class="vazio">Não consegui abrir a prévia.</div>`; });
     } else if (tem && E.pedido.demo) { $("pvArea").innerHTML = DEMO.previa; }
   }
   if (a === "codigo") {
     d.innerHTML = `<div class="acoes" style="margin-bottom:10px"><input class="ia" id="cBusca" placeholder="Procurar no código" style="flex:1;max-width:none"><button class="bt l" id="cBaixar">${ic("baixar")}Baixar</button></div><div id="cArea"><div class="vazio">Lendo ${esc(p.repo || "")}/${esc(p.arquivo || "")}…</div></div>`;
     try {
       const r = await painelF({ acao: "codigo", projeto: p.id, ramo: E.pedido?.ramo && E.pedido.etapa < 5 ? E.pedido.ramo : "main" });
+      if (!aqui()) return;
       const linhas = r.conteudo.split("\n"), limite = 8000;
       $("cArea").innerHTML = `<div style="font-size:12px;color:var(--cinza);margin-bottom:6px">${esc(r.repo)} · ${esc(r.arquivo)} · ramo ${esc(r.ramo)} · ${linhas.length.toLocaleString("pt-BR")} linhas${linhas.length > limite ? ` (mostrando ${limite.toLocaleString("pt-BR")}; use Baixar para o arquivo inteiro)` : ""}</div><div class="cod" id="cod">${linhas.slice(0, limite).map((l) => `<div>${esc(l) || " "}</div>`).join("")}</div>`;
       $("cBaixar").onclick = () => baixar(r.arquivo, r.conteudo, "text/plain");
       $("cBusca").onkeydown = (e) => { if (e.key !== "Enter") return; const q = e.target.value.toLowerCase(); const ds = [...$("cod").children]; ds.forEach((x) => x.classList.remove("ach")); const ach = ds.filter((x) => x.textContent.toLowerCase().includes(q)); ach.forEach((x) => x.classList.add("ach")); if (ach[0]) ach[0].scrollIntoView({ block: "center" }); aviso(`${ach.length} linha(s) encontrada(s).`); };
-    } catch (e) { $("cArea").innerHTML = `<div class="vazio">Não consegui ler o código: ${esc(e.message)}</div>${dep("o token de leitura do GitHub precisa alcançar o repositório " + esc(p.repo || "do projeto") + ".")}`; }
+    } catch (e) { if (!aqui()) return; $("cArea").innerHTML = `<div class="vazio">Não consegui ler o código: ${esc(e.message)}</div>${dep("o token de leitura do GitHub precisa alcançar o repositório " + esc(p.repo || "do projeto") + ".")}`; }
   }
   if (a === "arquivos") {
     const [ax, docs] = await Promise.all([rest(`anexos?select=id,nome,tipo,bytes,origem,por,em&projeto=eq.${encodeURIComponent(p.id)}&order=id.desc&limit=100`).catch(() => []), rest("documentos?select=chave,titulo,versao,atualizado_em&order=atualizado_em.desc").catch(() => [])]);
+    if (!aqui()) return;
     d.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Anexos do projeto</h3>${ax.length ? ax.map((x) => `<div class="ver"><span>${ic(x.tipo?.startsWith("image/") ? "galeria" : "clipe")} ${esc(x.nome)}</span><small style="color:var(--cinza)">${(x.bytes / 1024).toFixed(0)} KB · ${dia(x.em)}</small><button class="bt l" data-ver="${x.id}">Abrir</button><button class="bt l" data-bx="${x.id}">${ic("baixar")}</button></div>`).join("") : `<div class="vazio">Nenhum anexo ainda. Use o clipe, a câmera ou a galeria na conversa.</div>`}</div>
       <div class="card"><h3>Documentos do Estúdio</h3>${docs.map((x) => `<div class="ver" style="cursor:pointer" data-doc="${esc(x.chave)}"><span>${esc(x.titulo)}</span><small style="color:var(--cinza)">v${esc(x.versao)} · ${dia(x.atualizado_em)}</small></div>`).join("") || `<div class="vazio">Sem documentos.</div>`}</div>`;
     if (window.EstudioEntregas) EstudioEntregas.arquivos(d);   // D7: os arquivos da entrega escolhida, acima dos anexos
@@ -937,6 +962,7 @@ async function desenharAba() {
   }
   if (a === "agentes") {
     const r = await pts("/pts/v1/painel/resumo");
+    if (!aqui()) return;
     if (r.status !== 200) { d.innerHTML = `<div class="vazio">O registro de agentes não respondeu (${r.status}).</div>`; return; }
     const ativos = r.j.agentes.filter((g) => g.ativo), tarefas = r.j.tarefas.filter((t) => !["publicada", "rejeitada", "cancelada"].includes(t.estado)).slice(0, 15);
     d.innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Agentes</h3>${ativos.map((g) => `<div class="agt"><i class="${esc(g.situacao)}"></i>${esc(g.id)}<span>${esc(g.modo)} · ${esc(g.situacao || "—")}</span></div>`).join("")}</div>
@@ -1001,12 +1027,12 @@ async function verTarefa(id) {
 /* =============== ÁREAS DE GESTÃO =============== */
 const VISTAS = {};
 VISTAS.painel = async (v) => {
-  await contadores();
-  const [peds, aud, tes, infra, cust] = await Promise.all([rest("pedidos?select=id,projeto,titulo,etapa,status,versao,criado_em&order=id.desc&limit=200"), rest("auditorias?select=id,status,severidade&limit=500"),
+  const [, peds, aud, tes, infra, cust] = await Promise.all([contadores(), rest("pedidos?select=id,projeto,titulo,etapa,status,versao,criado_em&order=id.desc&limit=200"), rest("auditorias?select=id,status,severidade&limit=500"),
     rest("testes?select=id,resultado,executado_em&order=executado_em.desc&limit=200"), rest("infra_itens?select=custo_mensal_reais,situacao"), demo ? DEMO.custo : motor({ acao: "custo" }).catch(() => null)]);
   const decs = (E.resumo?.decisoes || []), minhas = decs.filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico"), tecnicas = decs.length - minhas.length;
   const aguard = peds.filter((p) => p.etapa === 4 && p.status !== "publicado"), andamento = peds.filter((p) => [2, 3].includes(p.etapa));
   const audAb = aud.filter((a) => !/conclu|resolv|fech/i.test(a.status || "")).length, falhas = tes.filter((t) => /falh|reprov/i.test(t.resultado || "")).slice(0, 50).length;
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Painel geral</h1><div class="sub">O que está acontecendo no Estúdio agora e o que precisa de você.</div>
     <div class="grade g4"><div class="card kpi ${minhas.length + aguard.length ? "alerta" : ""}"><b>${minhas.length + aguard.length}</b><span>precisam de você</span></div>
       <div class="card kpi"><b>${andamento.length + (E.resumo?.tarefas || []).filter((t) => ["atribuida", "em_execucao", "executada", "em_teste"].includes(t.estado)).length}</b><span>em desenvolvimento</span></div>
@@ -1024,7 +1050,8 @@ VISTAS.painel = async (v) => {
 };
 const MOTIVO = { aprovacao: "Aprovar entrega", publicacao: "Publicar", limite_tentativas: "Limite de tentativas", limite_custo: "Limite de custo", limite_auditoria: "Limite da auditoria", sem_revisor: "Sem revisor", impedimento: "Impedimento", agente_indisponivel: "Agente indisponível", agente_parado: "Agente parado" };
 VISTAS.projetos = async (v) => {
-  const ps = await rest("projetos?select=*&order=ordem"), peds = await rest("pedidos?select=projeto,etapa,status");
+  const [ps, peds] = await Promise.all([rest("projetos?select=*&order=ordem"), rest("pedidos?select=projeto,etapa,status")]);
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Projetos</h1><div class="sub">Cada sistema que o Estúdio desenvolve. Arquivar esconde o projeto sem apagar nada.</div>
     <div class="acoes" style="margin-bottom:12px"><button class="bt" id="pNovo">${ic("mais")}Novo projeto</button></div>
     <div class="card"><table class="tab"><tr><th></th><th>Projeto</th><th>Código</th><th>Repositório</th><th>Pedidos</th><th>Situação</th><th></th></tr>
@@ -1049,6 +1076,7 @@ function formProjeto(p) {
 VISTAS.conversas = async (v, arg) => {
   const peds = await rest("pedidos?select=id,projeto,titulo,texto,etapa,status,versao,criado_em&order=id.desc&limit=300");
   const nome = (id) => (E.projetos.find((p) => p.id === id) || {}).nome || id;
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Conversas</h1><div class="sub">Todas as conversas (pedidos) de todos os projetos. Toque para abrir.</div>
     <div class="filtros" id="cf"><button data-f="" class="at">Todos</button>${E.projetos.map((p) => `<button data-f="${esc(p.id)}">${esc(p.nome)}</button>`).join("")}</div>
     <div class="card"><table class="tab" id="ct"></table></div>`;
@@ -1061,6 +1089,7 @@ VISTAS.busca = async (v, { termo }) => {
   const [ms, docs, peds, dems] = await Promise.all([rest(`mensagens?select=pedido,projeto,de,texto,em&texto=ilike.${q}&order=id.desc&limit=40`), rest(`documentos?select=chave,titulo,versao&or=(titulo.ilike.${q},conteudo.ilike.${q})&limit=20`),
     rest(`pedidos?select=id,projeto,titulo,etapa,status,versao&or=(titulo.ilike.${q},texto.ilike.${q})&limit=30`), rest(`demandas?select=id,projeto,titulo,status&or=(titulo.ilike.${q},descricao.ilike.${q})&limit=30`)]);
   const trecho = (t) => { const i = t.toLowerCase().indexOf(termo.toLowerCase()); return esc(t.slice(Math.max(0, i - 60), i + 120)); };
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Pesquisa: “${esc(termo)}”</h1><div class="sub">${ms.length + docs.length + peds.length + dems.length} resultado(s) em conversas, documentos e demandas.</div>
     <div class="grade g2"><div class="card"><h3>Conversas</h3>${[...peds.map((p) => `<div class="ver" style="cursor:pointer" data-c="${p.id}" data-p="${esc(p.projeto)}"><b>nº ${p.id}</b><span>${esc(p.titulo || "")}</span>${selEtapa(p)}</div>`), ...ms.map((m) => `<div class="ver" style="cursor:pointer" data-c="${m.pedido}" data-p="${esc(m.projeto)}"><b>nº ${m.pedido}</b><span>…${trecho(m.texto)}…</span></div>`)].join("") || `<div class="vazio">Nada nas conversas.</div>`}</div>
     <div class="card"><h3>Documentos</h3>${docs.map((d) => `<div class="ver" style="cursor:pointer" data-doc="${esc(d.chave)}"><span>${esc(d.titulo)}</span><small>v${esc(d.versao)}</small></div>`).join("") || `<div class="vazio">Nada nos documentos.</div>`}
@@ -1073,6 +1102,7 @@ VISTAS.ias = async (v) => {
   const ag = res.status === 200 ? res.j.agentes : [];
   const linha = (n, papel, estado, cls, det) => `<div class="card"><h3>${esc(n)}</h3><div style="font-size:13.5px;margin-bottom:8px">${papel}</div><span class="selo ${cls}">${estado}</span><div style="font-size:12.5px;color:var(--cinza);margin-top:8px">${det}</div></div>`;
   const a = (id) => ag.find((g) => g.id === id);
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Inteligências artificiais</h1><div class="sub">Quem trabalha no Estúdio, como se conecta e o que falta para cada uma.</div>
     <div class="grade g3">
       ${linha("Motor Solutions (Claude)", "Analisa pedidos, desenvolve no ramo de trabalho e prepara a prévia (função estudio-motor).", "ligado", "ok", `Modelos com preço: ${precos.map((p) => esc(p.modelo)).join(", ") || "—"}`)}
@@ -1095,11 +1125,12 @@ async function painelIAP() {
   alvo.innerHTML = `<div class="grade g2"><div class="card"><h3>IA Própria · agentes e modelos (disponibilidade real)</h3><div id="iapAg" class="vazio">Lendo…</div></div>
     <div class="card"><h3>Memória do projeto (independente do fornecedor)</h3><div class="acoes"><select class="ia" id="iapMp">${IAP_PROJETOS.map((p) => `<option>${p}</option>`).join("")}</select><input class="ia" id="iapMq" placeholder="O que foi decidido sobre…" style="flex:1;max-width:none"><button class="bt" id="iapMb">Buscar</button><button class="bt l" id="iapMd">Documento</button></div><div id="iapMr" style="margin-top:8px"></div></div></div>
     <div class="card" style="margin-top:14px"><h3>Atividades e respostas dos agentes (projeto teste)</h3><div id="iapAt" class="vazio">Lendo…</div></div>`;
-  IAP.agentes().then((r) => { $("iapAg").className = ""; $("iapAg").innerHTML = (r.agentes || []).map((g) => `<div class="agt"><i class="${g.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(g.id)}<span>${esc(g.camada || g.papel || "")} · ${g.disponivel ? "disponível" : esc(g.motivo || "indisponível")}</span></div>`).join("")
+  const ag = alvo.querySelector("#iapAg"), at = alvo.querySelector("#iapAt");
+  IAP.agentes().then((r) => { if (!ag.isConnected) return; ag.className = ""; ag.innerHTML = (r.agentes || []).map((g) => `<div class="agt"><i class="${g.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(g.id)}<span>${esc(g.camada || g.papel || "")} · ${g.disponivel ? "disponível" : esc(g.motivo || "indisponível")}</span></div>`).join("")
       + (r.modelos || []).map((m) => `<div class="agt"><i class="${m.disponivel ? "disponivel" : "indisponivel"}"></i>${esc(m.id || m.modelo)}<span>${m.disponivel ? "modelo disponível" : esc(m.motivo || "modelo indisponível")}</span></div>`).join(""); })
-    .catch((e) => ($("iapAg").textContent = "Não li: " + e.message));
-  IAP.atividades("teste", 30).then((L) => { $("iapAt").className = ""; $("iapAt").innerHTML = (L || []).map((a) => `<div class="ver"><span>${esc(a.quem || "")} · ${esc(a.tipo || "")} ${a.tarefa ? "· " + esc(a.tarefa) : ""}<br><small style="color:var(--cinza)">${esc(String(a.resumo || "").slice(0, 160))}</small></span><small>${quando(a.quando)}</small></div>`).join("") || `<div class="vazio">Sem atividade recente.</div>`; })
-    .catch((e) => ($("iapAt").textContent = "Não li: " + e.message));
+    .catch((e) => { if (ag.isConnected) ag.textContent = "Não li: " + e.message; });
+  IAP.atividades("teste", 30).then((L) => { if (!at.isConnected) return; at.className = ""; at.innerHTML = (L || []).map((a) => `<div class="ver"><span>${esc(a.quem || "")} · ${esc(a.tipo || "")} ${a.tarefa ? "· " + esc(a.tarefa) : ""}<br><small style="color:var(--cinza)">${esc(String(a.resumo || "").slice(0, 160))}</small></span><small>${quando(a.quando)}</small></div>`).join("") || `<div class="vazio">Sem atividade recente.</div>`; })
+    .catch((e) => { if (at.isConnected) at.textContent = "Não li: " + e.message; });
   $("iapMb").onclick = async () => { try { const L = await IAP.buscarMemoria($("iapMp").value, $("iapMq").value); $("iapMr").innerHTML = (L || []).map((x) => `<div class="ver"><span><strong>${esc(x.titulo || x.tipo)}</strong><br><small>${esc(String(x.trecho || "").slice(0, 220))}</small></span><span class="selo">${esc(x.tipo)}</span></div>`).join("") || `<div class="vazio">Nada encontrado.</div>`; } catch (e) { aviso(e.message); } };
   $("iapMd").onclick = async () => { try { const md = await IAP.documentoMemoria($("iapMp").value); janela(`<h3>Memória vigente · ${esc($("iapMp").value)}</h3><pre>${esc(typeof md === "string" ? md : JSON.stringify(md, null, 1))}</pre>`); } catch (e) { aviso(e.message); } };
 }
@@ -1109,6 +1140,7 @@ VISTAS.dev = async (v) => {
   const decTar = new Set((res.j?.decisoes || []).filter((d) => cls[d.id] === "teste_tecnico").map((d) => d.tarefa));
   const reais_ = tarefas.filter((t) => !decTar.has(t.id) && !/^Homologação OD|^Motor:|^OD 0(0|1)\d|Teste da ponte/i.test(t.titulo || ""));
   const nome = (id) => (E.projetos.find((p) => p.id === id) || {}).nome || id;
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Desenvolvimento</h1><div class="sub">Pedidos do Motor e tarefas dos agentes. Os testes técnicos antigos ficam fora desta lista.</div>
     <div class="grade g2"><div class="card"><h3>Pedidos do Motor</h3><table class="tab"><tr><th>Nº</th><th>Projeto</th><th>Assunto</th><th>Ramo</th><th>Situação</th></tr>${peds.slice(0, 30).map((p) => `<tr class="click" data-c="${p.id}" data-p="${esc(p.projeto)}"><td>${p.id}</td><td>${esc(nome(p.projeto))}</td><td>${esc(p.titulo || "")}</td><td><code>${esc(p.ramo || "")}</code></td><td>${selEtapa(p)}</td></tr>`).join("")}</table></div>
     <div class="card"><h3>Tarefas dos agentes (PTS)</h3>${reais_.map((t) => `<div class="ver" style="cursor:pointer" data-t="${esc(t.id)}"><span>${esc(t.titulo || t.id)}<br><small style="color:var(--cinza)">${esc(t.executor)} → ${esc(t.revisor || "—")}</small></span><span class="selo az">${esc(t.estado)}</span></div>`).join("") || `<div class="vazio">Nenhuma tarefa real em andamento.</div>`}
@@ -1119,6 +1151,7 @@ VISTAS.dev = async (v) => {
 VISTAS.auditoria = async (v) => {
   const a = await rest("auditorias?select=*&order=data.desc,id.desc&limit=300");
   const sev = { critico: "no", alto: "no", medio: "ag", baixo: "" };
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Auditoria</h1><div class="sub">Achados da auditoria independente (D3) e das correções. Nada aqui é apagado.</div>
     <div class="filtros" id="af"><button class="at" data-f="">Todos</button><button data-f="aberto">Abertos</button><button data-f="fech">Fechados</button></div>
     <div class="card"><table class="tab" id="at"></table></div>`;
@@ -1128,17 +1161,18 @@ VISTAS.auditoria = async (v) => {
 };
 VISTAS.testes = async (v) => {
   const t = await rest("testes?select=*&order=executado_em.desc&limit=300");
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Testes</h1><div class="sub">Execuções registradas no Estúdio. As suítes completas ficam no repositório solutions-tests.</div>
     <div class="card"><table class="tab"><tr><th>Teste</th><th>Projeto</th><th>Tipo</th><th>Resultado</th><th>Origem</th><th>Quando</th></tr>${t.map((x) => `<tr class="click" data-i="${x.id}"><td>${esc(x.nome)}</td><td>${esc(x.projeto)}</td><td>${esc(x.tipo)}</td><td><span class="selo ${/ok|aprov|pass/i.test(x.resultado) ? "ok" : /falh|reprov/i.test(x.resultado) ? "no" : "ag"}">${esc(x.resultado)}</span></td><td>${esc(x.origem)}</td><td>${quando(x.executado_em)}</td></tr>`).join("")}</table></div>`;
   v.querySelectorAll("[data-i]").forEach((tr) => (tr.onclick = () => { const x = t.find((y) => y.id == tr.dataset.i); janela(`<h3>${esc(x.nome)}</h3><pre>${esc(x.detalhe || "")}</pre>`); }));
 };
 VISTAS.aprovacoes = async (v) => {
-  await contadores();
-  const [peds, cls] = await Promise.all([rest("pedidos?select=id,projeto,titulo,versao,etapa,status&etapa=eq.4&status=neq.publicado"), rest("aprovacoes_classe?select=decisao,classe,motivo,por,em,id&order=id.desc")]);
+  const [, peds, cls] = await Promise.all([contadores(), rest("pedidos?select=id,projeto,titulo,versao,etapa,status&etapa=eq.4&status=neq.publicado"), rest("aprovacoes_classe?select=decisao,classe,motivo,por,em,id&order=id.desc")]);
   const ultimo = {}; cls.forEach((c) => { if (!(c.decisao in ultimo)) ultimo[c.decisao] = c; });
   const decs = E.resumo?.decisoes || [];
   const minhas = decs.filter((d) => ultimo[d.id]?.classe !== "teste_tecnico"), tecnicas = decs.filter((d) => ultimo[d.id]?.classe === "teste_tecnico");
   const acoes = (m) => m === "aprovacao" ? [["aprovada", "Aprovar", "v"], ["rejeitada", "Rejeitar", "r"], ["cancelada", "Cancelar", "c"]] : m === "publicacao" ? [["publicada", "Publicar", "v"], ["cancelada", "Cancelar", "c"]] : m === "sem_revisor" ? [["cancelada", "Cancelar", "c"]] : [["liberar_nova_tentativa", "Liberar", "a"], ["cancelada", "Cancelar", "c"]];
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Aprovações</h1><div class="sub">Separado: o que realmente precisa da sua decisão × testes técnicos antigos guardados como evidência para o D3. Nada é apagado, aprovado ou liberado em lote.</div>
     <div class="filtros" id="apf"><button class="at" data-f="minhas">Precisam de você (${minhas.length + peds.length})</button><button data-f="tec">Testes técnicos (${tecnicas.length})</button></div>
     <div id="apc"></div>`;
@@ -1165,11 +1199,13 @@ function classificar(id, para) {
 }
 VISTAS.infra = async (v) => {
   const it = await rest("infra_itens?select=*&order=tipo,nome");
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Infraestrutura</h1><div class="sub">Serviços, bancos, funções e repositórios do ecossistema, com custo e vencimento.</div>
     <div class="card"><table class="tab"><tr><th>Item</th><th>Tipo</th><th>Projeto</th><th>Onde</th><th>Situação</th><th>Custo/mês</th><th>Vence</th></tr>${it.map((x) => `<tr><td><b>${esc(x.nome)}</b><br><small style="color:var(--cinza)">${esc(x.obs || "")}</small></td><td>${esc(x.tipo)}</td><td>${esc(x.projeto || "")}</td><td>${esc(x.provedor || "")} ${esc(x.onde || "")}</td><td><span class="selo ${/ativo|ok|no ar/i.test(x.situacao) ? "ok" : "ag"}">${esc(x.situacao)}</span></td><td>${reais(x.custo_mensal_reais)}</td><td>${dia(x.vence_em)}</td></tr>`).join("")}</table></div>`;
 };
 VISTAS.equipe = async (v) => {
   const [ops, mcp, res] = await Promise.all([rest("operadores?select=nome,email,ativo"), rest("mcp_acessos?select=nome,ativo,criado_em"), pts("/pts/v1/painel/resumo")]);
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Equipe e permissões</h1><div class="sub">Quem entra no Estúdio, quem decide e quais agentes têm credencial.</div>
     <div class="grade g3"><div class="card"><h3>Operadores (login no Estúdio)</h3>${ops.map((o) => `<div class="ver"><span><b>${esc(o.nome)}</b><br><small>${esc(o.email)}</small></span><span class="selo ${o.ativo ? "ok" : ""}">${o.ativo ? "ativo" : "inativo"}</span></div>`).join("")}<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">Só o Renato decide aprovações (regra do registro).</div></div>
     <div class="card"><h3>Conector MCP (Joana)</h3>${mcp.map((m) => `<div class="ver"><span>${esc(m.nome)}</span><span class="selo ${m.ativo ? "ok" : ""}">${m.ativo ? "ativo" : "inativo"}</span></div>`).join("") || `<div class="vazio">Sem acessos.</div>`}</div>
@@ -1180,6 +1216,7 @@ VISTAS.custos = async (v) => {
   const [c, infra, usos, precos, ptax] = await Promise.all([demo ? DEMO.custo : motor({ acao: "custo" }).catch(() => null), rest("infra_itens?select=nome,custo_mensal_reais,custo_obs&custo_mensal_reais=gt.0"), rest("uso_ia?select=modelo,tokens_in,tokens_out,em&order=id.desc&limit=500"), rest("ia_precos?select=*"), rest("cotacao_dolar?select=data,ptax_venda&order=data.desc&limit=1")]);
   const porModelo = {}; usos.forEach((u) => { const k = u.modelo; porModelo[k] = porModelo[k] || { chamadas: 0, ent: 0, sai: 0 }; porModelo[k].chamadas++; porModelo[k].ent += u.tokens_in || 0; porModelo[k].sai += u.tokens_out || 0; });
   const totalInfra = infra.reduce((s, i) => s + Number(i.custo_mensal_reais || 0), 0);
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Custos</h1><div class="sub">IA e infraestrutura do Estúdio. Dólar pela PTAX de venda ${ptax[0] ? "de " + dia(ptax[0].data) + " (R$ " + Number(ptax[0].ptax_venda).toFixed(4).replace(".", ",") + ")" : ""}.</div>
     <div class="grade g3"><div class="card kpi"><b>${reais(c?.reais_hoje)}</b><span>IA hoje (Motor)</span></div><div class="card kpi"><b>${reais(c?.reais_mes)}</b><span>IA no mês (Motor)</span></div><div class="card kpi"><b>${reais(totalInfra)}</b><span>infraestrutura por mês</span></div></div>
     <div class="grade g2" style="margin-top:14px"><div class="card"><h3>Uso de IA por modelo (últimos 500 registros)</h3><table class="tab"><tr><th>Modelo</th><th>Chamadas</th><th>Tokens entrada</th><th>Tokens saída</th></tr>${Object.entries(porModelo).map(([m, x]) => `<tr><td>${esc(m)}</td><td>${x.chamadas}</td><td>${x.ent.toLocaleString("pt-BR")}</td><td>${x.sai.toLocaleString("pt-BR")}</td></tr>`).join("") || `<tr><td colspan="4" class="vazio">Sem uso registrado.</td></tr>`}</table></div>
@@ -1187,6 +1224,7 @@ VISTAS.custos = async (v) => {
 };
 VISTAS.config = async (v) => {
   const [sp, sh] = await Promise.all([demo ? { servidor: "demonstração" } : func("estudio-painel", undefined, "GET").catch(() => null), pts("/saude").then((r) => r.j).catch(() => null)]);
+  if (!v.isConnected) return;
   v.innerHTML = `<h1>Configurações</h1><div class="sub">Preferências desta tela e estado dos serviços.</div>
     <div class="grade g2"><div class="card"><h3>Preferências</h3>
       <label class="campo">IA padrão na conversa<select id="cfIa">${IAS.map((a) => `<option value="${a.id}" ${a.ok ? "" : "disabled"} ${E.ia === a.id ? "selected" : ""}>${a.nome}${a.ok ? "" : " — indisponível"}</option>`).join("")}</select></label>
@@ -1238,7 +1276,7 @@ const DEMO = {
 /* início: sessão guardada (mesma do painel de homologação) ou prévia local */
 if (LOCAL && QS.get("token")) { sessao = { access_token: QS.get("token") }; $("login").style.display = "none"; iniciar(); }
 else if (LOCAL && QS.get("demo")) { demo = true; $("login").style.display = "none"; iniciar(); }
-else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; setTimeout(iniciar, 0); } } catch (_) {}
+else try { const s = JSON.parse(sessionStorage.getItem("sol_sessao") || "null"); if (s) { sessao = s; $("login").style.display = "none"; setTimeout(async () => { try { await iniciar(); } finally { document.body.classList.remove("sol-restaurando"); } }, 0); } } catch (_) {}
 </script>
 </body>
 </html>
