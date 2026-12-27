@@ -20,13 +20,21 @@ const L = [
   ["choque antigo para a ponte", REC, "(minhas.includes(a.ordem) || minhas.includes(b.ordem)) && ", "", "RP-14"],
   ["reserva não vai no commit", YML, "git add -A ponte/reservas", "true", "RP-11|RP-13"],
   ["C1: reserva ilegível volta a parar tudo", REC, "const conflitos = [], soltas = [];", 'const conflitos = ilegiveis.map((ordem) => ({ ordem })), soltas = [];', "RP-10|RP-16"],
-  ["C1: ilegível fica no ramo", REC, "for (const n of ilegiveis) fs.rmSync", "for (const n of []) fs.rmSync", "RP-10"],
+  ["C1: ilegível fica no ramo", REC, "for (const n of retiradas) fs.unlinkSync", "for (const n of []) fs.unlinkSync", "RP-10"],
   ["C1: selo com a chave do agente", EXE, "chave: R.chaveDaPonte(process.env.PONTE_RESERVAS_HMAC)", 'chave: (de("dev1-claude")?.chave || "").padEnd(32, "x")', "RP-16|RP-19"],
   ["C2: conclusão não olha as outras reservas", REC, "if (conflitos.length) return nao(", "if (false) return nao(", "RP-17"],
   ["C2: reserva morta barra a dona de verdade", REC, "if (k && await viva(y, x, agora))", "if (k)", "RP-15|RP-17"],
   ["C3: fase não anota a sessão", EXE, "reg.anotarFase(p.codigo, sessaoReal(p.sessao), p.fase);", "", "RP-18"],
   ["C3: fase toma a ordem de outra sessão", "ponte/v2/inicio.mjs", "i >= 0 && minha !== false", "i >= 0", "RP-18"],
   ["C3: anota mesmo desligada", EXE, 'if (x.modo !== "desligado" && resultado.status === 201) reg', "if (resultado.status === 201) reg", "RP-18"],
+  ["C4: link ou arquivo aceito no lugar da pasta", REC, "if (!s.isDirectory()) throw", "if (false) throw", "RP-20|RP-21|RP-23"],
+  ["C4: a conferência segue o link", REC, "fs.lstatSync(d, { throwIfNoEntry: false })", "fs.statSync(d, { throwIfNoEntry: false })", "RP-20|RP-21|RP-23"],
+  ["C4: só ponte/reservas é conferida", REC, 'of [path.join(dados, "ponte"), pastaDe(dados)]', "of [pastaDe(dados)]", "RP-21"],
+  ["C4: só ponte é conferida", REC, 'of [path.join(dados, "ponte"), pastaDe(dados)]', 'of [path.join(dados, "ponte")]', "RP-20|RP-23"],
+  ["C4: limpeza volta a apagar recursivo", REC, "for (const n of retiradas) fs.unlinkSync(path.join(pastaDe(x.dados), n));", "for (const n of ilegiveis) fs.rmSync(path.join(pastaDe(x.dados), n), { recursive: true, force: true });", "RP-22"],
+  ["C4: pasta no lugar da reserva não é vista antes", REC, 'if (mantidas.includes(p.codigo + ".json")) return', "if (false) return", "RP-22"],
+  ["C4: soltar vira erro depois da Central", REC, "catch { return false; }\n  const r = boas", "catch (e) { throw e; }\n  const r = boas", "RP-23"],
+  ["C4: link no ramo para a ponte inteira", REC, "if (!minhas.length) return [];", "", "RP-23"],
 ];
 const um = ([nome, arq, de, para, quais], i) => new Promise((ok) => {
   const d = path.join(T, String(i)); for (const x of ["ponte", "custodia", ".github", "docs/acionamento"]) fs.cpSync(path.join(RAIZ, x), path.join(d, x), { recursive: true });
