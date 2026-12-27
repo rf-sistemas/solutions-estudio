@@ -1,0 +1,9 @@
+antes: 80 ok, 5 falhas
+depois: 80 ok, 5 falhas
+IGUAL, teste a teste (material avisar)
+falham nos dois:
+✖ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
+✖ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
+✖ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
+✖ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+✖ RN-06 limite diário do ciclo: nenhuma ordem, motivo gravado (limite_dia)

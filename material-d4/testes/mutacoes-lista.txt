@@ -1,0 +1,36 @@
+sql¦if not (c->>'segue')::boolean then return¦if false then return¦^MT-02
+sql¦encode(sha256(convert_to(d.txt, 'UTF8')), 'hex') = d.sha order¦true order¦^MT-05
+sql¦m[3]::int, n.seq desc)¦m[3]::int, n.seq asc)¦^MT-16
+sql¦and (p_autores is null or n.por = any (p_autores))¦¦^MT-06
+sql¦if j->>'ordem' is distinct from p_ordem or j->>'commit' is distinct from p_commit then¦if false then¦^MT-04a
+sql¦if corpo !~ (¦if false and corpo !~ (¦^MT-04a
+sql¦ or s = any (ids) then f¦ then f¦^MT-04a
+sql¦'documento:' || coalesce(x->>'sha256', '?')); if s is not null¦'documento:' || coalesce(x->>'sha256', '?')); if false¦^MT-04b
+sql¦p_agente, x->>'ref'); if s is not null then¦p_agente, x->>'ref'); if false then¦^MT-04b
+sql¦'^dispensa: *\S.{9}'¦'^dispensa:'¦^MT-04b
+sql¦or jsonb_typeof(j->'exige') is distinct from 'array'¦¦^MT-04a
+sql¦'segue', modo = 'avisar'¦'segue', false¦^MT-12
+sql¦if modo = 'exigir' then raise exception¦if true then raise exception¦^MT-12
+sql¦if new.classe = 'reabrir' then select * into o from pts_hml.ordens where ordem_id = new.referencia;¦if new.classe = 'reabrir' then return new;¦^MT-11
+sql¦new.emissor_ord = 'renato.couto' and new.ord->>'emissor' = 'renato.couto' and¦¦^MT-10
+sql¦if c #> array['alcance', p_para] is null then¦if false then¦^MT-10
+sql¦if p_tipo = 'executar' then for m in¦if false then for m in¦^MT-09
+sql¦where x <> all (nao)¦¦^MT-09
+sql¦if l ~ '^[ \t]*EXIGE:' and l !~¦if false and l !~¦^MT-09
+sql¦, '^\s*\[finalidade:[^\]]*\]\s*', '')¦, '^zzz', '')¦^MT-17
+sql¦for m in select regexp_matches(t, '(?n)^[ \t]*PARECER DE REFERÊNCIA¦for m in select regexp_matches(t, '(?n)^[ \t]*ZZZ¦^MT-11
+sql¦'falta', (r->'falta') || (q->'falta')¦'falta', r->'falta'¦^MT-18
+sql¦r := r || jsonb_build_object('ok', (r->>'ok')::boolean and (q->>'ok')::boolean,¦r := r || jsonb_build_object(¦^MT-18
+sql¦and y.em > $1))/*fim*/¦and false))/*fim*/¦^MT-02
+sql¦"modo": "desligado",¦"modo": "exigir",¦^MT-14
+sql¦execute 'revoke all on function ' || g || ' from public';¦¦^MT-14
+js¦if (texto.includes("\0") ||¦if (false ||¦^FT-02
+js¦/[\uD800-\uDBFF]/.test(texto[f - 1])¦false¦^FT-01
+js¦if (pedacos.length > maxPartes)¦if (false)¦^FT-02
+js¦else if (sha256(texto) !== x.doc)¦else if (false)¦^FT-03
+js¦x.ref && !AUTORES.includes(x.por)¦false¦^FT-03
+js¦const raiz = dentroDeGit(b);¦const raiz = null;¦^FT-06
+js¦!alcance.includes(r) &&¦false &&¦^FT-05
+js¦if (!ids.includes(m[1]) &&¦if (false &&¦^FT-04
+sql¦ and m[1] !~* '\m(parecer|provas?|evid[êe]ncias?)\M' then¦ then¦^MT-09
+sql¦(acess|exig|depend|precis|alcan)|\mse acess[ií]vel'¦zzz'¦^MT-09
