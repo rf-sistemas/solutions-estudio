@@ -1,0 +1,13 @@
+{
+ "v": 2,
+ "id": "20261227045528-55b1de-nota",
+ "agente": "dev1-rotina",
+ "em": "2026-12-27T04:55:28.292Z",
+ "cifra": {
+  "alg": "AES-256-GCM",
+  "iv": "cBptr+bgpThd/HES",
+  "tag": "g1VOeB9Cufp9ADMHN9LQKg==",
+  "dados": "8T7ea/g4jDKEKiqAQA3DteJb5s0DDcTBlVn8m7FLCEhBrjjpdNMoMqmqGbj5NAumRE2HmdQpGMgU8Oj1HqOjUC5xrYqzvr7ECZ9G6/guM0E+wraDu2qvqFjo6mJOdguSPoMoAs/VraykmPYeVDzk/UND26+VTBqZGKYToO88pMSDDD4sc5cTa4hvjTLDiL0UMVZHcNxwhoC8/dKxrOOCVMakTgWljqOCRSLncaTgjXOKLmuvZFWkpVVx32lf9rOI79BlgJ2MQltsUmNXKUFhdB2xPnPHq3Qwhqu9Ff8afh+++M84CVLhGTXbpwRG5qVShq6PkhAycRccRpm8grenKa5W3TQsJJPycw9ashI94hokR9qPl0TzsVsXMzG9I9vX0Glv7kHPbiIcjff9Sn0099ON6HyQOoYoi085P9B+KC87dx5fpJ/2k/xnsuxOspW/xLuQ"
+ },
+ "assinatura": "EQhpAu9TY6YgomE7WSWKe0MBrtnAGWPdtp2pSKK9m3gPmac4pEOEeL+7FAF0sp6iuYzcll2r9vHDMmBZl+zoAA=="
+}
