@@ -40,7 +40,7 @@ const par = (t) => { const k = crypto.generateKeyPairSync(t); return { pub: k.pu
 const joana = par("ed25519"), AG = { [D1]: { id: "dev1-rotina", seg: "PTS_DEV1", s: S1 }, [D2]: { id: "d2-rotina", seg: "PTS_D2", s: S2 } };
 const GIT = { PATH: process.env.PATH, HOME: T, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "x", GIT_AUTHOR_EMAIL: "x@x", GIT_COMMITTER_NAME: "x", GIT_COMMITTER_EMAIL: "x@x" };
 const g = (d, ...a) => execFileSync("git", ["-C", d, ...a], { encoding: "utf8", stdio: "pipe", env: GIT }).trim(), u = (b) => Buffer.from(b).toString("base64url");
-let K, srv, url, central;
+let K, srv, url, central, troca = {};
 before(async () => {
   K = await import(path.join(RAIZ, "custodia", "ordens-core.mjs"));
   fs.mkdirSync(path.join(COD, "ponte"), { recursive: true }); fs.cpSync(V2, path.join(COD, "ponte/v2"), { recursive: true }); fs.mkdirSync(path.join(COD, "custodia")); fs.copyFileSync(path.join(RAIZ, "custodia/ordens-core.mjs"), path.join(COD, "custodia/ordens-core.mjs"));
@@ -62,7 +62,7 @@ before(async () => {
 after(() => { srv.close(); fs.rmSync(T, { recursive: true, force: true }); });
 
 const roda = (cmd, args, env, cwd) => new Promise((ok) => { const p = spawn(cmd, args, { cwd, env: { ...GIT, ...env } }); let o = "", e = ""; p.stdout.on("data", (x) => o += x); p.stderr.on("data", (x) => e += x); p.on("close", (c) => ok({ c, o, e })); });
-const ponte = (dir = DADOS) => roda(process.execPath, [path.join(COD, "ponte/v2/executar.mjs"), dir], { PTS_URL: url, PTS_DEV1_TOKEN: "PTS_DEV1", PTS_DEV1_HMAC: "h1", PTS_D2_TOKEN: "PTS_D2", PTS_D2_HMAC: "h2", RUNNER_TEMP: T });
+const ponte = (dir = DADOS) => roda(process.execPath, [path.join(COD, "ponte/v2/executar.mjs"), dir], { PTS_URL: url, PTS_DEV1_TOKEN: "PTS_DEV1", PTS_DEV1_HMAC: "h1", PTS_D2_TOKEN: "PTS_D2", PTS_D2_HMAC: "h2", PONTE_RESERVAS_HMAC: "r".repeat(32), RUNNER_TEMP: T, ...troca });
 /** o passo "Devolver as respostas" do workflow, tirado do próprio .yml */
 const PASSO = (() => { const y = fs.readFileSync(path.join(RAIZ, ".github/workflows/ponte-agentes.yml"), "utf8"); return y.slice(y.indexOf("run: |", y.indexOf("Devolver as respostas")) + 7).split("\n").map((l) => l.replace(/^ {10}/, "")).join("\n").replace("${{ github.run_id }}", "1").replace("sleep 5", "sleep 0.2"); })();
 const sobe = (dir = DADOS) => roda("bash", ["-e", "-c", PASSO], {}, dir);
@@ -71,8 +71,11 @@ async function ordem(n, para, { finalidade = "f" + n, tarefa = TSK(n), horas = 1
   return { codigo: cod(n), ord, assinatura: await K.assinarEd25519(ord, joana.priv), tarefa, tipo, prioridade: "normal", estado: "acionada" };
 }
 const escreve = (d, f, t) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); };
+const liga = (agente, ativa) => { const f = path.join(COD, `ponte/v2/chaves/${AG[agente].id}.json`); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, "utf8")), ativa })); };
+const arqReserva = (n) => path.join(DADOS, "ponte/reservas", cod(n) + ".json"), vence = (x) => new Promise((s) => setTimeout(s, Math.max(0, Date.parse(x.ate) - Date.now() + 50)));
 /** origem com main e ponte-agentes; ordens já abertas (em execução) pelas sessões dos seus agentes */
-async function novo(ordens, modo = "exigir") {
+async function novo(ordens, modo = "exigir", abrir = true) {
+  troca = {}; liga(D1, true);
   for (const d of [ORIGEM, OBRA, DADOS]) fs.rmSync(d, { recursive: true, force: true });
   fs.writeFileSync(path.join(COD, "ponte/v2/recursos-modo.json"), JSON.stringify({ modo })); central = { ordens, fases: [] };
   execFileSync("git", ["init", "-q", "--bare", "-b", "main", ORIGEM], { env: GIT }); execFileSync("git", ["clone", "-q", ORIGEM, OBRA], { env: GIT, stdio: "pipe" });
@@ -80,7 +83,7 @@ async function novo(ordens, modo = "exigir") {
   g(OBRA, "checkout", "-q", "--orphan", "p"); g(OBRA, "rm", "-rqf", "."); escreve(OBRA, "ponte/pedidos/.k", ""); escreve(OBRA, "ponte/respostas/.k", ""); escreve(OBRA, "ponte/processados.txt", ""); g(OBRA, "add", "-A"); g(OBRA, "commit", "-qm", "ponte"); g(OBRA, "push", "-q", "origin", "p:ponte-agentes");
   execFileSync("git", ["clone", "-q", "-b", "ponte-agentes", ORIGEM, DADOS], { env: GIT, stdio: "pipe" });
   for (const a of Object.values(AG)) { fs.rmSync(path.join(a.ch, "pedido.key"), { force: true }); const id = await pedir(a, { acao: "chave_pedido" }); await ponte(); await roda(process.execPath, [path.join(COD, "ponte/v2/agente.mjs"), "guardar-chave", path.join(DADOS, "ponte/respostas", id + ".json"), a.id], { PONTE_CHAVES: a.ch }); }
-  for (const o of ordens) await vai(o.ord.para, { acao: "fases", codigo: o.codigo, fases: ["recebida", "sessao_iniciada", "execucao"] }); central.fases = [];
+  if (abrir) for (const o of ordens) await vai(o.ord.para, { acao: "fases", codigo: o.codigo, fases: ["recebida", "sessao_iniciada", "execucao"] }); central.fases = [];
 }
 async function pedir(a, corpo, dir = DADOS, s = a.s) { const r = await roda(process.execPath, [path.join(COD, "ponte/v2/agente.mjs"), "pedir", dir, a.id, JSON.stringify(corpo)], { PONTE_CHAVES: a.ch, CLAUDE_CODE_SESSION_ID: s }); assert.equal(r.c, 0, r.e); return path.basename(r.o.trim(), ".json"); }
 const abre = (agente, id, dir = DADOS) => { const r = JSON.parse(fs.readFileSync(path.join(dir, "ponte/respostas", id + ".json"), "utf8")); assert.ok(r.cifra, JSON.stringify(r)); const c = decifrar(r.cifra, AG[agente].cif.priv); return c.erro ? { erro: c.erro } : c.resultado; };
@@ -133,9 +136,11 @@ test("RP-09 só a sessão que executa, em ordem executar deste agente, reserva",
   await novo([await ordem(1, D1), await ordem(2, D2), await ordem(3, D1, { tipo: "informar" })]); for (const [a, n, s, m] of [[D1, 1, S2, /por esta sessão/], [D1, 2, S1, /ausente/], [D1, 3, S1, /só ordem executar/]]) { const r = await reserva(a, n, ["pasta:a/"], s); assert.equal(r.status, 409); assert.match(r.erro, m); }
   assert.match((await reserva(D1, 1, ["pasta:../x"])).erro, /inválido/); assert.deepEqual(guardadas(), []);
 });
-test("RP-10 reserva mexida à mão no ramo: nada novo é reservado e a conclusão não a aceita", async () => {
+test("RP-10 reserva mexida à mão no ramo vale como apagada: não segura nada, a dona não conclui com ela, e a próxima reserva a retira", async () => {
   await novo([await ordem(1, D1), await ordem(2, D2)]); await reserva(D1, 1, ["pasta:a/"]); const f = path.join(DADOS, "ponte/reservas", cod(1) + ".json"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("pasta:a/", "pasta:z/"));
-  const r = await reserva(D2, 2, ["pasta:a/"]); assert.equal(r.status, 409); assert.deepEqual(r.ilegiveis, [cod(1) + ".json"]); assert.match((await conclui(D1, 1, entrega(1, { "z/q": "1" }))).erro, /não tem reserva/);
+  fs.writeFileSync(arqReserva(7), "{"); assert.match((await conclui(D1, 1, entrega(1, { "z/q": "1" }))).erro, /não tem reserva/);
+  const r = await reserva(D2, 2, ["pasta:a/"]); assert.equal(r.status, 201); assert.deepEqual(r.ilegiveis_retiradas, [cod(1) + ".json", cod(7) + ".json"]); assert.deepEqual(guardadas(), [cod(2) + ".json"]); assert.equal((await sobe()).c, 0);
+  assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 409, "a dona antiga não passa por cima");
 });
 test("RP-11 sem a reserva no ramo público: sessão não aparece; o push leva reserva e resposta no mesmo commit, e também a retirada", async () => {
   await novo([await ordem(1, D1)]); assert.equal((await sobe()).c, 0); await reserva(D1, 1, ["pasta:a/"]); const s = await sobe(); assert.equal(s.c, 0, s.e);
@@ -161,4 +166,35 @@ test("RP-14 dez pedidos disputando na mesma execução: um leva; choque antigo n
   await ponte(); const st = ids.map(([a, id]) => [a, abre(a, id).status]), dona = st.find((x) => x[1] === 201)[0]; assert.equal(st.filter((x) => x[1] === 201).length, 1); assert.ok(st.every(([a, s]) => (a === dona ? s !== 409 : s === 409))); assert.equal(guardadas().length, 1);
   const f = path.join(DADOS, "ponte/reservas"), r = JSON.parse(fs.readFileSync(path.join(f, guardadas()[0]), "utf8")); fs.writeFileSync(path.join(f, cod(8) + ".json"), JSON.stringify({ ...r, ordem: cod(8) })); g(DADOS, "add", "-A"); g(DADOS, "commit", "-qm", "à mão"); g(DADOS, "push", "-q", "origin", "HEAD:ponte-agentes");
   await vai(D1, { acao: "caixa" }); const s = await sobe(); assert.equal(s.c, 0, s.e);
+});
+
+// ------------------------------------------------------------------ parecer do D3 em ORD-20261227-CV05MPW2
+test("RP-15 (C1) identidade desligada com reserva guardada: segura só o que declarou, e só até vencer; quem venceu não atrapalha a conclusão", async () => {
+  await novo([await ordem(1, D1, { horas: 12 / 3600 }), await ordem(2, D2)]); const x = await reserva(D1, 1, ["pasta:a/"]); assert.equal(x.status, 201, "a ordem curta precisa valer aqui"); const velha = fs.readFileSync(arqReserva(1)); liga(D1, false);
+  assert.equal((await reserva(D2, 2, ["pasta:b/"])).status, 201, "recurso alheio livre"); const r = await reserva(D2, 2, ["pasta:a/"]); assert.equal(r.status, 409); assert.equal(r.conflitos[0].ordem, cod(1)); assert.ok(Date.now() < Date.parse(x.ate), "o 409 é de antes do vencimento");
+  await vence(x); const y = await reserva(D2, 2, ["pasta:a/"]); assert.equal(y.status, 201); assert.deepEqual(y.soltas, [cod(1)]);
+  fs.writeFileSync(arqReserva(1), velha); assert.equal((await conclui(D2, 2, entrega(2, { "a/x.mjs": "2\n" }))).status, 201);
+});
+test("RP-16 (C1) chave trocada: a do agente não muda nada; a da ponte invalida as reservas antigas sem parar ninguém", async () => {
+  await novo([await ordem(1, D1), await ordem(2, D2)]); await reserva(D1, 1, ["pasta:a/"]); troca = { PTS_DEV1_HMAC: "outra" };
+  assert.equal((await reserva(D2, 2, ["pasta:b/"])).status, 201); assert.equal((await reserva(D2, 2, ["pasta:a/"])).status, 409, "ainda viva"); central.ordens[0].estado = "impedida"; assert.deepEqual((await reserva(D2, 2, ["pasta:a/"])).soltas, [cod(1)]);
+  await novo([await ordem(1, D1), await ordem(2, D2)]); await reserva(D1, 1, ["pasta:a/"]); troca = { PONTE_RESERVAS_HMAC: "n".repeat(32) };
+  const r = await reserva(D2, 2, ["pasta:a/"]); assert.equal(r.status, 201); assert.deepEqual(r.ilegiveis_retiradas, [cod(1) + ".json"]); assert.match((await conclui(D1, 1, entrega(1, { "a/x.mjs": "1b\n" }))).erro, /não tem reserva/);
+});
+test("RP-17 (C2) reserva antiga, com selo verdadeiro, recolocada no ramo: os dois nunca concluem com o mesmo arquivo", async () => {
+  await novo([await ordem(1, D1), await ordem(2, D2)]); await reserva(D1, 1, ["pasta:a/"]); const velha = fs.readFileSync(arqReserva(1)); central.ordens[0].estado = "impedida"; assert.equal((await reserva(D2, 2, ["pasta:a/"])).status, 201);
+  central.ordens[0].estado = "em_execucao"; fs.writeFileSync(arqReserva(1), velha); const c1 = entrega(1, { "a/x.mjs": "D1\n" }), c2 = entrega(2, { "a/x.mjs": "D2\n" });
+  for (const [a, n, c, o] of [[D1, 1, c1, 2], [D2, 2, c2, 1]]) { const r = await conclui(a, n, c); assert.equal(r.status, 409); assert.match(r.erro, /se cruza/); assert.deepEqual([r.conflitos[0].ordem, r.conflitos[0].recursos], [cod(o), ["pasta:a/"]]); } assert.deepEqual(central.fases, []);
+  central.ordens[0].estado = "impedida"; assert.deepEqual((await reserva(D2, 2, ["pasta:a/"])).soltas, [cod(1)], "pedir de novo a mesma lista retira a antiga já encerrada"); assert.deepEqual(guardadas(), [cod(2) + ".json"]);
+  fs.writeFileSync(arqReserva(1), velha); assert.equal((await conclui(D2, 2, c2)).status, 201, "a de ordem encerrada não barra a dona de verdade");
+});
+test("RP-18 (C3) ordem aberta pelo pedido 'fase' reserva e conclui em exigir; outra sessão não toma a ordem; desligado não anota nada", async () => {
+  const abreUma = async (s) => { for (const fase of ["recebida", "sessao_iniciada", "execucao"]) assert.equal((await vai(D1, { acao: "fase", codigo: cod(1), fase }, s)).status, 201); };
+  await novo([await ordem(1, D1)], "exigir", false); await abreUma(); await abreUma(S2); assert.match((await reserva(D1, 1, ["pasta:a/"], S2)).erro, /por esta sessão/);
+  assert.equal((await reserva(D1, 1, ["pasta:a/"])).status, 201); assert.equal((await conclui(D1, 1, entrega(1, { "a/x.mjs": "2\n" }))).status, 201);
+  await novo([await ordem(1, D1)], "desligado", false); await abreUma(); assert.ok(!fs.readFileSync(path.join(DADOS, "ponte/processados.txt"), "utf8").includes("dona="));
+});
+test("RP-19 ponte sem a chave das reservas: não reserva nem conclui em exigir, e diz o que falta; desligada, nada muda", async () => {
+  await novo([await ordem(1, D1)]); const c = entrega(1, { "a/x.mjs": "2\n" }); for (const v of ["", "curta"]) { troca = { PONTE_RESERVAS_HMAC: v }; assert.match((await reserva(D1, 1, ["pasta:a/"])).erro, /PONTE_RESERVAS_HMAC/); assert.match((await conclui(D1, 1, c)).erro, /PONTE_RESERVAS_HMAC/); } assert.deepEqual([guardadas(), central.fases], [[], []]);
+  await novo([await ordem(1, D1)], "desligado"); troca = { PONTE_RESERVAS_HMAC: "" }; assert.equal((await conclui(D1, 1, c)).status, 201);
 });
