@@ -114,6 +114,7 @@ h3 .n{background:var(--azul);color:#fff;border-radius:10px;padding:1px 8px;font-
 .aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--marinho);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;display:none;z-index:60;max-width:92vw}
 @media (max-width:1180px){.main{grid-template-columns:1fr 1fr}.col.dir{grid-column:1 / -1}}
 @media (max-width:760px){.main{grid-template-columns:1fr;padding:10px}.sub{grid-template-columns:1fr}.top{padding:10px 14px}.sep,.titulo{display:none}}
+@media (max-width:560px){.campo{display:flex;flex-wrap:wrap;gap:6px}.campo label{flex:1 0 100%;min-width:0;overflow-wrap:anywhere}.campo input{flex:1;min-width:0;width:auto}}
 </style>
 <style>
 .wrap{max-width:880px;margin:24px auto;padding:0 16px}
@@ -137,10 +138,11 @@ textarea.pub{width:100%;min-height:150px;font:12px ui-monospace,Menlo,monospace;
 </div>
 <div class="wrap">
   <div class="alerta">Esta página <b>não envia nada pela internet</b> (bloqueio no próprio navegador). As chaves são criadas aqui, neste aparelho, e somem quando a página fecha.
-    A parte <b>privada</b> vai só para o ambiente da rotina; a parte <b>pública</b> é a única que você manda ao D1.</div>
+    A parte <b>privada</b> vai só para o ambiente da rotina; a parte <b>pública</b> é a única que você manda ao desenvolvedor.</div>
   <div class="passo">
     <h4>1. Escolher de quem é a credencial e gerar</h4>
     <p><label><input type="radio" name="quem" value="rotina" checked> <b>Rotina do D1</b> (dev1-rotina: fala com o registro como D1, só depois da auditoria do D3)</label></p>
+    <p><label><input type="radio" name="quem" value="d2"> <b>Rotina do D2</b> (d2-rotina: fala com o registro como D2, com credencial própria; só depois da auditoria do D3)</label></p>
     <p><label><input type="radio" name="quem" value="joana"> <b>Joana</b> (chave que assina as ordens dela; vale só depois de você autorizar a delegação com a passkey)</label></p>
     <div class="acoes"><button class="bt v" id="gerar">Gerar chaves neste aparelho</button></div>
     <div id="res1"></div>
@@ -149,11 +151,16 @@ textarea.pub{width:100%;min-height:150px;font:12px ui-monospace,Menlo,monospace;
     <h4 id="t2">2. Copiar a parte privada para o lugar certo</h4>
     <p id="d2">Crie as variáveis abaixo com estes nomes. Não cole em nenhum outro lugar.</p>
     <div class="campo"><label id="lAss">PONTE_DEV1_ROTINA_ASSINATURA</label><input id="vAss" readonly><button class="bt c" data-c="vAss">Copiar</button></div>
-    <div class="campo" id="cCif"><label>PONTE_DEV1_ROTINA_CIFRA</label><input id="vCif" readonly><button class="bt c" data-c="vCif">Copiar</button></div>
+    <div class="campo" id="cCif"><label id="lCif">PONTE_DEV1_ROTINA_CIFRA</label><input id="vCif" readonly><button class="bt c" data-c="vCif">Copiar</button></div>
+    <div id="soD2" style="display:none">
+      <p>Agora os dois segredos do registro. No GitHub (Settings → Environments → <b>ponte</b> → Add secret), crie os dois. O segundo valor vai <b>também</b> no Supabase (Edge Functions → Secrets), com o nome <b>PTS_HMAC_D2_HML</b>.</p>
+      <div class="campo"><label>PTS_D2_TOKEN</label><input id="vTok" readonly><button class="bt c" data-c="vTok">Copiar</button></div>
+      <div class="campo"><label>PTS_D2_HMAC (e PTS_HMAC_D2_HML)</label><input id="vHmac" readonly><button class="bt c" data-c="vHmac">Copiar</button></div>
+    </div>
   </div>
   <div class="passo" id="p3" style="display:none">
-    <h4>3. Mandar ao D1 só a parte pública</h4>
-    <p>Impressão das chaves (confira depois com o que o D1 fixar no repositório):</p>
+    <h4 id="t3">3. Mandar ao D1 só a parte pública</h4>
+    <p>Impressão das chaves (confira depois com o que ficar fixado no repositório):</p>
     <div class="imp" id="imp"></div>
     <textarea class="pub" id="pub" readonly></textarea>
     <div class="acoes"><button class="bt v" data-c="pub">Copiar a parte pública</button></div>
@@ -162,7 +169,7 @@ textarea.pub{width:100%;min-height:150px;font:12px ui-monospace,Menlo,monospace;
 <div class="rod" id="selo"></div>
 <div class="aviso" id="aviso"></div>
 <script>
-const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Credencial de agente", versao: "cred 2", data: "2026-12-13" };
+const SISTEMA = { codigo: "SOL", nome: "Solutions · Estúdio — Credencial de agente", versao: "cred 3", data: "2026-12-27" };
 console.log(`[${SISTEMA.codigo}] ${SISTEMA.nome} ${SISTEMA.versao} (${SISTEMA.data})`);
 const $ = (id) => document.getElementById(id);
 $("selo").textContent = `${SISTEMA.codigo} · ${SISTEMA.nome} · ${SISTEMA.versao} · ${SISTEMA.data}`;
@@ -197,17 +204,23 @@ $("gerar").onclick = async () => {
       const pubC = await crypto.subtle.exportKey("spki", cif.publicKey);
       $("vCif").value = btoa(pem("PRIVATE KEY", await crypto.subtle.exportKey("pkcs8", cif.privateKey)));
       impressao = hex(await crypto.subtle.digest("SHA-256", new Uint8Array([...new Uint8Array(pubA), ...new Uint8Array(pubC)]))).slice(0, 32);
-      publico = { identidade: "dev1-rotina", agente: "dev1-claude", assinatura_ed25519: pem("PUBLIC KEY", pubA), cifra_x25519: pem("PUBLIC KEY", pubC), impressao, criada_em: new Date().toISOString() };
+      const d2 = quem === "d2";
+      if (d2) {
+        const seg = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+        $("vTok").value = "d2h_" + seg(); $("vHmac").value = seg();
+        $("lAss").textContent = "PONTE_D2_ROTINA_ASSINATURA"; $("lCif").textContent = "PONTE_D2_ROTINA_CIFRA"; $("soD2").style.display = "block"; $("t3").textContent = "3. Mandar ao D2 só a parte pública";
+      }
+      publico = { ...(d2 ? { identidade: "d2-rotina", agente: "desenvolvedor-2", emissor: "d2-hml", segredos: "PTS_D2", token_sha256: hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("vTok").value))) } : { identidade: "dev1-rotina", agente: "dev1-claude" }), assinatura_ed25519: pem("PUBLIC KEY", pubA), cifra_x25519: pem("PUBLIC KEY", pubC), impressao, criada_em: new Date().toISOString() };
     }
     $("imp").textContent = impressao.match(/.{1,4}/g).join(" ");
     $("pub").value = JSON.stringify(publico, null, 1);
-    $("res1").innerHTML = `<p style="color:#137a45">✓ Chave${quem === "joana" ? "" : "s"} da ${quem === "joana" ? "Joana" : "rotina do D1"} criada${quem === "joana" ? "" : "s"} e conferida${quem === "joana" ? "" : "s"} neste aparelho.</p>`;
+    $("res1").innerHTML = `<p style="color:#137a45">✓ Chave${quem === "joana" ? "" : "s"} da ${quem === "joana" ? "Joana" : quem === "d2" ? "rotina do D2" : "rotina do D1"} criada${quem === "joana" ? "" : "s"} e conferida${quem === "joana" ? "" : "s"} neste aparelho.</p>`;
     $("p2").style.display = $("p3").style.display = "block"; $("gerar").disabled = true;
     document.querySelectorAll("input[name=quem]").forEach((r) => (r.disabled = true));
   } catch (e) { $("res1").innerHTML = `<p style="color:#b42318">Não foi possível: ${String(e.message || e)}. Use um navegador atualizado (Chrome, Edge, Safari ou Firefox recentes).</p>`; }
 };
 document.querySelectorAll("[data-c]").forEach((b) => b.onclick = async () => { await navigator.clipboard.writeText($(b.dataset.c).value); aviso("Copiado."); });
-window.addEventListener("beforeunload", () => { $("vAss").value = $("vCif").value = ""; });
+window.addEventListener("beforeunload", () => { $("vAss").value = $("vCif").value = $("vTok").value = $("vHmac").value = ""; });
 </script>
 </body>
 </html>

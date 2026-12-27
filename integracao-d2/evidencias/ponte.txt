@@ -1,0 +1,3 @@
+ponte com a identidade do D2: # pass 30 # fail 0
+contraprova, selo pelo nome do agente (como era): # pass 14 # fail 0, de 30: recusada
+ponte com a identidade do D1 (suíte original): # pass 30 # fail 0

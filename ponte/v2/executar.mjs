@@ -38,7 +38,7 @@ function cadastro(agente) {
 }
 function cliente(c) {
   if (!c.token || !c.chave) throw new Error(`faltam os segredos ${c.segredos}_TOKEN e ${c.segredos}_HMAC`);
-  const selar = (corpo) => ({ ...corpo, integridade: { alg: "HMAC-SHA256", emissor: c.agente, chave_id: "k1", assinatura: hmac(c.chave, canon(corpo)) } });
+  const selar = (corpo) => ({ ...corpo, integridade: { alg: "HMAC-SHA256", emissor: c.emissor || c.agente, chave_id: "k1", assinatura: hmac(c.chave, canon(corpo)) } });
   return { chamar: async (metodo, rota, corpo) => {
     const r = await fetch(BASE + rota, { method: metodo, headers: { Authorization: "Bearer " + c.token, "Content-Type": "application/json" }, body: corpo ? JSON.stringify(selar(corpo)) : undefined });
     const txt = await r.text(); let d = null; try { d = JSON.parse(txt); } catch { d = { txt: txt.slice(0, 500) }; }
