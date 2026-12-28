@@ -1,0 +1,12 @@
+✔ MV-01 a marca vira campos; sem a marca, nada muda
+✔ MV-02 pelo plugin guardado: registra por propor_regra, lê por arquitetura, e a visão geral ensina e mostra
+✔ MV-03 ferramentas novas: só duas a mais, as antigas iguais; e funcionam
+✔ MV-04 desligado, sem a porta no banco ou login de outro papel: diz que não registrou
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7560.901717
