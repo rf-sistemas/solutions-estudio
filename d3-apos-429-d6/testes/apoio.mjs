@@ -1,0 +1,35 @@
+// Código real: Central e guardas do D3 (banco), central.ts da Edge (emissão, /fire, ciclo) e a delegação de janelas. Simulados: a resposta do /fire, a passkey, a sessão do D3 e o relógio.
+import assert from "node:assert/strict"; import { execFileSync } from "node:child_process"; import { createPublicKey } from "node:crypto";
+export const A = await import(process.env.X + "/apoio.mjs"), { D3, TSK, K } = A, D1 = "dev1-claude";
+const RZ = process.env.D6P + "/..", PK = await import(RZ + "/joana-estudio-d4/testes/apoio/assinar.mjs"), DL = await import(RZ + "/janelas-delegadas-d4/cliente/delegacao.mjs");
+const [cmd, ...arg] = process.env.PSQL.split(" "), lit = (v) => `$j$${JSON.stringify(v)}$j$::jsonb`;
+export const js = (b, q) => JSON.parse(b.run(q) || "null");
+export const arquivo = (b, f) => { try { execFileSync(cmd, [...arg, "-d", b.db, "-q", "-v", "ON_ERROR_STOP=1", "-f", `${process.env.SQL429}/${f}`], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); return "ok"; } catch (e) { return /ERROR:\s+(.*)/.exec(e.stderr)?.[1] ?? e.stderr; } };
+/** banco como o HML: D3 liberado, despertar ligado, janela aberta pela delegação permanente (delegada) ou assinada (delegada: false) */
+export async function banco({ molde = process.env.MOLDE_429 || "d3429", delegada = true, dia = 24 } = {}) {
+  const b = await A.novo({ molde, janela: null, ligado: true }); A.prep();
+  b.run("update pts_hml.config set valor = valor || jsonb_build_object('desenvolvedor-3', (valor->'desenvolvedor-3') || jsonb_build_object('bloqueado', false, 'max_janela', 6, 'teto_24h', 24)) where chave = 'central_politica'; update pts_hml.canais set limite_dia = 6 where agente = 'desenvolvedor-3'; insert into pts_hml.config (chave, valor) values ('central_prazo_agente', '{\"desenvolvedor-3\": {\"prazo_sessao_min\": 45, \"sem_recebida_min\": 25}}') on conflict (chave) do update set valor = excluded.valor; update pts_hml.config set valor = jsonb_set(valor, '{projetos}', (select jsonb_agg(distinct projeto) from pts_hml.tarefas)) where chave = 'd3_despertar'");
+  b.jj = async (op, p = {}) => JSON.parse(b.run(`set role service_role; select public.joana_janelas('${op}', ${lit(p)})`)); if (!delegada) { const r = await A.abrir(b, { [D3]: 6 }, js(b, "select jsonb_agg(id) from pts_hml.tarefas")); assert.equal(r.status, 201, JSON.stringify(r)); return b; }
+  const j = createPublicKey({ key: Buffer.from(PK.CHAVE_TESTE.spki, "base64url"), type: "spki", format: "der" }).export({ format: "jwk" }), n = (x) => BigInt("0x" + Buffer.from(x, "base64url").toString("hex")).toString();
+  b.run(`create or replace function pts_hml.d1_chave_renato() returns jsonb language sql immutable as $k$ select ${lit({ ...PK.CHAVE_TESTE, qx: n(j.x), qy: n(j.y) })} $k$; insert into pts_hml.config (chave, valor) values ('jd_delegacao', '{"ligado": true}') on conflict (chave) do update set valor = pts_hml.config.valor || excluded.valor`);
+  await medir(b); const ord = DL.montarOrdem({ agentes: { [D3]: { janela: 6, dia, horas: 24 } }, ate: null }, { ordem_id: K.novoIdOrdem() });
+  const r = await b.jj("delegar", { origem: "painel", humano: "renato.couto", ord, assinatura: PK.assinarPasskey(DL.canonico(ord)) }); assert.equal(r.status, 201, JSON.stringify(r)); await medir(b); return b; }
+const medir = async (b) => { const r = await b.jj("verificar", { itens: ["rotina", "ponte", "ordens_joana", "conector"].map((item) => ({ agente: D3, item, ok: true, motivo: "certo" })) }); assert.equal(r.status, 200, JSON.stringify(r)); };
+/** o relógio anda: tudo o que tem hora vai para trás e a ordem é assinada de novo com as horas novas */
+export async function andar(b, min) { const i = `- interval '${min} min'`;
+  b.run(`set session_replication_role = replica; update pts_hml.acionamentos_central set em = em ${i}, concluido_em = concluido_em ${i}; update pts_hml.ordens set criada_em = criada_em ${i}, atualizada_em = atualizada_em ${i}, expira_em = expira_em ${i};
+    update pts_hml.janelas set inicio = inicio ${i}, fim = fim ${i}, encerrada_em = encerrada_em ${i}; update pts_hml.jd_janelas set em = em ${i}; update pts_hml.jd_verificacoes set em = now()`);
+  for (const o of js(b, "select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ord', ord, 'ex', expira_em) order by id), '[]') from pts_hml.ordens where para = 'desenvolvedor-3' and tipo <> 'controle' and ord ? 'emitida_em'")) {
+    const ord = { ...o.ord, expira_em: A.iso(Date.parse(o.ex)), emitida_em: A.iso(Date.parse(o.ord.emitida_em) - min * 6e4) }, s = await K.assinarEd25519(ord, A.joPem);
+    b.run(`set session_replication_role = replica; update pts_hml.ordens o set ord = ${lit(ord)}, assinatura = ${lit(s)}, expira_em = '${ord.expira_em}' where id = ${o.id}; update pts_hml.ordens o set selo = pts_hml._selo_ordem(o) where id = ${o.id}`); } }
+/** um minuto da agenda, na ordem do HML: rodada das janelas, central, vigia do D3 e o ciclo da Edge */
+export async function minuto(b, passo = 1) { await andar(b, passo); const r = await b.jj("rodada"); const erro = (r.feito || []).find((x) => x.codigo === "erro"); if (erro) throw new Error(JSON.stringify(erro)); await A.ciclo(b); b.run("select pts_hml.d3_parada_ciclo()"); }
+/** roda até `ate` minutos; devolve o minuto de cada disparo (http) */
+export async function rodar(b, ate, http, passo = 5, pare = () => false) { const l = []; for (let m = passo; m <= ate; m += passo) { const a = A.saidas(); A.responder(() => new Response("{}", { status: http(m) })); await minuto(b, passo); if (A.saidas() > a) l.push(m); if (pare(m)) break; } return l; }
+export const responder = (s) => A.responder(() => new Response("{}", { status: s }));
+export const tent = (b, c) => js(b, `select coalesce(jsonb_agg(a.status_http order by a.id), '[]') from pts_hml.acionamentos_central a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${c}'`);
+export const impedimento = (b, c) => b.run(`select a.detalhe from pts_hml.ordem_atividade a join pts_hml.ordens o on o.id = a.ordem where o.ordem_id = '${c}' and a.fase = 'impedimento' order by a.id desc limit 1`);
+export const conta = (b, q) => Number(b.run("select count(*) from pts_hml." + q));
+export async function reabrir(b, cod) { const agora = Date.now(), ord = { versao: "ORD/1", ordem_id: K.novoIdOrdem(), emissor: "joana", chave_id: "j1", classe: "reabrir", referencia: cod, texto: "reabrir", emitida_em: A.iso(agora), expira_em: A.iso(agora + 36e5) };
+  const ct = A.centralComTravas(b.central, b.d4), r = await ct("emitir", { ord, assinatura: await K.assinarEd25519(ord, A.joPem), conferida: true, origem: "joana_mcp", humano: "joana" }); assert.equal(r.status, 201, JSON.stringify(r)); return r.acionar ? A.C.acionar(ct, r.id_referida) : null; }
+export const foto = (b) => b.run("select md5(string_agg(x, '|' order by x)) from (select p.oid::regprocedure::text || md5(pg_get_functiondef(p.oid)) || coalesce(p.proacl::text, '') x from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'joana_memoria', 'estudio_joana', 'pts_hml') and p.prokind = 'f') z");

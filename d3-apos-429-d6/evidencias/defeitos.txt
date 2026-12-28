@@ -1,0 +1,14 @@
+bancada igual ao HML de 28/12: 48 funções conferidas por md5
+ordem inversa (vínculo antes da C1–C3): PARAR: a função não é a v30 conferida
+pego     DQ-01  429 conta como despertar
+pego     DQ-02  a vigia não espera
+pego     DQ-03  a vigia espera mesmo sem validade
+pego     DQ-03  motivo antigo no impedimento
+pego     DQ-04  ordem reaberta não volta à fila
+pego     DQ-05  a mais antiga não segura a mais nova
+pego     DQ-05  a ordem mais nova segura a mais antiga
+pego     DQ-08  ignora disparo aceito sem retomada
+pego     DQ-08  qualquer 429 antigo vale
+pego     DQ-11  vale para outro agente
+pego     DQ-13  função aberta ao público
+11 de 11 pegos

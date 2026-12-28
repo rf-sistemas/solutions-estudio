@@ -1,0 +1,25 @@
+bancada igual ao HML de 28/12: 48 funções conferidas por md5
+ordem inversa (vínculo antes da C1–C3): PARAR: a função não é a v30 conferida
+✔ DQ-00 o defeito, SEM a correção: um 429, nenhuma tentativa nova e impedida aos 45 min
+✔ DQ-01 um 429: a mesma ordem sai sozinha depois da espera, uma vez, e o D3 conclui
+  · saiu aos 30 min
+✔ DQ-02 o plano recusa várias vezes: passa dos 45 min sem impedir, com espera crescente, e sai quando o plano aceita
+  · tentativas aos 30, 60, 120, 240 min
+✔ DQ-03 a validade acaba antes: impede uma vez, com o motivo certo, e não dispara com menos de 60 min
+  · tentativas aos 30, 60 min
+✔ DQ-04 ordem já reaberta que leva 429 também volta à fila e sai uma vez
+✔ DQ-05 duas auditorias na fila: a mais antiga sai primeiro, a outra espera, e as duas saem uma vez
+✔ DQ-06 o que não é 429 segue como antes (500): igual com e sem a correção
+  · [[45],"impedida",[500,500],"sem sessão depois do reacionamento automático; precisa do Renato"]
+✔ DQ-07 o que não é 429 segue como antes (200): igual com e sem a correção
+  · [[45],"impedida",[200,200],"sem sessão depois do reacionamento automático; precisa do Renato"]
+✔ DQ-08 disparo no ar (sem resposta ainda) não abre segundo disparo
+✔ DQ-09 cinco disparos aceitos na janela e um 429: a nova tentativa não morre no teto da janela
+✔ DQ-10 seis recusas seguidas na mesma janela: continua esperando, sem impedimento por teto
+  · tentativas aos 30, 60, 120, 240, 360, 480, 600 min
+✔ DQ-11 o D1 não muda: mesma resposta das funções com e sem a correção
+✔ DQ-12 instalar, reinstalar, versão diferente e volta
+✔ DQ-13 a função nova não fica aberta ao público
+✔ DQ-14 janela assinada pelo Renato (sem delegação): segue como antes, igual com e sem a correção
+  · [[45],"impedida",[429,429],"sem sessão depois do reacionamento automático; precisa do Renato"]
+15 ok, 0 falhas
