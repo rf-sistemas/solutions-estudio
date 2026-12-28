@@ -15,8 +15,12 @@
 ✔ P-14 · instalar em base diferente ou duas vezes PARA sem mudar nada; a volta repõe o original e guarda o registro do Renato
 ✔ P-15 · revogação simultânea não deixa tarefa passar: quem cria espera, e perde
 ✔ P-16 · com o ajuste do D1, executor e auditor vêm da liberação; sem ele, competência divergente é recusada, nunca troca em silêncio
-ℹ tests 16
-ℹ pass 16
+✔ P-17 · o Renato encerra a tarefa do sistema liberado pela rota real, também depois de revogar, e as cópias voltam ao que eram
+✔ P-18 · revogar um módulo tira o alcance só de quem saiu, e só quando a tarefa dele termina
+✔ P-19 · duas criações simultâneas para a mesma etapa: só uma passa
+✔ P-20 · módulo escrito fora do padrão recebe 422 com o motivo, não erro cru do banco
+ℹ tests 20
+ℹ pass 20
 ℹ fail 0
 == suíte do D1 (6064457) com a Central real · pacote dele sem mudança, sistema inteiro liberado
 ✔ E-01

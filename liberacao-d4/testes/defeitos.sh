@@ -19,7 +19,7 @@ cat > "$J/lista" <<'L'
 01_liberacao~04~when coalesce(p->>'dados', '') not in ('sem_dado_pessoal', 'ficticios', 'reais') then~when false then
 01_liberacao~04~when dias is null or dias < 1 then~when dias < 1 then
 01_liberacao~05~  if p_emissor <> 'solutions-estudio' then~  if false then
-01_liberacao~05~'^Missão (MIS-~'Missão (MIS-
+01_liberacao~05~coalesce(p_descricao, ''), '^Missão (MIS-~coalesce(p_descricao, ''), 'Missão (MIS-
 01_liberacao~05~ and x.protocolo = c[2] and x.estado = 'ativa';~ and x.protocolo = c[2];
 01_liberacao~05~x.codigo = c[1] and x.protocolo = c[2] and~x.codigo = c[1] and
 01_liberacao~05~pd.solicitante is distinct from m.solicitante or~
@@ -38,7 +38,7 @@ cat > "$J/lista" <<'L'
 01_liberacao~07~#>> '{liberacao,dados}' = 'ficticios' and~#>> '{liberacao,dados}' is not null and
 01_liberacao~08~ vivo := pts_hml.d4_tarefa_viva(r.projeto) or~ vivo :=
 01_liberacao~08~begin perform pts_hml.d4_liberacao_refletir(); return null; end~begin return null; end
-01_liberacao~08~update pts_hml.emissores e set projetos = array_remove(e.projetos, r.projeto) where exists (select 1 from pts_hml.liberacao_alcance x where x.emissor = e.id and x.projeto = r.projeto);~update pts_hml.emissores e set projetos = array_remove(e.projetos, r.projeto);
+01_liberacao~08~where not e.id = any(precisa) and exists (select 1 from pts_hml.liberacao_alcance x where x.emissor = e.id and x.projeto = r.projeto);~where not e.id = any(precisa);
 01_liberacao~06~any(l.executores || l.auditor)~any(l.executores)
 01_liberacao~09~where l.projeto = p_projeto and l.revogado_em is null and l.expira_em > now() and (l.modulo is null~where l.projeto = p_projeto and l.revogado_em is null and (l.modulo is null
 01_liberacao~10~ and m.estado = 'ativa' where x.tarefa~ where x.tarefa
@@ -51,6 +51,12 @@ cat > "$J/lista" <<'L'
 01_liberacao~11~where e.id = 'solutions-estudio' and e.ativo and pj = any(e.projetos)~where e.id = 'solutions-estudio' and pj = any(e.projetos)
 01_liberacao~14~raise exception 'PARAR: as peças~raise notice 'as peças
 01_liberacao~15~ and l.revogado_em is null for share;~;
+01_liberacao~17~ or (e.pode_humano and e.ativo)~
+01_liberacao~17~    when l is not null and not exists (select 1 from pts_hml.emissores e where e.pode_humano~    when false and not exists (select 1 from pts_hml.emissores e where e.pode_humano
+01_liberacao~18~where not e.id = any(precisa) and exists~where not vivo and exists
+01_liberacao~18~where x.liberacao = l.id and t.estado not in ('publicada', 'rejeitada', 'cancelada')))))~where false))))
+01_liberacao~19~  perform pg_advisory_xact_lock(hashtext('pts_hml:missao:'~  perform (hashtext('pts_hml:missao:'
+01_liberacao~20~then 'módulo: só minúsculas~and false then 'módulo: só minúsculas
 02_encaixe_criacao~05~    if lib ? 'motivo' then return~    if false then return
 02_encaixe_criacao~06~coalesce(lib#>>'{liberacao,codigo}', case~coalesce(null, case
 02_encaixe_criacao~06~ or exists (select 1 from pts_hml.liberacao_tarefas lt where lt.tarefa = tt.id))$b$~)$b$

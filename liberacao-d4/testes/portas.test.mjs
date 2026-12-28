@@ -140,3 +140,21 @@ test("P-16 · com o ajuste do D1, executor e auditor vêm da liberação; sem el
   const b = novoBanco(); b.q(q); assert.ok(atr(b).erro, "sem liberação vale a competência"); libera(b); assert.deepEqual([atr(b).executor, atr(b).auditor], ["dev1-claude", "desenvolvedor-3"]);
   const s = novoBanco("portas_sem_ajuste"); porta1(s); s.q(`update joana_memoria.competencias set audita = '{sol,mr}' where agente = 'desenvolvedor-2'; update joana_memoria.competencias set ativo = true, ordem_auditoria = 0 where agente = 'desenvolvedor-2'`); libera(s, { modulo: null, sistema_inteiro: true }); falha(() => { const r = missao(s, pedido(s)); if (r.status === 201) assert.fail("registrou"); const e = new Error(); e.stderr = r.erro; throw e; }, /auditor da etapa/); assert.equal(s.q("select count(*) from pts_hml.tarefas"), "0");
 });
+// decisão do Renato pela rota real (pedir_decisao → decidir), com as travas da Central ligadas; só a prova do selo externo é fictícia
+const decide = (b, tarefa, res) => { b.q(`insert into pts_hml.ancora_estado (id, epoca, cabeca, n, usos, chave) values (1, 1, pts_hml._h(repeat('a', 64)), 1000, 0, 'x') on conflict (id) do update set cabeca = pts_hml._h(repeat('a', 64)), n = 1000`);
+  const d = b.json(`select public.pts_hml_joana('pedir_decisao', ${J(b, { tarefa, motivo: "encerrar" })})`); return b.json(`select pts_hml.decidir(${d.decisao}, '${res}', 'renato', 'encerrar na bancada', jsonb_build_object('assinatura', repeat('b', 64), 'prova', repeat('a', 64)))`); };
+test("P-17 · o Renato encerra a tarefa do sistema liberado pela rota real, também depois de revogar, e as cópias voltam ao que eram", () => {
+  const b = novoBanco(); porta1(b); const antes = foto(b), l = libera(b), c = pedido(b); assert.equal(missao(b, c).status, 201); const t = tarefaDe(b, c); central(b, "revogar", { id: l.id }); assert.equal(decide(b, t.id, "cancelada").estado, "cancelada"); assert.equal(foto(b), antes); b.arq("volta");
+  const d = novoBanco(); libera(d); d.q(`update pts_hml.emissores set projetos = '{teste}' where pode_humano`); assert.match(pode(d, "dev1-claude", "mr", "teste", "nafs").projeto.motivo, /operador humano não alcança/);
+});
+test("P-18 · revogar um módulo tira o alcance só de quem saiu, e só quando a tarefa dele termina", () => {
+  const b = novoBanco(), tem = () => b.q(`select string_agg(id, ',' order by id) from pts_hml.emissores where 'mr' = any(projetos)`), FICA = "d3-hml,dev1-claude,solutions-estudio,solutions-estudio-operador"; libera(b); const i = central(b, "liberar", { ...PED, modulo: "idad", executores: ["desenvolvedor-2"], piloto_concluido: true }).liberacao;
+  assert.equal(tem(), "d2-hml," + FICA); central(b, "revogar", { id: i.id }); assert.equal(tem(), FICA);
+  const e = pronta(), alc = () => e.b.q(`select 'mr' = any(projetos) from pts_hml.emissores where id = 'dev1-claude'`); central(e.b, "liberar", { ...PED, modulo: "idad", executores: ["desenvolvedor-2"], piloto_concluido: true }); central(e.b, "revogar", { id: e.l.id }); assert.equal(alc(), "t", "tarefa em curso segura o alcance"); decide(e.b, e.t.id, "cancelada"); assert.equal(alc(), "f");
+});
+test("P-19 · duas criações simultâneas para a mesma etapa: só uma passa", async () => {
+  const { b, c, cod } = pronta(), psql = (q) => new Promise((ok) => { const p = spawn("psql", ["-X", "-q", "-tA", "-d", b.db, "-c", q]); let o = ""; p.stdout.on("data", (x) => o += x); p.stderr.on("data", (x) => o += x); p.on("close", () => ok(o)); });
+  const q = `select public.pts_hml_joana('criar', ${J(b, { titulo: "x", executor: "dev1-claude", revisor: "revisor-auto", projeto: "mr", descricao: descr(cod, c.p) })})`, um = psql(`begin; ${q}; select pg_sleep(1.2); commit`); await new Promise((r) => setTimeout(r, 400)); const dois = await psql(q); await um;
+  assert.match(dois, /já tem tarefa em curso/); assert.equal(b.q(`select count(*) from pts_hml.liberacao_tarefas where etapa = 2`), "1");
+});
+test("P-20 · módulo escrito fora do padrão recebe 422 com o motivo, não erro cru do banco", () => { const b = novoBanco(); for (const modulo of ["NAFS", "escala médica"]) { const r = central(b, "liberar", { ...PED, modulo }); assert.equal(r.status, 422); assert.match(r.erro, /minúsculas/); } });

@@ -40,13 +40,21 @@ Sem o módulo, liberação por módulo responde fechado e diz o que falta.
 ## Provas (`evidencias/`)
 | Prova | Resultado |
 |---|---|
-| Liberação sobre as funções da Central, conferidas por md5 com o HML | 16 de 16 |
+| Liberação sobre as funções da Central, conferidas por md5 com o HML | 20 de 20 |
 | Suíte do D1 com a Central real, pacote dele sem mudança, sistema inteiro | 22 de 22 |
 | Suíte do D1 com o ajuste, só o módulo `nafs` | 22 de 22 |
-| Defeitos plantados | 67 de 67 pegos |
+| Defeitos plantados | 73 de 73 pegos |
 
 Duas expectativas da suíte do D1 foram trocadas, à vista em `testes/suite-d1.mjs`: a E-11 (plano não põe o D1 onde a liberação diz D3) e, só na rodada com o ajuste, a E-06.
 Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=<clone> bash testes/rodar.sh` e `bash testes/defeitos.sh`.
+
+## Correções do D3 (28/12, sobre a `aef4adf`)
+| Defeito | Correção |
+|---|---|
+| O operador humano não alcançava o sistema liberado: o Renato recebia 404 ao cancelar, e a tarefa em curso nunca terminava | Alcance dado e retirado junto com a liberação; `d4_pode` fecha se faltar (P-17) |
+| Revogar um módulo com outro em vigor deixava o alcance de quem saiu | Sai na hora, ou no fim da tarefa dele (P-18) |
+| Duas criações simultâneas passavam na mesma etapa | Uma por vez em cada missão (P-19) |
+| Módulo fora do padrão dava erro cru do banco | 422 com o motivo (P-20) |
 
 ## Instalar (só com parecer do D3 e autorização do Renato)
 1. `psql -1 -v ON_ERROR_STOP=1 -f`, um por vez: `sql/01_liberacao`, `02_encaixe_criacao`, `03_encaixe_vinculo`, `04_encaixe_auditor`. Base diferente da de 28/12 PARA.

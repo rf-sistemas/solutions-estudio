@@ -15,7 +15,7 @@ pego 13 01_liberacao P-04 ·   if p->>'piloto_concluido' is distinct from 'true'
 pego 14 01_liberacao P-04 · when coalesce(p->>'dados', '') not in ('sem_dado_pessoal', 'ficticios'
 pego 15 01_liberacao P-04 · when dias is null or dias < 1 then
 pego 16 01_liberacao P-05 ·   if p_emissor <> 'solutions-estudio' then
-pego 17 01_liberacao P-05 · '^Missão (MIS-
+pego 17 01_liberacao P-05 · coalesce(p_descricao, ''), '^Missão (MIS-
 pego 18 01_liberacao P-05 ·  and x.protocolo = c[2] and x.estado = 'ativa';
 pego 19 01_liberacao P-05 · x.codigo = c[1] and x.protocolo = c[2] and
 pego 20 01_liberacao P-05 · pd.solicitante is distinct from m.solicitante or
@@ -34,7 +34,7 @@ pego 32 01_liberacao P-07 · then left(coalesce(p_texto, ''), 7600) || c.c
 pego 33 01_liberacao P-07 · #>> '{liberacao,dados}' = 'ficticios' and
 pego 34 01_liberacao P-08 ·  vivo := pts_hml.d4_tarefa_viva(r.projeto) or
 pego 35 01_liberacao P-08 · begin perform pts_hml.d4_liberacao_refletir(); return null; end
-pego 36 01_liberacao P-08 · update pts_hml.emissores e set projetos = array_remove(e.projetos, r.p
+pego 36 01_liberacao P-08 · where not e.id = any(precisa) and exists (select 1 from pts_hml.libera
 pego 37 01_liberacao P-06 · any(l.executores || l.auditor)
 pego 38 01_liberacao P-09 · where l.projeto = p_projeto and l.revogado_em is null and l.expira_em 
 pego 39 01_liberacao P-10 ·  and m.estado = 'ativa' where x.tarefa
@@ -47,23 +47,29 @@ pego 45 01_liberacao P-11 · when pj <> cv and coalesce(position('pts_hml.d4_vin
 pego 46 01_liberacao P-11 · where e.id = 'solutions-estudio' and e.ativo and pj = any(e.projetos)
 pego 47 01_liberacao P-14 · raise exception 'PARAR: as peças
 pego 48 01_liberacao P-15 ·  and l.revogado_em is null for share;
-pego 49 02_encaixe_criacao P-05 ·     if lib ? 'motivo' then return
-pego 50 02_encaixe_criacao P-06 · coalesce(lib#>>'{liberacao,codigo}', case
-pego 51 02_encaixe_criacao P-06 ·  or exists (select 1 from pts_hml.liberacao_tarefas lt where lt.tarefa
-pego 52 02_encaixe_criacao P-07 · coalesce(lib#>>'{liberacao,dados}' = 'reais', false)
-pego 53 02_encaixe_criacao P-07 · pts_hml.d4_descricao(p->>'descricao', lib)
-pego 54 02_encaixe_criacao P-02 · regexp_replace(array_to_string(pts_hml.d4_projetos(),', '),', ([^,]+)$
-pego 55 02_encaixe_criacao P-08 ·       or exists (select 1 from pts_hml.liberacao_tarefas x join
-pego 56 02_encaixe_criacao P-14 · if h <> base then
-pego 57 03_encaixe_vinculo P-10 ·  and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)
-pego 58 01_liberacao P-13 ·  and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_h
-pego 59 01_liberacao P-13 · select p_agente = l.auditor or (pts_hml.e_auditor
-pego 60 01_liberacao P-13 ·  and not p_agente = any(l.executores)) from
-pego 61 01_liberacao P-11 ·  or not exists (select 1 from pg_proc f where f.oid = to_regprocedure(
-pego 62 01_liberacao P-11 ·     or not exists (select 1 from pg_proc f where f.oid = to_regprocedu
-pego 63 04_encaixe_auditor P-13 · pts_hml.d4_r09_recusa(v_exec, v_proj)
-pego 64 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
-pego 65 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
-pego 66 volta P-14 ·     execute r.definicao;
-pego 67 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
-defeitos pegos: 67 de 67
+pego 49 01_liberacao P-17 ·  or (e.pode_humano and e.ativo)
+pego 50 01_liberacao P-17 ·     when l is not null and not exists (select 1 from pts_hml.emissores
+pego 51 01_liberacao P-18 · where not e.id = any(precisa) and exists
+pego 52 01_liberacao P-18 · where x.liberacao = l.id and t.estado not in ('publicada', 'rejeitada'
+pego 53 01_liberacao P-19 ·   perform pg_advisory_xact_lock(hashtext('pts_hml:missao:'
+pego 54 01_liberacao P-20 · then 'módulo: só minúsculas
+pego 55 02_encaixe_criacao P-05 ·     if lib ? 'motivo' then return
+pego 56 02_encaixe_criacao P-06 · coalesce(lib#>>'{liberacao,codigo}', case
+pego 57 02_encaixe_criacao P-06 ·  or exists (select 1 from pts_hml.liberacao_tarefas lt where lt.tarefa
+pego 58 02_encaixe_criacao P-07 · coalesce(lib#>>'{liberacao,dados}' = 'reais', false)
+pego 59 02_encaixe_criacao P-07 · pts_hml.d4_descricao(p->>'descricao', lib)
+pego 60 02_encaixe_criacao P-02 · regexp_replace(array_to_string(pts_hml.d4_projetos(),', '),', ([^,]+)$
+pego 61 02_encaixe_criacao P-08 ·       or exists (select 1 from pts_hml.liberacao_tarefas x join
+pego 62 02_encaixe_criacao P-14 · if h <> base then
+pego 63 03_encaixe_vinculo P-10 ·  and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)
+pego 64 01_liberacao P-13 ·  and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_h
+pego 65 01_liberacao P-13 · select p_agente = l.auditor or (pts_hml.e_auditor
+pego 66 01_liberacao P-13 ·  and not p_agente = any(l.executores)) from
+pego 67 01_liberacao P-11 ·  or not exists (select 1 from pg_proc f where f.oid = to_regprocedure(
+pego 68 01_liberacao P-11 ·     or not exists (select 1 from pg_proc f where f.oid = to_regprocedu
+pego 69 04_encaixe_auditor P-13 · pts_hml.d4_r09_recusa(v_exec, v_proj)
+pego 70 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
+pego 71 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
+pego 72 volta P-14 ·     execute r.definicao;
+pego 73 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
+defeitos pegos: 73 de 73

@@ -102,8 +102,12 @@ create function pts_hml.d4_descricao(p_texto text, p_lib jsonb) returns text lan
 
 -- rede de segurança para qualquer caminho que grave tarefa (inclusive a credencial própria do D1: P-4). Trava a liberação: revogação simultânea não deixa passar
 create function pts_hml.d4_tarefa_liberada() returns trigger language plpgsql security definer set search_path to 'pts_hml', 'pg_temp' as $f$
-declare a jsonb := pts_hml.d4_tarefa_avaliar(new.emissor, new.projeto, new.executor, new.envelope #>> '{tarefa,descricao}');
+declare a jsonb;
 begin
+  if new.projeto in ('teste', 'sol', 'iap') then return null; end if;
+  -- uma criação por vez em cada missão: sem isto, duas simultâneas passavam na mesma etapa
+  perform pg_advisory_xact_lock(hashtext('pts_hml:missao:' || coalesce(substring(new.envelope #>> '{tarefa,descricao}' from '^Missão (MIS-[0-9]{8}-[0-9A-Z]{6})'), '')));
+  a := pts_hml.d4_tarefa_avaliar(new.emissor, new.projeto, new.executor, new.envelope #>> '{tarefa,descricao}');
   if a is null then return null; end if;
   if a ? 'motivo' then raise exception 'TAREFA RECUSADA: %', a->>'motivo' using errcode = '42501'; end if;
   perform 1 from pts_hml.liberacoes l where l.id = (a #>> '{liberacao,id}')::bigint and l.revogado_em is null for share;
@@ -120,19 +124,20 @@ create function pts_hml.d4_vinculo_missao(p_protocolo text, p_tarefa text) retur
 
 -- projetos_hml e emissores são CÓPIAS da liberação, nunca outra fonte: entram ao liberar e saem ao revogar, ou quando a última tarefa em curso termina
 create function pts_hml.d4_liberacao_refletir() returns void language plpgsql security definer set search_path to 'pts_hml', 'pg_temp' as $f$
-declare r record; vivo boolean;
+declare r record; vivo boolean; precisa text[];
 begin
   for r in select distinct l.projeto from pts_hml.liberacoes l loop
     vivo := pts_hml.d4_tarefa_viva(r.projeto) or r.projeto = any(pts_hml.d4_projetos());
-    if vivo then
-      update pts_hml.config set valor = valor || to_jsonb(r.projeto) where chave = 'projetos_hml' and not valor ? r.projeto;
-      with a as (select distinct e.id from pts_hml.emissores e where not r.projeto = any(e.projetos) and (e.id = 'solutions-estudio' or e.id in (select g.emissor from pts_hml.agentes g join pts_hml.liberacoes l on g.id = any(l.executores || l.auditor) where l.projeto = r.projeto and l.revogado_em is null))),
-        u as (update pts_hml.emissores e set projetos = e.projetos || r.projeto from a where e.id = a.id returning e.id)
+    -- quem alcança o sistema: o Estúdio, o operador humano (sem ele o Renato não aprova nem cancela), e executores e auditor de liberação em vigor ou com tarefa em curso
+    precisa := case when vivo then array(select e.id from pts_hml.emissores e where e.id = 'solutions-estudio' or (e.pode_humano and e.ativo)
+      or exists (select 1 from pts_hml.agentes g join pts_hml.liberacoes l on g.id = any(l.executores || l.auditor) where g.emissor = e.id and l.projeto = r.projeto and (l.revogado_em is null and l.expira_em > now()
+        or exists (select 1 from pts_hml.liberacao_tarefas x join pts_hml.tarefas t on t.id = x.tarefa where x.liberacao = l.id and t.estado not in ('publicada', 'rejeitada', 'cancelada'))))) else '{}' end;
+    if vivo then update pts_hml.config set valor = valor || to_jsonb(r.projeto) where chave = 'projetos_hml' and not valor ? r.projeto;
+    else update pts_hml.config set valor = valor - r.projeto where chave = 'projetos_hml'; end if;
+    with u as (update pts_hml.emissores e set projetos = e.projetos || r.projeto where e.id = any(precisa) and not r.projeto = any(e.projetos) returning e.id)
       insert into pts_hml.liberacao_alcance select id, r.projeto from u on conflict do nothing;
-    else
-      update pts_hml.config set valor = valor - r.projeto where chave = 'projetos_hml';
-      update pts_hml.emissores e set projetos = array_remove(e.projetos, r.projeto) where exists (select 1 from pts_hml.liberacao_alcance x where x.emissor = e.id and x.projeto = r.projeto);
-      delete from pts_hml.liberacao_alcance x where x.projeto = r.projeto; end if; end loop;
+    update pts_hml.emissores e set projetos = array_remove(e.projetos, r.projeto) where not e.id = any(precisa) and exists (select 1 from pts_hml.liberacao_alcance x where x.emissor = e.id and x.projeto = r.projeto);
+    delete from pts_hml.liberacao_alcance x where x.projeto = r.projeto and not x.emissor = any(precisa); end loop;
 end $f$;
 create function pts_hml.d4_tarefa_terminou() returns trigger language plpgsql security definer set search_path to 'pts_hml', 'pg_temp' as $f$
 begin perform pts_hml.d4_liberacao_refletir(); return null; end $f$;
@@ -158,6 +163,7 @@ begin
     when coalesce(pr.repo, '') = '' or coalesce(pr.codigo, '') !~ '^[A-Z]{3}$' then 'o sistema ainda não tem repositório e código no cadastro: criar é outra autorização'   -- L-6
     when p->>'repositorio' is distinct from pr.repo then 'o repositório informado não é o do cadastro (' || pr.repo || ')'
     when md is null and p->>'sistema_inteiro' is distinct from 'true' then 'diga o módulo, ou aceite por escrito liberar o sistema inteiro (sistema_inteiro: true)'   -- L-4
+    when md !~ '^[a-z0-9_-]{2,40}$' then 'módulo: só minúsculas sem acento, números, hífen ou sublinhado (ex.: nafs)'
     when cardinality(ex) = 0 or exists (select 1 from unnest(ex || (p->>'auditor')) a where not exists (select 1 from pts_hml.agentes g join pts_hml.emissores e on e.id = g.emissor where g.id = a)) then 'executor ou auditor sem cadastro na Central'
     when exists (select 1 from unnest(ex) a where a = p->>'auditor' or pts_hml.mesmo_emissor(a, p->>'auditor')) then 'quem executa não audita a própria entrega'
     when cardinality(cv) = 0 or not cv <@ (array['teste', 'sol', 'iap'] || pr.id) then 'conversas: só teste, sol, iap ou o próprio sistema'
@@ -194,7 +200,8 @@ begin
     when ex is null then 'executor não informado' when em.id is null then 'nenhum emissor cadastrado para ' || left(ex, 40)
     when not em.ativo or em.expira_em <= now() then 'o emissor ' || em.id || ' está desligado ou vencido'
     when not pj = any(em.projetos) and (l is null or l->'executores' ? ex) then 'o emissor ' || em.id || ' não alcança o projeto ' || pj || ': a entrega não seria registrada'
-    when l is not null and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = l->>'auditor' and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj = any(e.projetos)) then 'o emissor do auditor ' || (l->>'auditor') || ' está desligado, vencido ou sem alcance: a entrega ficaria sem parecer' end;
+    when l is not null and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = l->>'auditor' and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj = any(e.projetos)) then 'o emissor do auditor ' || (l->>'auditor') || ' está desligado, vencido ou sem alcance: a entrega ficaria sem parecer'
+    when l is not null and not exists (select 1 from pts_hml.emissores e where e.pode_humano and e.ativo and pj = any(e.projetos)) then 'o operador humano não alcança o projeto ' || pj || ': o Renato não poderia aprovar nem cancelar' end;
   -- 6 · vínculo
   m6 := case when pj is null or cv is null then 'projeto ou projeto da conversa não informado' when pj = cv and base then null when base then 'conversa do projeto ' || left(cv, 40) || ' não recebe tarefa do projeto ' || pj
     when l is null then fe when not l->'conversas' ? cv then 'a liberação do sistema ' || pj || ' não vale para conversa do projeto ' || left(cv, 40)
