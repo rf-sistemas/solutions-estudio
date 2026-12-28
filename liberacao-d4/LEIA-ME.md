@@ -40,10 +40,10 @@ São campos da liberação; o pacote atende às duas ordens sem mudar código (P
 ## Provas (`evidencias/`)
 | Prova | Resultado |
 |---|---|
-| Liberação sobre as funções da Central, conferidas por md5 com o HML | 23 de 23 |
+| Liberação sobre as funções da Central, conferidas por md5 com o HML | 24 de 24 |
 | Suíte do D1 com a Central real, pacote dele sem mudança, sistema inteiro | 22 de 22 |
 | Suíte do D1 com o ajuste, só o módulo `nafs` | 22 de 22 |
-| Defeitos plantados | 86 de 86 pegos |
+| Defeitos plantados | 88 de 88 pegos |
 
 Duas expectativas da suíte do D1 foram trocadas, à vista em `testes/suite-d1.mjs`: a E-11 (plano não põe o D1 onde a liberação diz D3) e, só na rodada com o ajuste, a E-06.
 Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=<clone> bash testes/rodar.sh` e `bash testes/defeitos.sh`.
@@ -63,6 +63,9 @@ Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=
 | Dado real com auditor de fora | Recusado. A lista de agentes internos é `config.agentes_internos`; sem ela, só a IA própria. Hoje nenhum trio atende, então `reais` fica fechado (P-07) |
 | Tarefa anterior à liberação | Não anda por ela: agentes e Joana recebem 403, só o Renato encerra (P-22) |
 | Texto da etapa | A tarefa só nasce com a intenção que o banco abre dentro do registro da etapa, com o objetivo dela. Por fora, nem a chave de serviço cria (P-23) |
+
+## Correção do D3 sobre o 4111c44
+**X-1:** o contorno e o "retome a missão" (C4) abrem outra tarefa para a mesma etapa e deixam a anterior aberta. A liberação respondia "a etapa já tem tarefa em curso" e a missão ficava parada sem fim em sistema liberado. Agora a tarefa anterior deixa de ocupar a etapa quando o ciclo a encerrou no titular **e** nenhuma ordem dela anda na Central (`d4_tentativa_encerrada`, P-24). Fica: a tarefa antiga continua aberta até o Renato encerrar, e conta para a volta e para o alcance.
 
 ## Instalar (só com parecer do D3 e autorização do Renato)
 1. `psql -1 -v ON_ERROR_STOP=1 -f`, um por vez: `sql/01_liberacao`, `02_encaixe_criacao`, `03_encaixe_vinculo`, `04_encaixe_auditor`. Base diferente da de 28/12 PARA.

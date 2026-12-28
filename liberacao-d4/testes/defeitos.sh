@@ -63,6 +63,8 @@ cat > "$J/lista" <<'L'
 02_encaixe_criacao~07~coalesce(lib#>>'{liberacao,dados}' = 'reais', false)~false
 02_encaixe_criacao~07~pts_hml.d4_descricao(p->>'descricao', lib)~left(coalesce(p->>'descricao',''),8000)
 02_encaixe_criacao~02~regexp_replace(array_to_string(pts_hml.d4_projetos(),', '),', ([^,]+)$',' e \1')~array_to_string(pts_hml.d4_projetos(),', ')
+01_liberacao~24~ and not pts_hml.d4_tentativa_encerrada(t.id)~
+01_liberacao~24~     and not exists (select 1 from pts_hml.ordens o where o.tarefa = p_tarefa~     and true or false and not exists (select 1 from pts_hml.ordens o where o.tarefa = p_tarefa
 02_encaixe_criacao~08~      or exists (select 1 from pts_hml.liberacao_tarefas x join~      or false and exists (select 1 from pts_hml.liberacao_tarefas x join
 02_encaixe_criacao~14~if h <> base then~if false then
 03_encaixe_vinculo~10~ and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)~ and pj.projeto <> 'mr'

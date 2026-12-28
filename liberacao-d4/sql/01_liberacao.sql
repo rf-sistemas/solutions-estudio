@@ -77,6 +77,11 @@ create function pts_hml.d4_auditor_da_tarefa(p_agente text, p_tarefa text) retur
 create function pts_hml.d4_tarefa_antiga(p_tarefa text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
   select exists (select 1 from pts_hml.tarefas t where t.id = p_tarefa and t.projeto not in ('teste', 'sol', 'iap') and not exists (select 1 from pts_hml.liberacao_tarefas x where x.tarefa = t.id)) $f$;
 
+-- D3 (X-1): o contorno e o "retome a missão" (C4) abrem OUTRA tarefa para a mesma etapa e deixam a anterior aberta. Ela só para de ocupar a etapa quando o ciclo a encerrou no titular e nenhuma ordem dela anda na Central
+create function pts_hml.d4_tentativa_encerrada(p_tarefa text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
+  select coalesce((select r.estado = 'encerrado' and r.decisao = 'titular' from joana_memoria.retornos r join joana_memoria.intencoes i on i.id = r.intencao where i.tarefa = p_tarefa order by r.atividade desc limit 1), false)
+     and not exists (select 1 from pts_hml.ordens o where o.tarefa = p_tarefa and o.tipo <> 'controle' and (o.estado in ('acionada', 'recebida', 'em_execucao') or o.reacionar or o.estado = 'pendente' and coalesce(o.expira_em > now(), true))) $f$;
+
 -- P-1, P-3 e P-4: em sistema liberado, tarefa só nasce de ETAPA PENDENTE de missão ATIVA do titular, com executor, auditor, módulo e conversa da liberação.
 -- A prova é a intenção que o banco abre dentro do registro da etapa e fecha na mesma transação: quem chama por fora, mesmo com a chave de serviço, não tem uma, então não troca o texto nem ocupa a etapa.
 -- Uma regra só para a criação pela Joana (recusa com texto) e para qualquer outro caminho (gatilho da tabela). Nulo = projeto da regra antiga
@@ -92,7 +97,7 @@ begin
   if to_jsonb(m)->>'projeto_alvo' is distinct from p_projeto then return jsonb_build_object('motivo', pre || 'a missão é de outro projeto'); end if;
   select to_jsonb(x) into e from joana_memoria.missao_etapas x where x.missao = m.id and x.n = c[3]::int and x.estado = 'pendente';
   if e is null then return jsonb_build_object('motivo', pre || 'a etapa ' || c[3] || ' não está pendente na missão'); end if;
-  if exists (select 1 from pts_hml.liberacao_tarefas x join pts_hml.tarefas t on t.id = x.tarefa where x.missao = m.codigo and x.etapa = c[3]::int and t.estado not in ('publicada', 'rejeitada', 'cancelada')) then return jsonb_build_object('motivo', pre || 'a etapa ' || c[3] || ' já tem tarefa em curso'); end if;
+  if exists (select 1 from pts_hml.liberacao_tarefas x join pts_hml.tarefas t on t.id = x.tarefa where x.missao = m.codigo and x.etapa = c[3]::int and t.estado not in ('publicada', 'rejeitada', 'cancelada') and not pts_hml.d4_tentativa_encerrada(t.id)) then return jsonb_build_object('motivo', pre || 'a etapa ' || c[3] || ' já tem tarefa em curso'); end if;
   l := pts_hml.d4_liberacao(p_projeto, e->>'modulo');
   if l is null then return jsonb_build_object('motivo', pre || pts_hml.d4_fechado(p_projeto, e->>'modulo')); end if;
   if not l->'conversas' ? pd.projeto then return jsonb_build_object('motivo', pre || 'não vale para conversa do projeto ' || pd.projeto); end if;
@@ -223,6 +228,6 @@ begin
   return jsonb_strip_nulls(jsonb_build_object('contrato', 'PORTAS/2', 'executor', jsonb_build_object('aberta', m3 is null, 'motivo', m3), 'projeto', jsonb_build_object('aberta', m4 is null, 'motivo', m4),
     'vinculo', jsonb_build_object('aberta', m6 is null, 'motivo', m6), 'liberacao', l));
 end $f$;
-do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|liberacao|liberacao_.*|tarefa_(viva|antiga|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao|r09_recusa|auditor_da_tarefa|internos)$' loop
+do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|tentativa_encerrada|liberacao|liberacao_.*|tarefa_(viva|antiga|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao|r09_recusa|auditor_da_tarefa|internos)$' loop
   execute 'revoke all on function ' || r.f || ' from public, anon, authenticated, service_role'; end loop; end $p$;
 revoke all on function public.central_liberacao(text, jsonb) from public, anon, authenticated, service_role; grant execute on function public.central_liberacao(text, jsonb) to authenticated;

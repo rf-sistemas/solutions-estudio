@@ -185,3 +185,14 @@ test("P-23 · o texto da etapa não se troca: por fora do registro da Joana, nem
   const outro = pedido(b).p, alheia = b.q(`insert into joana_memoria.intencoes (protocolo, seq, finalidade, solicitante, projeto, titulo, objetivo, texto_sha256, autorizada_seq, autorizada_sha256, autorizada_por, estado, executor) values ('${outro}', 1, 'missao', '${RENATO}', 'teste', 'x', 'MISSÃO ${cod}, etapa 2 de 2: x', repeat('0', 64), 1, repeat('0', 64), 'missao', 'registrada', 'dev1-claude') returning id`); nao(boa.replace(`(intenção ${id})`, `(intenção ${alheia})`));
   b.q(`update joana_memoria.missao_etapas set estado = 'concluida' where n = 1`); const real = b.q(`select joana_memoria._missao_etapa((select id from joana_memoria.missoes where codigo = '${cod}'), 2)`); assert.ok(Number(real) > 0, "o registro verdadeiro da etapa 2 passa"); assert.equal(b.q("select count(*) from pts_hml.liberacao_tarefas"), "2");
 });
+// ---------- D3 sobre o 4111c44 ----------
+test("P-24 · nova tentativa da MESMA etapa (contorno ou «retome a missão»): passa quando a anterior terminou no ciclo; com ordem viva ou sem desfecho, não", () => {
+  const { b, t, cod } = pronta(), i = b.json(`select to_jsonb(i) from joana_memoria.intencoes i where tarefa = '${t.id}'`), rep = (s) => b.q(`set session_replication_role = replica; ${s}`);
+  const tenta = () => { b.q(`update joana_memoria.missao_etapas set estado = 'pendente', intencao = null where n = 1`); try { return b.q(`select joana_memoria._missao_etapa((select id from joana_memoria.missoes where codigo = '${cod}'), 1)`); } catch (x) { return String(x.stderr); } };
+  assert.match(tenta(), /já tem tarefa em curso/, "sem desfecho do ciclo, a etapa segue ocupada");
+  rep(`insert into pts_hml.ordens (ordem_id, para, tarefa, tipo, texto, origem, humano, selo, estado) values ('ORD-20261228-CONTORN1', 'dev1-claude', '${t.id}', 'executar', 'x', 'joana_mcp', 'x', 'x', 'em_execucao')`);
+  rep(`insert into pts_hml.ordem_atividade (ordem, agente, fase, detalhe, sessao, por) select id, 'dev1-claude', 'impedimento', 'falta material', 's', 'x' from pts_hml.ordens where ordem_id = 'ORD-20261228-CONTORN1'`);
+  rep(`insert into joana_memoria.retornos (atividade, intencao, protocolo, tarefa, ordem_codigo, agente, fase, sessao, em, origem, estado, decisao, codigo, motivo) select max(id), ${i.id}, '${i.protocolo}', '${t.id}', 'ORD-20261228-CONTORN1', 'dev1-claude', 'impedimento', 's', now(), 'gatilho', 'encerrado', 'titular', 'impedimento', 'x' from pts_hml.ordem_atividade`);
+  assert.match(tenta(), /já tem tarefa em curso/, "ordem reaberta e viva: nada em dobro"); rep(`update pts_hml.ordens set estado = 'impedida' where ordem_id = 'ORD-20261228-CONTORN1'`);
+  assert.match(tenta(), /^[0-9]+$/); assert.equal(b.q("select count(*) from pts_hml.liberacao_tarefas where etapa = 1"), "2"); assert.match(tenta(), /já tem tarefa em curso/, "a tentativa nova ocupa a etapa");
+});

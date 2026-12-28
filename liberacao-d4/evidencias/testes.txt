@@ -22,8 +22,9 @@
 ✔ P-21 · a tarefa chega à aprovação: executor entrega, auditor aprova, revisor confere e o Renato aprova, nas duas ordens de papéis
 ✔ P-22 · tarefa anterior à liberação não anda por ela: agente e Joana são recusados, só o Renato encerra
 ✔ P-23 · o texto da etapa não se troca: por fora do registro da Joana, nem a chave de serviço ocupa a etapa, e a verdadeira continua livre
-ℹ tests 23
-ℹ pass 23
+✔ P-24 · nova tentativa da MESMA etapa (contorno ou «retome a missão»): passa quando a anterior terminou no ciclo; com ordem viva ou sem desfecho, não
+ℹ tests 24
+ℹ pass 24
 ℹ fail 0
 == suíte do D1 (6064457) com a Central real · pacote dele sem mudança, sistema inteiro liberado
 ✔ E-01

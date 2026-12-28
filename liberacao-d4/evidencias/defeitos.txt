@@ -59,30 +59,32 @@ pego 57 02_encaixe_criacao P-06 ·  or exists (select 1 from pts_hml.liberacao_t
 pego 58 02_encaixe_criacao P-07 · coalesce(lib#>>'{liberacao,dados}' = 'reais', false)
 pego 59 02_encaixe_criacao P-07 · pts_hml.d4_descricao(p->>'descricao', lib)
 pego 60 02_encaixe_criacao P-02 · regexp_replace(array_to_string(pts_hml.d4_projetos(),', '),', ([^,]+)$
-pego 61 02_encaixe_criacao P-08 ·       or exists (select 1 from pts_hml.liberacao_tarefas x join
-pego 62 02_encaixe_criacao P-14 · if h <> base then
-pego 63 03_encaixe_vinculo P-10 ·  and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)
-pego 64 01_liberacao P-13 ·  and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_h
-pego 65 01_liberacao P-13 · select p_agente = l.auditor or (pts_hml.e_auditor
-pego 66 01_liberacao P-13 ·  and not p_agente = any(l.executores)) from
-pego 67 01_liberacao P-11 ·  or not exists (select 1 from pg_proc f where f.oid = to_regprocedure(
-pego 68 01_liberacao P-11 ·     or not exists (select 1 from pg_proc f where f.oid = to_regprocedu
-pego 69 04_encaixe_auditor P-13 · pts_hml.d4_r09_recusa(v_exec, v_proj)
-pego 70 01_liberacao P-17 ·  or e.id in (select g.emissor from pts_hml.agentes g where g.id = 'rev
-pego 71 01_liberacao P-21 ·     when l is not null and not exists (select 1 from pts_hml.agentes a
-pego 72 01_liberacao P-21 · and s.ativo and new.projeto = any(s.projetos)) then raise
-pego 73 01_liberacao P-22 · and not exists (select 1 from pts_hml.liberacao_tarefas x where x.tare
-pego 74 04_encaixe_auditor P-22 · if not humano and pts_hml
-pego 75 01_liberacao P-23 ·  if i is null or i->>'executor' is distinct from p_executor or positio
-pego 76 01_liberacao P-23 ·  or i->>'executor' is distinct from p_executor
-pego 77 01_liberacao P-23 ·  or position(E'\n\nOBJETIVO DA ETAPA: ' || (e->>'objetivo') || E'\n\n'
-pego 78 01_liberacao P-23 ·  and x.protocolo = m.protocolo and x.finalidade
-pego 79 01_liberacao P-23 ·  and x.estado = 'registrada' and x.tarefa is null
-pego 80 01_liberacao P-23 ·  and x.objetivo like 'MISSÃO ' || m.codigo || ', etapa ' || c[3] || '
-pego 81 01_liberacao P-07 · when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex || (p->>'aud
-pego 82 01_liberacao P-07 ·  and not pts_hml.d4_internos(new.executores || new.auditor || 'revisor
-pego 83 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
-pego 84 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
-pego 85 volta P-14 ·     execute r.definicao;
-pego 86 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
-defeitos pegos: 86 de 86
+pego 61 01_liberacao P-24 ·  and not pts_hml.d4_tentativa_encerrada(t.id)
+pego 62 01_liberacao P-24 ·      and not exists (select 1 from pts_hml.ordens o where o.tarefa = p
+pego 63 02_encaixe_criacao P-08 ·       or exists (select 1 from pts_hml.liberacao_tarefas x join
+pego 64 02_encaixe_criacao P-14 · if h <> base then
+pego 65 03_encaixe_vinculo P-10 ·  and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)
+pego 66 01_liberacao P-13 ·  and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_h
+pego 67 01_liberacao P-13 · select p_agente = l.auditor or (pts_hml.e_auditor
+pego 68 01_liberacao P-13 ·  and not p_agente = any(l.executores)) from
+pego 69 01_liberacao P-11 ·  or not exists (select 1 from pg_proc f where f.oid = to_regprocedure(
+pego 70 01_liberacao P-11 ·     or not exists (select 1 from pg_proc f where f.oid = to_regprocedu
+pego 71 04_encaixe_auditor P-13 · pts_hml.d4_r09_recusa(v_exec, v_proj)
+pego 72 01_liberacao P-17 ·  or e.id in (select g.emissor from pts_hml.agentes g where g.id = 'rev
+pego 73 01_liberacao P-21 ·     when l is not null and not exists (select 1 from pts_hml.agentes a
+pego 74 01_liberacao P-21 · and s.ativo and new.projeto = any(s.projetos)) then raise
+pego 75 01_liberacao P-22 · and not exists (select 1 from pts_hml.liberacao_tarefas x where x.tare
+pego 76 04_encaixe_auditor P-22 · if not humano and pts_hml
+pego 77 01_liberacao P-23 ·  if i is null or i->>'executor' is distinct from p_executor or positio
+pego 78 01_liberacao P-23 ·  or i->>'executor' is distinct from p_executor
+pego 79 01_liberacao P-23 ·  or position(E'\n\nOBJETIVO DA ETAPA: ' || (e->>'objetivo') || E'\n\n'
+pego 80 01_liberacao P-23 ·  and x.protocolo = m.protocolo and x.finalidade
+pego 81 01_liberacao P-23 ·  and x.estado = 'registrada' and x.tarefa is null
+pego 82 01_liberacao P-23 ·  and x.objetivo like 'MISSÃO ' || m.codigo || ', etapa ' || c[3] || '
+pego 83 01_liberacao P-07 · when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex || (p->>'aud
+pego 84 01_liberacao P-07 ·  and not pts_hml.d4_internos(new.executores || new.auditor || 'revisor
+pego 85 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
+pego 86 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
+pego 87 volta P-14 ·     execute r.definicao;
+pego 88 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
+defeitos pegos: 88 de 88
