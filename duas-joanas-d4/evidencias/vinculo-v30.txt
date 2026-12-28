@@ -1,0 +1,18 @@
+versão testada: JOANA-INTEGRAL/1.8.3-r9+registros2-escopo1+jj4+missao1+cont1-TST
+✔ VJ-00 a função sob teste é a pasta encaixada
+✔ VJ-01 começa no ChatGPT, continua no Estúdio e volta, sem repetir contexto
+✔ VJ-02 a nativa conduz sozinha: a instrução vai em toda resposta ao titular, antes da anotação de memória
+✔ VJ-03 a decisão registrada no ChatGPT não autoriza ordem: só a mensagem do Renato no Estúdio (escolha dele de 28/12)
+✔ VJ-04 ordem aberta do assunto aparece nas duas pontas, lida agora na Central
+✔ VJ-05 sem duplicidade: resposta perdida, título parecido, duas chamadas juntas e mensagem reentregue
+✔ VJ-06 assunto errado não recebe anotação: mensagem sem relação, título empatado, assunto encerrado e frase curta de outra conversa
+✔ VJ-07 encerrar vale nas duas pontas, só com comando claro, e pode ser reaberto
+✔ VJ-08 regra permanente continua dependendo do Renato: vira proposta pendente, uma vez só
+✔ VJ-09 privacidade: outra pessoa não recebe nem altera assunto, e a conversa dela não vai ao ChatGPT
+✔ VJ-10 permissões: só o serviço chama a porta; login de outro papel ou desligado, não; registro não muda nem some
+✔ VJ-11 senha e chave não entram, por nenhuma das pontas; commit pode
+✔ VJ-12 desligado, porta ausente ou fora do ar: o pedido ao modelo é idêntico ao de hoje e a resposta sai; falha ao anotar não desfaz a resposta
+✔ VJ-13 instalar, repetir e voltar: repetir PARA; a volta deixa o banco idêntico e guarda os registros
+acréscimo máximo (caracteres): 7333
+✔ VJ-14 tamanho: com muitos assuntos longos, o acréscimo ao pedido fica limitado
+15 ok, 0 falhas

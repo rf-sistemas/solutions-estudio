@@ -1,0 +1,36 @@
+✔ CJ-01 conversa nova: a Joana recebe a conversa anterior e entende 'continue' sem o Renato repetir (sem a peça, não recebe)
+✔ CJ-02 decisão dita na conversa vira proposta sozinha, só vale depois da aprovação, e aí vale em conversa nova e no ChatGPT
+✔ CJ-03 o que o ChatGPT registrou chega ao Estúdio: memória de outro projeto, demanda, e a busca alcança os outros projetos
+✔ CJ-04 sem duplicidade: reentrega, mesma ideia em outra conversa, no ChatGPT, e as duas pontas ao mesmo tempo
+✔ CJ-05 mudança de decisão nunca é tratada como repetição: cor, número e negação
+✔ CJ-06 só o que é durável: pergunta, hipótese, comando, andamento e conversa não viram proposta; frase clara vira mesmo se o modelo não anotar
+✔ CJ-07 o modelo não inventa memória: sem a frase do Renato não entra; número que ele não disse cai; senha não entra; escopo inexistente vira o do pedido
+✔ CJ-08 outra pessoa: mesmo pedido ao modelo de hoje, a continuidade não acrescenta nada e nada é proposto
+✔ CJ-09 desligada, porta ausente ou fora do ar: o pedido ao modelo é idêntico ao da função publicada
+✔ CJ-10 a tela nunca mostra a anotação: marca partida em pedaços, resposta só com anotação e anotação cortada
+✔ CJ-11 comando ao D1 segue igual: uma tarefa, uma ordem, um disparo; a conversa anterior não autoriza nada
+✔ CJ-12 pergunta curta que continua o assunto busca também pela mensagem anterior
+✔ CJ-13 falha ao registrar é dita, não escondida; uma resposta perdida é repetida sem duplicar
+✔ CJ-14 permissões: só o serviço usa a porta; a trilha não muda; a Joana não aprova
+✔ CJ-15 instalar, repetir e voltar: repetir PARA; a volta deixa o banco idêntico e preserva as propostas do Renato
+✔ CJ-16 orçamento: com muita memória e conversa longa o acréscimo ao pedido fica limitado
+✔ CJ-17 fala real do Renato (HML, só leitura): perguntas, testes e comandos dele não viram proposta pela rede de segurança
+✔ PV-01 o vazamento existe hoje e acaba com o isolamento: outra pessoa do mesmo projeto não recebe conversa, memória, demanda nem painel do Renato
+✔ PV-02 vale também para o titular: a conversa de outra pessoa não chega a ele pela Joana do Estúdio nem pela do ChatGPT
+✔ PV-03 cada um recupera o que é seu, e só o seu, em conversa nova
+✔ PV-04 identidade não se falsifica: sem pedido, pedido trocado, login desligado ou de outro papel e lista de projetos não abrem nada
+✔ PV-05 autorização do dono abre só o que foi autorizado e a revogação fecha na hora
+✔ PV-06 só o dono autoriza: ninguém libera o que é de outro, nem para si; o registro não se altera
+✔ PV-07 projeto: a busca da conversa não atravessa projeto, e a autorização de um projeto não abre outro
+✔ PV-08 permissão retirada: quem perde o acesso ao projeto deixa de receber até o próprio histórico
+✔ PV-09 as 108 memórias: nenhuma muda ao instalar, reinstalar e voltar, e o titular continua recebendo as mesmas nas duas pontas
+✔ PV-10 instalar e voltar: cada porta volta idêntica; repetir não muda nada; autorizações dadas ficam guardadas
+✔ PV-11 próxima versão do D1: se ela regravar uma porta sem a trava, a conferência acusa, e aplicar o arquivo de novo corrige só essa porta
+✔ PV-12 porta mudada além do reconhecível: PARAR, e nada fica pela metade
+✔ PV-13 matriz: 3 pessoas, todas as fontes e todas as leituras; cada segredo só chega a quem a regra permite, antes e depois de autorizar e revogar
+✔ PV-14 a função publicada hoje, com o isolamento instalado antes dela: nada vaza; só o painel fica indisponível até a função nova
+✔ PV-15 sem duplicidade nem captura para quem não é o titular, e a proposta do titular não revela nem mistura conversa alheia
+✔ PV-16 tempo: com 108 memórias e 3.000 conversas, a busca com isolamento continua rápida
+✔ PV-17 a função: a identidade vai em toda leitura de painel e busca, e o que veio do modelo ou da conversa não a troca
+✔ PV-18 autorização não sobrevive à perda do acesso: projeto, conversa e global fecham na hora, sem fechar o que segue valendo; revogar sem acesso fica registrado
+35 ok, 0 falhas
