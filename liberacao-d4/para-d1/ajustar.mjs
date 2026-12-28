@@ -6,6 +6,7 @@ const pasta = process.argv[2], T = {
     ["_missao_caminho(p_conversa text, p_projeto text, p_executor text, p_repo text default null)", "_missao_caminho(p_conversa text, p_projeto text, p_executor text, p_repo text default null, p_modulo text default null)"],
     ["'projeto_conversa', p_conversa));", "'projeto_conversa', p_conversa, 'modulo', p_modulo));   -- PORTAS/2"],
     ["ok := provado or p_executor in ('dev1-claude', 'desenvolvedor-2') or coalesce((d4 #>> '{executor,aberta}')::boolean, false);", "ok := provado or coalesce((d4 #>> '{executor,aberta}')::boolean, p_executor in ('dev1-claude', 'desenvolvedor-2'));"],
+    ["and not pts_hml.e_auditor(p_executor);", "and not pts_hml.e_auditor(p_executor);\n  if not ok and to_regprocedure('pts_hml.d4_r09_recusa(text,text)') is not null then ok := not pts_hml.d4_r09_recusa(p_executor, p_projeto); end if;   -- PORTAS/2: executor nomeado pela liberação"],
     ["atr->>'executor', ctx->>'repo');", "atr->>'executor', ctx->>'repo', ctx->>'modulo');"],
     ["joana_memoria._missao_caminho(text, text, text, text), joana", "joana_memoria._missao_caminho(text, text, text, text, text), joana"]],
   "sql/c1_c3_encaixe_missao.sql": [

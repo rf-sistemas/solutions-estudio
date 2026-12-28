@@ -9,7 +9,7 @@ cat > "$J/lista" <<'L'
 01_liberacao~03~if tg_op in ('DELETE', 'TRUNCATE') then~if tg_op = 'TRUNCATE' then
 01_liberacao~03~if tg_op in ('DELETE', 'TRUNCATE') then~if tg_op = 'DELETE' then
 01_liberacao~03~from public, anon, authenticated, service_role; grant execute~from public; grant execute on function public.central_liberacao(text, jsonb) to service_role; grant execute
-01_liberacao~03~|fechado|descricao|vinculo_missao)$'~|descricao|vinculo_missao)$'
+01_liberacao~03~|fechado|descricao|vinculo_missao|r09~|descricao|vinculo_missao|r09
 01_liberacao~04~when coalesce(pr.repo, '') = '' or~when
 01_liberacao~04~when p->>'repositorio' is distinct from pr.repo then~when false then
 01_liberacao~04~when md is null and p->>'sistema_inteiro' is distinct from 'true' then~when false then
@@ -60,6 +60,12 @@ cat > "$J/lista" <<'L'
 02_encaixe_criacao~08~      or exists (select 1 from pts_hml.liberacao_tarefas x join~      or false and exists (select 1 from pts_hml.liberacao_tarefas x join
 02_encaixe_criacao~14~if h <> base then~if false then
 03_encaixe_vinculo~10~ and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)~ and pj.projeto <> 'mr'
+01_liberacao~13~ and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_hml.d4_executores(p_projeto)))~)
+01_liberacao~13~select p_agente = l.auditor or (pts_hml.e_auditor~select (pts_hml.e_auditor
+01_liberacao~13~ and not p_agente = any(l.executores)) from~) from
+01_liberacao~11~ or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.registrar_evento~ or false and not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.registrar_evento
+01_liberacao~11~    or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.criar_tarefa~    or false and not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.criar_tarefa
+04_encaixe_auditor~13~pts_hml.d4_r09_recusa(v_exec, v_proj)~pts_hml.e_auditor(v_exec)
 volta~14~if exists (select 1 from pts_hml.liberacoes where revogado_em is null) or exists~if exists
 volta~08~ or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa_viva(l.projeto)) then~ then
 volta~14~    execute r.definicao;~
@@ -68,6 +74,6 @@ L
 # PARTE=1/2 ou 2/2 divide a lista em duas execuções ao mesmo tempo
 um() { i=$1; l=$(awk -v n="$i" "NR==n" "$J/lista"); D=$J/$i; cp -r "$AQ/sql" "$D"; IFS='~' read -r a t de para <<< "$l"
   if [ "$i" != 0 ]; then node -e 'const fs=require("fs"),[f,d,p]=process.argv.slice(1);let s=fs.readFileSync(f,"utf8");const k=s.split(d).length-1;if(k!==1){console.log(k);process.exit(3)}fs.writeFileSync(f,s.replace(d,()=>p))' "$D/$a.sql" "$de" "$para" > "$D/k" || { echo "INVÁLIDO $i $a: o trecho casou $(cat "$D/k") vez(es) · ${de:0:60}"; return; }; else t=; fi
-  createdb -T d1l "m$i"; for f in 01_liberacao 02_encaixe_criacao 03_encaixe_vinculo; do psql -X -q -v ON_ERROR_STOP=1 -d "m$i" -f "$D/$f.sql" > "$D/log" 2>&1 || { echo "INVÁLIDO $i $a: não instala · $(grep -m1 ERROR "$D/log")"; return; }; done
+  createdb -T d1l "m$i"; for f in 01_liberacao 02_encaixe_criacao 03_encaixe_vinculo 04_encaixe_auditor; do psql -X -q -v ON_ERROR_STOP=1 -d "m$i" -f "$D/$f.sql" > "$D/log" 2>&1 || { echo "INVÁLIDO $i $a: não instala · $(grep -m1 ERROR "$D/log")"; return; }; done
   if SQL=$D BASE=m$i node --test ${t:+--test-name-pattern="^P-$t"} "$AQ/testes/portas.test.mjs" > "$D/log" 2>&1; then [ "$i" = 0 ] && echo "ok 0 controle sem defeito passa" || echo "ESCAPOU $i $a P-$t · ${de:0:70}"; else [ "$i" = 0 ] && echo "FALHOU o controle" || echo "pego $i $a P-$t · ${de:0:70}"; fi; }
 export -f um; export J; N=$(wc -l < "$J/lista"); seq 0 "$N" | awk -v p="${PARTE:-1/1}" -v so=",${SO:-}," 'BEGIN{split(p,a,"/")} $1%a[2]==a[1]-1 && (so==",," || index(so, "," $1 ","))' | xargs -P 4 -I{} bash -c 'um {}' | sort -k2n > "$J/saida"; cat "$J/saida"; echo "defeitos pegos: $(grep -c '^pego' "$J/saida") de $(seq 1 "$N" | awk -v p="${PARTE:-1/1}" 'BEGIN{split(p,a,"/")} $1%a[2]==a[1]-1' | wc -l)"

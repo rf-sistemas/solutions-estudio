@@ -11,7 +11,7 @@
 ✔ P-10 · vínculo: só a tarefa nascida da missão ativa desta conversa; sol numa conversa do teste segue recusado
 ✔ P-11 · d4_pode confere módulo, conversa, executor, emissor, auditor e se as funções publicadas são as daqui
 ✔ P-12 · d4_pode é só leitura e entrada vazia ou estranha fica fechada, sem erro
-✔ P-13 · a R-PTS-09 continua valendo: liberar o D3 como executor não passa por cima dela
+✔ P-13 · decisão do Renato (D3 executa a NAFS, D1 audita): vale só no sistema liberado; em teste, sol e iap o D3 segue só auditor
 ✔ P-14 · instalar em base diferente ou duas vezes PARA sem mudar nada; a volta repõe o original e guarda o registro do Renato
 ✔ P-15 · revogação simultânea não deixa tarefa passar: quem cria espera, e perde
 ✔ P-16 · com o ajuste do D1, executor e auditor vêm da liberação; sem ele, competência divergente é recusada, nunca troca em silêncio

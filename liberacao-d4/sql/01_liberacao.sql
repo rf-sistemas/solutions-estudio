@@ -61,6 +61,13 @@ create function pts_hml.d4_executores(p_projeto text) returns text[] language sq
   select coalesce((select array_agg(distinct v order by v) from pts_hml.liberacoes l, unnest(l.executores) v where l.projeto = p_projeto and l.revogado_em is null and l.expira_em > now()),
     array['motor-solutions', 'ia-propria', 'desenvolvedor-2', 'dev1-claude']) $f$;
 
+-- R-PTS-09 por sistema: auditor independente não executa, salvo onde a liberação do Renato o nomeia executor (e aí o auditor é outro)
+create function pts_hml.d4_r09_recusa(p_agente text, p_projeto text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
+  select pts_hml.e_auditor(p_agente) and not (p_projeto = any(pts_hml.d4_projetos()) and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_hml.d4_executores(p_projeto))) $f$;
+-- quem fala como auditoria independente numa tarefa: o auditor da liberação dela; os auditores de sempre, menos quem ela nomeia executor
+create function pts_hml.d4_auditor_da_tarefa(p_agente text, p_tarefa text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
+  select coalesce((select p_agente = l.auditor or (pts_hml.e_auditor(p_agente) and not p_agente = any(l.executores)) from pts_hml.liberacao_tarefas x join pts_hml.liberacoes l on l.id = x.liberacao where x.tarefa = p_tarefa), pts_hml.e_auditor(p_agente)) $f$;
+
 -- P-1, P-3 e P-4: em sistema liberado, tarefa só nasce de ETAPA PENDENTE de missão ATIVA do titular, com executor, auditor, módulo e conversa da liberação.
 -- Uma regra só para a criação pela Joana (recusa com texto) e para qualquer outro caminho (gatilho da tabela). Nulo = projeto da regra antiga
 create function pts_hml.d4_tarefa_avaliar(p_emissor text, p_projeto text, p_executor text, p_descricao text) returns jsonb language plpgsql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
@@ -174,7 +181,8 @@ declare ex text := p->>'executor'; pj text := p->>'projeto'; cv text := p->>'pro
 begin
   select prosrc into criar from pg_proc where oid = to_regprocedure('public.pts_hml_joana(text,jsonb)'); select prosrc into canal from pg_proc where oid = to_regprocedure('public.estudio_joana(text,jsonb)');
   if not base then l := pts_hml.d4_liberacao(pj, nullif(btrim(p->>'modulo'), '')); fe := 'sistema ' || left(pj, 40) || ': ' || pts_hml.d4_fechado(pj, p->>'modulo'); end if;
-  velha := case when not base and (coalesce(position('pts_hml.d4_tarefa_avaliar(' in criar), 0) = 0 or not exists (select 1 from pg_trigger g where g.tgrelid = 'pts_hml.tarefas'::regclass and g.tgname = 'd4_tarefa_liberada' and g.tgenabled in ('O', 'A'))) then 'a criação de tarefa publicada não é a de PORTAS/2' end;
+  velha := case when not base and (coalesce(position('pts_hml.d4_tarefa_avaliar(' in criar), 0) = 0 or not exists (select 1 from pg_trigger g where g.tgrelid = 'pts_hml.tarefas'::regclass and g.tgname = 'd4_tarefa_liberada' and g.tgenabled in ('O', 'A'))
+    or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.criar_tarefa(text,text,jsonb,text)') and position('pts_hml.d4_r09_recusa(' in f.prosrc) > 0) or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.registrar_evento(text,text,integer,text,timestamptz,jsonb,text)') and position('pts_hml.d4_auditor_da_tarefa(' in f.prosrc) > 0)) then 'a criação de tarefa publicada não é a de PORTAS/2' end;
   -- 3 · executor
   m3 := case when ex is null then 'executor não informado' when l is null and not ex = any(pts_hml.d4_executores('teste')) then 'a Central não aceita ' || left(ex, 40) || ' como executor'
     when l is not null and not l->'executores' ? ex then left(ex, 40) || ' não é executor na liberação do sistema ' || pj when l is not null then velha end;
@@ -194,6 +202,6 @@ begin
   return jsonb_strip_nulls(jsonb_build_object('contrato', 'PORTAS/2', 'executor', jsonb_build_object('aberta', m3 is null, 'motivo', m3), 'projeto', jsonb_build_object('aberta', m4 is null, 'motivo', m4),
     'vinculo', jsonb_build_object('aberta', m6 is null, 'motivo', m6), 'liberacao', l));
 end $f$;
-do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|liberacao|liberacao_.*|tarefa_(viva|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao)$' loop
+do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|liberacao|liberacao_.*|tarefa_(viva|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao|r09_recusa|auditor_da_tarefa)$' loop
   execute 'revoke all on function ' || r.f || ' from public, anon, authenticated, service_role'; end loop; end $p$;
 revoke all on function public.central_liberacao(text, jsonb) from public, anon, authenticated, service_role; grant execute on function public.central_liberacao(text, jsonb) to authenticated;

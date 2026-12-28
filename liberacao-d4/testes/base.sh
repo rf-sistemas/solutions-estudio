@@ -19,6 +19,6 @@ for f in hml-28-12 bordas recusas-hml projetos; do p hml "$X/d1/bancada/$f.sql";
 # d1 = pacote do D1 como está; d1l = com o ajuste de para-d1/ (módulo no caminho; executor e auditor da liberação)
 cp -r "$X/d1" "$X/d1l"; node "$AQ/para-d1/ajustar.mjs" "$X/d1l" > /dev/null; SQL=${SQL:-$AQ/sql}
 for k in d1 d1l; do createdb -T hml $k; for f in c1_entendimento c2_c3_coordenacao c1_c3_caminho c1_c3_encaixe_missao; do p $k "$X/$k/sql/$f.sql"; done; p $k "$X/$k/testes/preparo.sql"; done
-createdb -T d1 portas_sem_ajuste; createdb -T d1l portas; for b in portas_sem_ajuste portas; do for f in 01_liberacao 02_encaixe_criacao 03_encaixe_vinculo; do p $b "$SQL/$f.sql"; done; p $b "$AQ/testes/ajuda.sql"; done
+createdb -T d1 portas_sem_ajuste; createdb -T d1l portas; for b in portas_sem_ajuste portas; do for f in 01_liberacao 02_encaixe_criacao 03_encaixe_vinculo 04_encaixe_auditor; do p $b "$SQL/$f.sql"; done; p $b "$AQ/testes/ajuda.sql"; done
 node "$X/d1/funcao/encaixar.mjs" "$X/v30" "$X/fn" > /dev/null
 export X AQ SQL

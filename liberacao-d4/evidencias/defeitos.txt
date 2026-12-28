@@ -5,7 +5,7 @@ pego 3 01_liberacao P-03 · old.revogado_em is not null or to_jsonb(new)
 pego 4 01_liberacao P-03 · if tg_op in ('DELETE', 'TRUNCATE') then
 pego 5 01_liberacao P-03 · if tg_op in ('DELETE', 'TRUNCATE') then
 pego 6 01_liberacao P-03 · from public, anon, authenticated, service_role; grant execute
-pego 7 01_liberacao P-03 · |fechado|descricao|vinculo_missao)$'
+pego 7 01_liberacao P-03 · |fechado|descricao|vinculo_missao|r09
 pego 8 01_liberacao P-04 · when coalesce(pr.repo, '') = '' or
 pego 9 01_liberacao P-04 · when p->>'repositorio' is distinct from pr.repo then
 pego 10 01_liberacao P-04 · when md is null and p->>'sistema_inteiro' is distinct from 'true' then
@@ -56,8 +56,14 @@ pego 54 02_encaixe_criacao P-02 · regexp_replace(array_to_string(pts_hml.d4_pro
 pego 55 02_encaixe_criacao P-08 ·       or exists (select 1 from pts_hml.liberacao_tarefas x join
 pego 56 02_encaixe_criacao P-14 · if h <> base then
 pego 57 03_encaixe_vinculo P-10 ·  and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id)
-pego 58 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
-pego 59 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
-pego 60 volta P-14 ·     execute r.definicao;
-pego 61 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
-defeitos pegos: 61 de 61
+pego 58 01_liberacao P-13 ·  and p_projeto not in ('teste', 'sol', 'iap') and p_agente = any(pts_h
+pego 59 01_liberacao P-13 · select p_agente = l.auditor or (pts_hml.e_auditor
+pego 60 01_liberacao P-13 ·  and not p_agente = any(l.executores)) from
+pego 61 01_liberacao P-11 ·  or not exists (select 1 from pg_proc f where f.oid = to_regprocedure(
+pego 62 01_liberacao P-11 ·     or not exists (select 1 from pg_proc f where f.oid = to_regprocedu
+pego 63 04_encaixe_auditor P-13 · pts_hml.d4_r09_recusa(v_exec, v_proj)
+pego 64 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado_em is null)
+pego 65 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
+pego 66 volta P-14 ·     execute r.definicao;
+pego 67 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
+defeitos pegos: 67 de 67
