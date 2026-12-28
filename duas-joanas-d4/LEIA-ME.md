@@ -41,7 +41,7 @@ A mensagem é ligada a um assunto pelo código, pelo título (2 palavras e 60% d
 | Sondas do D3 sem alteração, com a v30 (`sondas-d3.txt`) | 11 de 12; a SV-11 é da C1–C3 (abaixo) |
 | Vínculo com a v21 e com a v30, a publicada no HML em 28/12 | 25 de 25 em cada uma |
 | MCP v32 inteiro no Deno, pelo código e pela entrada fixada | 4 de 4 em cada uma |
-| Defeitos plantados | @@DEF@@ pegos |
+| Defeitos plantados | 69 de 69 pegos |
 | Conversas e privacidade de `continuidade-d4` sobre o banco com o vínculo | 35 de 35 |
 
 **Prova conjunta.** O banco é o espelho do HML com as peças instaladas até 28/12, lidas do git por commit; 48 funções do caminho são conferidas com o HML por md5 antes de rodar. O pedido é feito só no Estúdio, em português comum:

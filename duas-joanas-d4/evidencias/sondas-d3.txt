@@ -1,0 +1,30 @@
+· SV-01 ordem emitida; assuntos criados: 1
+✔ SV-01 trabalho começado só no Estúdio (tarefa e ordem reais) vira assunto das duas
+✔ SV-02 pergunta citando um assunto encerrado não o reabre
+· SV-03 acréscimo (caracteres): 5179
+✔ SV-03 acréscimo ao pedido com um assunto cheio (5 registros com 10 decisões e 10 pendências) fica perto dos 7 mil declarados
+· SV-04 ordens atribuídas ao assunto da etiqueta: 0
+✔ SV-04 ordem de outro trabalho da mesma conversa não aparece como ordem aberta deste assunto
+· SV-05 passaram: 
+✔ SV-05 dado sensível sem a palavra-chave ou sem dígito é recusado
+· SV-06 recusados: 
+✔ SV-06 identificador comum de trabalho (UUID, sha256, nome de arquivo ou ramo) não é tomado por senha
+· SV-07 resposta: {"gravado":true,"memoria":[{"item":1,"texto":"Relatório semanal fecha sempre no domingo à noite.","status":201,"situacao":"pendente de aprovação do Renato no Estúdio"}]}
+✔ SV-07 regra nova num registro de resto igual não se perde
+· SV-08 linha do assunto: · Nenhuma ordem aberta agora neste assunto.
+✔ SV-08 a conclusão da ordem (retorno da Central) aparece no assunto
+✔ SV-10 decisão escrita no ChatGPT + 'Prossiga.' ou 'Siga com o que foi decidido' no Estúdio não emite ordem
+· SV-11 ferramentas oferecidas ao modelo: [] | registros novos: 0
+✖ SV-11 pedido em português comum, com o vínculo ligado, vira trabalho (autonomia pedida)
+· SV-12 texto: false false
+✔ SV-12 autoria: registro sem frase do Renato chega à nativa sem ser chamado de decisão dele
+✔ SV-13 'Encerre o assunto' com condição não encerra
+ℹ tests 12
+ℹ suites 0
+ℹ pass 11
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22882.595638
+

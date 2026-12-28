@@ -13,6 +13,18 @@ versão testada: JOANA-INTEGRAL/1.8.3-r9+registros2-escopo1+jj3-TST
 ✔ VJ-11 senha e chave não entram, por nenhuma das pontas; commit pode
 ✔ VJ-12 desligado, porta ausente ou fora do ar: o pedido ao modelo é idêntico ao de hoje e a resposta sai; falha ao anotar não desfaz a resposta
 ✔ VJ-13 instalar, repetir e voltar: repetir PARA; a volta deixa o banco idêntico e guarda os registros
-acréscimo máximo (caracteres): 7333
+acréscimo máximo (caracteres): 5270
 ✔ VJ-14 tamanho: com muitos assuntos longos, o acréscimo ao pedido fica limitado
-15 ok, 0 falhas
+✔ VJ-15 V-1: pedido feito só no Estúdio abre o assunto, com a tarefa e a ordem dele, e o ChatGPT passa a ver
+✔ VJ-16 V-1: trabalho de assunto que já existe entra nele (título ou código); com código em frase que o exclui, abre outro
+✔ VJ-17 V-2: ordem de outro trabalho da mesma conversa fica no assunto dela, nunca no vizinho
+acréscimo com tudo cheio (caracteres): 5208
+✔ VJ-18 V-3: limite no texto inteiro, com assunto cheio, tarefas e outros assuntos; corte aparece como corte
+✔ VJ-19 V-4: citar ou perguntar não muda a situação; só comando claro e sem condição
+✔ VJ-20 V-5: última ordem e resultado nas duas pontas: concluída, impedida e parecer da auditoria
+✔ VJ-21 V-6: sensível pelo formato, com ou sem a palavra; identificador e frase comum de trabalho passam
+✔ VJ-22 V-7: o que veio do ChatGPT chega como registrado lá, com data e confirmação antes de agir; a frase dele no Estúdio chega como dele
+✔ VJ-23 V-8: regra nova com o resto igual é gravada uma vez; repetir igual não duplica
+✔ VJ-24 lista do isolamento: com a porta avaliada, ok; outra versão da porta, PARA; a volta deixa igual
+✔ VJ-25 missão registrada por esta mensagem, ou pelo «sim» seguinte, abre o assunto e traz todas as etapas dela, inclusive as que nascerem depois
+26 ok, 0 falhas
