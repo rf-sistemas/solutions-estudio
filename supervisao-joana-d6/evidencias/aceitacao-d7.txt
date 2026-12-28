@@ -1,3 +1,4 @@
+Medido no commit 1e1dffd, sobre o conjunto 78efead. Não foi repetido no commit seguinte.
 Casos do D7 (f010491) sem mudar um caso; mudam só o adaptador e a bancada (ver LEIA-ME). 13 de 22 com o D2 desligado e 13 de 22 com ele habilitado (na ce5a445: 5 e 10).
 Reprovados: SA-01 a SA-04 (na lista, por decisão do D4) e SA-05 do D1 (pede 23 min; o D4 fixou 75).
 == D2 habilitado

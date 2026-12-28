@@ -1,6 +1,8 @@
 ✔ 'não precisa de merge' vira decisão dele: pego por SA-26
 ✔ Joana informada sem inscrição se perde: pego por SA-32
 ✔ Joana não é informada: pego por SA-32
+✔ a missão não volta com o contorno ligado: pego por SA-40
+✔ a missão volta antes da entrega: pego por SA-(17|40)
 ✔ aceita ordem diferente da reservada: pego por SA-10
 ✔ agente calado recebe investigação: pego por SA-33
 ✔ agente desligado é chamado: pego por SA-11
@@ -9,6 +11,7 @@
 ✔ auditor investiga: pego por SA-36
 ✔ autor da entrega investiga a auditoria: pego por SA-18
 ✔ avisa a ordem calada antes da hora: pego por SA-06
+✔ cadastro sem texto e a investigação sai assim mesmo: pego por SA-36
 ✔ chave do agente parado não funciona: pego por SA-13
 ✔ citar o Renato vira decisão dele: pego por SA-26
 ✔ decisão aberta ignorada: pego por SA-13
@@ -17,6 +20,7 @@
 ✔ duas linhas de diagnóstico valem: pego por SA-12
 ✔ escolha não pergunta a permissão: pego por SA-36
 ✔ fala em parar é ignorada: pego por SA-23
+✔ fecha o caso antes de a missão voltar: pego por SA-40
 ✔ fecha o caso com a missão parada e o contorno ligado: pego por SA-28
 ✔ ignora FALTA_DE tecnico: pego por SA-26
 ✔ ignora FALTA_DE titular: pego por SA-26
@@ -35,13 +39,15 @@
 ✔ ordem calada e investigada fica sem aviso: pego por SA-06
 ✔ ordem calada não fecha quando anda: pego por SA-31
 ✔ ordem calada só vira caso aos 120 min: pego por SA-06
+✔ ordem calada vai a quem só diagnostica: pego por SA-36
 ✔ ordem calada é tratada como parada: pego por SA-06
-✔ ordem de quem só diagnostica sai sem a proibição: pego por SA-36
 ✔ ordem reaberta não reabre a janela que fechou: pego por SA-29
 ✔ porta sem segredo: pego por SA-10
 ✔ reaberta esquecida fica calada: pego por SA-16
 ✔ reabre com outra ordem na tarefa: pego por SA-15
+✔ reabre o que o contorno já levou ao titular: pego por SA-40
 ✔ reabre o que o contorno já substituiu: pego por SA-27
+✔ reabre o que o titular mandou retomar: pego por SA-40
 ✔ reabre sem espera: pego por SA-03
 ✔ recusado pela Central é chamado sem parar: pego por SA-34
 ✔ reserva dupla: pego por SA-10
@@ -50,9 +56,11 @@
 ✔ sem limite de recuperações: pego por SA-14
 ✔ sem limite diário: pego por SA-14
 ✔ só D1 e D2 investigam: pego por SA-34
+✔ texto da investigação não é o do cadastro: pego por SA-36
 ✔ texto do agente com colchetes: pego por SA-22
+✔ texto do cadastro ganha uma linha: pego por SA-36
 ✔ validade ignorada: pego por SA-05
 ✔ veto ignorado: pego por SA-08|^SA-09
-defeitos: 55 pegos, 0 não pegos
+defeitos: 63 pegos, 0 não pegos
 
-Na primeira passada, 3 não eram pegos. Dois casos foram reforçados (SA-29 e SA-36) e um defeito saiu da lista porque a limpeza do texto da Central já o impede.
+Na primeira passada, 'fecha o caso antes de a missão voltar' não era pego: a SA-40 foi reforçada.

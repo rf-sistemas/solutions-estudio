@@ -1,3 +1,4 @@
+Medido no commit 1e1dffd, sobre o conjunto 78efead. Não foi repetido no commit seguinte.
 antes: 100 ok, 10 falhas
 depois: 100 ok, 11 falhas
 73a74

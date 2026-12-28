@@ -2,9 +2,9 @@
 # LABORATÓRIO (PG16 descartável, só socket local; nada alcança o real). SOLUTIONS_TESTS=<clone privado de rf-sistemas/solutions-tests>
 # Apoio de testes: a bancada do D2 (87ce8d0). Banco: o espelho do HML do D8 (b66906f) com os dados fictícios da bancada e as peças instaladas até 28/12 (d1496651), montado como na prova conjunta do D4 (95bb651);
 #   a lista de md5 do D4 e a daqui conferem as funções do caminho com o HML. Uma diferente = PARA. Nada privado é gravado neste repositório, que é público.
-# Função: v30 publicada (cópia do D4) → C1–C3 → vínculo do D4 → supervisão. Bancos: s_v30 = HML + supervisão · s_tudo = HML + conjunto da autonomia do D4 (78efead, o pacote único: C1–C3, contorno, ordem de outra via, 429 do D3, liberação por sistema, uma sessão por ordem, vínculo) + supervisão (b_* = os mesmos sem ela)
+# Função: v30 publicada (cópia do D4) → C1–C3 → vínculo do D4 → supervisão. Bancos: s_v30 = HML + supervisão · s_tudo = HML + conjunto da autonomia do D4 (33ce243, o pacote único: C1–C3, contorno, ordem de outra via, 429 do D3, liberação por sistema, uma sessão por ordem, vínculo) + supervisão (b_* = os mesmos sem ela)
 # D4_REF=<commit> troca a versão do D4
-AQS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); SUP=$(cd "$AQS/.." && pwd); RGS=$(git -C "$AQS" rev-parse --show-toplevel); SHA_D2=87ce8d0 PEC=d1496651 ESP=b66906f C1C3=${C1C3:-78efead} D4_REF=${D4_REF:-95bb651} CAD=ebcb953
+AQS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); SUP=$(cd "$AQS/.." && pwd); RGS=$(git -C "$AQS" rev-parse --show-toplevel); SHA_D2=87ce8d0 PEC=d1496651 ESP=b66906f C1C3=${C1C3:-33ce243} D4_REF=${D4_REF:-95bb651} CAD=5d84256
 export SOLUTIONS_TESTS=${SOLUTIONS_TESTS:-$(dirname "$RGS")/solutions-tests}
 for s in $SHA_D2 $PEC $D4_REF; do git -C "$RGS" cat-file -e $s^{commit} 2>/dev/null || { echo "FALTA o commit $s: git fetch origin (todos os ramos, histórico inteiro)"; exit 1; }; done
 for s in $ESP $C1C3 $CAD; do git -C "$SOLUTIONS_TESTS" cat-file -e $s^{commit} 2>/dev/null || { echo "FALTA o commit $s em SOLUTIONS_TESTS"; exit 1; }; done

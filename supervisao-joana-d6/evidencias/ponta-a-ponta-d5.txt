@@ -1,3 +1,4 @@
+Medido no commit 1e1dffd, sobre o conjunto 78efead. Não foi repetido no commit seguinte.
 Prova do D5 (60e4f46) sem mudar um caso, com a supervisão no lugar do dublê, ligada em "agir", e o contorno ligado depois dela. Igual com retomar_missao ligada e desligada.
 instalado: d3-apos-429-d6/sql/instalar @22c9c7ed
 instalado: liberacao-d4/sql/01_liberacao @f6dfb35

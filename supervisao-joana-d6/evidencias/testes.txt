@@ -1,4 +1,4 @@
-== v30 como no HML de 28/12 + supervisão
+== v30 como no HML de 28/12 + supervisão (na SA-39 e na SA-40, que são sobre o conjunto, nada a conferir aqui)
 ✔ SA-01 impedimento técnico do D1: o D2 investiga em tarefa própria, só lendo, e a MESMA ordem volta e termina no ciclo de sempre
 ✔ SA-02 a investigação corre ao contrário: ordem do D2 parada é investigada pelo D1
 ✔ SA-03 causa passageira da Central (sem janela, intervalo, teto): reabre a mesma ordem sem investigar
@@ -38,9 +38,10 @@
 ✔ SA-37 (PP-13 e PP-15 do D5) contorno ligado e ninguém para investigar: a supervisão fecha o caso sem alarmar o titular e a missão segue pelo contorno, uma vez
 ✔ SA-38 (PN-10) uma sessão por ordem: outra sessão só entra na ordem impedida depois da reabertura da supervisão, e a partir daí só ela; vale para o impedimento do D1 e para a sessão que sumiu
 ✔ SA-39 o pacote do D4 só liga o contorno com a supervisão em 'agir'; a retirada depois de uso, na ordem certa, devolve o HML inteiro, e fora de ordem PARA
-total: 39 ok, 0 falhas
+✔ SA-40 contorno e retomar_missao ligados juntos: uma ordem viva por vez, a missão é retomada uma vez por parada, e quem chega depois espera; vale também com 'retome a missão' do titular no meio
+total: 40 ok, 0 falhas
 
-== v30 + pacote 78efead do D4 (instalado e com o vínculo ligado) + supervisão
+== v30 + pacote 33ce243 do D4 (instalado e com o vínculo ligado) + supervisão
 ✔ SA-01 impedimento técnico do D1: o D2 investiga em tarefa própria, só lendo, e a MESMA ordem volta e termina no ciclo de sempre
 ✔ SA-02 a investigação corre ao contrário: ordem do D2 parada é investigada pelo D1
 ✔ SA-03 causa passageira da Central (sem janela, intervalo, teto): reabre a mesma ordem sem investigar
@@ -80,6 +81,7 @@ total: 39 ok, 0 falhas
 ✔ SA-37 (PP-13 e PP-15 do D5) contorno ligado e ninguém para investigar: a supervisão fecha o caso sem alarmar o titular e a missão segue pelo contorno, uma vez
 ✔ SA-38 (PN-10) uma sessão por ordem: outra sessão só entra na ordem impedida depois da reabertura da supervisão, e a partir daí só ela; vale para o impedimento do D1 e para a sessão que sumiu
 ✔ SA-39 o pacote do D4 só liga o contorno com a supervisão em 'agir'; a retirada depois de uso, na ordem certa, devolve o HML inteiro, e fora de ordem PARA
-total: 39 ok, 0 falhas
+✔ SA-40 contorno e retomar_missao ligados juntos: uma ordem viva por vez, a missão é retomada uma vez por parada, e quem chega depois espera; vale também com 'retome a missão' do titular no meio
+total: 40 ok, 0 falhas
 
-Rodada em duas partes: SA-17, SA-23, SA-28, SA-35 e SA-37 falharam na primeira passada sobre o 78efead porque a frase do teste ("Sua missão é…") deixou de registrar missão direto; com "Missão: …" passaram na repetição. SA-22, SA-29 e SA-36 foram repetidas depois do último ajuste do banco e dos testes.
+A SA-40 ganhou depois uma conferência a mais (a ordem em execução, antes da entrega) e foi repetida: passa.
