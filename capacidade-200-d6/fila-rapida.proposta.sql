@@ -1,3 +1,4 @@
+-- SUPERADA em 28/12: o HML já tem mudança equivalente. Não aplicar; ver DECISAO-FILA.md.
 -- PROPOSTA DO D6 PARA O D1/D4. NÃO APLICADA. Mesma resposta de pts_hml.d4_fila_classificada, sem comparar cada ordem com todas as outras.
 -- Hoje a busca da "ordem posterior da mesma chave" relê e reinterpreta o texto de todas as concluídas, para cada ordem: o custo cresce com o quadrado.
 -- Troca SÓ esse trecho: calcula uma vez a última concluída de cada chave. Volta: reaplicar a definição anterior.
