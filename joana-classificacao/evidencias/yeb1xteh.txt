@@ -1,0 +1,58 @@
+ORD-20261227-YEB1XTEH · rodar-sem-privado.sh · 27/12/2026 (laboratório). 339/373/520 aqui são textos fictícios; ver LEIA-ME.
+== antes: intencao.mjs em uso, sem encaixe (as 3 C TÊM de falhar)
+✖ C-01 · 339: «após a entrega, ao D3» não é condição; segue a pergunta comum, sem citar condição
+✖ C-02 · 373: limite de segurança e item do relatório não são condição; segue a pergunta comum
+✖ C-03 · 520: «Validar em laboratório» é trabalho; o comando explícito sai numa entrega só, autorizado por comando
+ℹ tests 27
+ℹ pass 24
+ℹ fail 3
+== depois: classificação e contraprovas
+✔ C-01 · 339: «após a entrega, ao D3» não é condição; segue a pergunta comum, sem citar condição
+✔ C-02 · 373: limite de segurança e item do relatório não são condição; segue a pergunta comum
+✔ C-03 · 520: «Validar em laboratório» é trabalho; o comando explícito sai numa entrega só, autorizado por comando
+✔ K-01 · contraprova (condicao): Encaminhe ao D1: tela de login, se o Bruno aprovar.
+✔ K-02 · contraprova (condicao): Encaminhe ao D1: tela de login. Validado pelo titular.
+✔ K-03 · contraprova (condicao): Encaminhe ao D1: tela de login, após validar em laboratório com o Bruno.
+✔ K-04 · contraprova (condicao): Encaminhe ao D1: tela de login, mediante autorização do Renato.
+✔ K-05 · contraprova (condicao): Encaminhe ao D1: tela de login, depende da aprovação do Bruno.
+✔ K-06 · contraprova (condicao): Encaminhe ao D1: tela de login, sem ultrapassar autorizações. Só depois que o Bruno aprovar.
+✔ K-07 · contraprova (condicao): Desenvolva a tela de login e, após a entrega, encaminhe ao D1.
+✔ K-08 · contraprova (condicao): Encaminhe ao D1: tela de login, aguardando o ok do Bruno.
+✔ K-09 · contraprova (condicao): Encaminhe ao D1: tela de login depois que o Bruno validar em laboratório.
+✔ K-10 · contraprova (condicao): Encaminhe ao D1: tela de login, quando o titular aprovar.
+✔ K-11 · contraprova (condicao): Encaminhe ao D1: tela de login. Validar em laboratório se o Bruno liberar.
+✔ K-12 · contraprova (condicao): Encaminhe ao D1: tela de login. O Bruno precisa testar e validar em laboratório primeiro.
+✔ K-13 · contraprova (condicao): Encaminhe ao D1: tela de login. É o que depende da autorização do Renato.
+✔ K-14 · contraprova (condicao): Encaminhe ao D1: tela de login. O titular vai revisar e validar em laboratório.
+✔ K-15 · contraprova (condicao): Encaminhe ao D1: tela de login. É o que depende da aprovação do Bruno.
+✔ K-16 · contraprova (condicao): Encaminhe ao D1: tela de login. É o que depende da sua assinatura.
+✔ K-17 · contraprova (condicao): Encaminhe ao D1: tela de login. É o que depende da minha assinatura ou da autorização do Renato.
+✔ K-18 · contraprova (condicao): Encaminhe ao D1: tela de login. É o que depende da minha assinatura e aprovação pelo Bruno.
+✔ K-19 · contraprova (sem_comando): Encaminhe ao D1 amanhã: tela de login.
+✔ K-20 · contraprova (sem_comando): Encaminhe ao D1: tela de login. Deixe para amanhã.
+✔ K-21 · contraprova (sem_comando): Encaminhe ao D1: tela de login. O D3 auditará somente essa alteração, mas só quando eu avisar.
+✔ K-22 · contraprova (sem_comando): Encaminhe ao D1: tela de login, desisti.
+✔ K-23 · contraprova (nao_sai): Não encaminhe ao D1 a tela de login.
+✔ K-24 · contraprova (nao_sai): Encaminhe ao D1: faça o merge no main e libere o acesso ao banco.
+ℹ tests 27
+ℹ pass 27
+ℹ fail 0
+== SQL em PG16 descartável e paridade JS/SQL
+✔ S-01 · antes: o banco e a função em uso concordam (e ambos acusam condição falsa nas 3 mensagens)
+✔ S-02 · enc_neutro.sql instala só sobre a base conferida; segunda vez PARA
+✔ S-03 · depois: JS e SQL concordam frase a frase; as 3 mensagens deixam de ter condição; contraprovas continuam com condição
+✔ S-04 · 520: o banco aceita a autorização por comando (_enc_comando e sem condição), como a função
+✔ S-05 · volta: _enc_condicao volta ao corpo exato do HML e _enc_neutro sai
+ℹ tests 5
+ℹ pass 5
+ℹ fail 0
+== defeitos plantados (só os de classificação)
+✔ pego: 520 sem âncora: «após validar em laboratório» deixa de ser condição
+✔ pego: 339 sem o D3: «após a entrega, encaminhe ao D1» deixa de ser condição
+✔ pego: 373 largo: qualquer «depende da minha aprovação» deixa de ser condição
+✔ pego: 520 com «e»: «precisa testar e validar em laboratório» deixa de ser condição
+✔ pego: 373 de outra pessoa: «o que depende da autorização do Renato» deixa de ser condição
+✔ pego: SQL com «e»: o banco solta «testar e validar em laboratório»
+✔ pego: JS e SQL divergem: o banco aceita «após a entrega» sem o D3
+✔ pego: o neutro não é aplicado no condicao(): a pergunta da 339 volta a citar condição
+defeitos: 8 pegos, 0 não pegos

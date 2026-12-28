@@ -1,0 +1,4 @@
+-- Volta do enc_neutro.sql: _enc_condicao exatamente como no HML de 27/12; _enc_neutro sai.
+create or replace function joana_memoria._enc_condicao(t text) returns boolean language sql immutable set search_path to 'pg_catalog', 'pg_temp' as $c$
+  select joana_memoria._enc_norm(t) ~ '\y(?:aprov\w*|aval|autoriz\w*|liber\w*|aguard\w*|esperando|anuenci\w*|permiss\w*|concord\w*|consenti\w*|valid(?!ade|os?\y)\w*|depend(?!ent|enc)\w*|de acordo(?! com\y)|sinal verde|a espera d[aeo]s?|(?:o|um|com|seu|meu|dar|d[eo]) ok|ok d[aeo]s?|pendente d[aeo]s?|se|caso|mediante|desde que|contanto que|condicionad\w*|sujeit[oa]s? a|a menos que|assim que|(?:so|somente|apenas) (?:quando|depois|apos))\y|(?:^|[.!;:,\n]) ?(?:falta(?:m|ndo)?|quando|depois|apos|antes|enquanto)\y' $c$;
+drop function if exists joana_memoria._enc_neutro(text);

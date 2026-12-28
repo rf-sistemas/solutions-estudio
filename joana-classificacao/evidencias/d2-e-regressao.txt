@@ -1,0 +1,17 @@
+ORD-20261227-7N61AYDE · instalador do D2 sobre a função em uso (Edge v23). Rodado em 27/12/2026 (laboratório, PG16 descartável).
+
+bash integracao-d2/testes/rodar.sh               → total: 25 ok, 0 falhas   (base hml-v23)
+CLASSIF=1 bash integracao-d2/testes/rodar.sh     → total: 25 ok, 0 falhas   (base hml-v23+classif1; D2-22 aceita o texto novo do limite)
+bash integracao-d2/testes/regressao.sh           → antes: 80 ok, 5 falhas · depois: 80 ok, 5 falhas (iguais teste a teste)
+CLASSIF=1 bash integracao-d2/testes/regressao.sh → antes: 80 ok, 5 falhas · depois: 80 ok, 5 falhas (iguais teste a teste)
+  falham nos dois lados, já antes desta ordem: JR-01, JR-05, JR-08, JR-11 (escritos para outra _jd_precisa) e RN-06 (teto comum que o D1 retirou)
+bash integracao-d2/testes/isolamento-d4.sh       → antes 34 ok, 1 falha · depois 34 ok, 1 falha · IGUAL; isolamento_conferir ok:true nos dois (PV-11, já conhecida)
+bash integracao-d2/testes/mutacoes.sh            → defeitos: 27 pegos, 0 não pegos
+
+encaixar.mjs (D2):
+  função em uso (Edge v23)            → encaixado (base hml-v23)
+  função em uso + classificação       → encaixado (base hml-v23+classif1)
+  v24 auditada (e0891ef)              → PARAR: diferem encaminhar.mjs, missao.mjs, nucleo.mjs
+  mistura (v23 + só intencao/neutro)  → PARAR: nenhum conjunto inteiro
+
+Parte 1 (cache, c4e04f67) preservada: node --test --test-concurrency=1 testes/joana-rapida/historico-caixa.test.mjs → 32 de 32.

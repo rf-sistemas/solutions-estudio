@@ -51,8 +51,16 @@ A v24, o MCP e o isolamento c1ea2a3 já estão no HML. A função no ar é idên
 - **Etapa 2 da missão (1d2b381e, reserva de recursos na ponte):** mescla sem conflito e testes ok com a identidade do D2. Não foi copiada nem refeita. A linha `reservar` entra na rotina do D2 quando o Renato ligar a reserva, como diz o `RECURSOS.md`. No modo `exigir`, entrega em `ia-propria-solutions` é barrada.
 - **D8 (b66906f):** o pacote dele também não instala mais no HML de hoje (para na `_missao_etapa`).
 
+## Delta de 27/12 (noite): base = função EM USO (ORD-20261227-7N61AYDE)
+A função no HML (Edge v23) é a v24 com a entrega única. Diferem da v24 auditada `encaminhar.mjs`, `nucleo.mjs` e `missao.mjs`, e o encaixe parava.
+- **`funcao/base.SHA256SUMS`** (era `v24.SHA256SUMS`) tem conjuntos nomeados: `hml-v23` e `hml-v23+classif1` (depois de `joana-classificacao/encaixar.mjs`). A função tem de ser UM conjunto inteiro; misturar ou outra versão = PARA.
+- **As trocas do encaixe não mudaram**: todas casam o mesmo número de vezes nas duas bases, e a entrega única fica intacta (o D2 continua fora da missão).
+- A bancada busca a função em uso no solutions-tests 2bc9f2e. `CLASSIF=1` roda com a classificação encaixada antes.
+- D2-22 aceita o texto novo do limite ("teto … (1 usados …)").
+- **SQL do D2: sem mudança.** Resultados em `joana-classificacao/evidencias/d2-e-regressao.txt`.
+
 ## Arquivos
-`sql/`: `montar.py` gera a ida e a volta a partir de `base/funcoes-hml.json`; `conferir`, `ligar`, `desligar`. `funcao/`: `destino.mjs` e `encaixar.mjs` (sobre a v24 do D1, conferida arquivo por arquivo em `v24.SHA256SUMS`; outra versão = PARA). `paralelo/`: guarda de arquivos. Fora da pasta: `ponte/v2/agente.mjs`, `ponte/v2/executar.mjs`, `ponte-agentes.yml`, `credencial-d2.html`, `docs/acionamento/d2-rotina.md`. Ativação: `ATIVAR.md`.
+`sql/`: `montar.py` gera a ida e a volta a partir de `base/funcoes-hml.json`; `conferir`, `ligar`, `desligar`. `funcao/`: `destino.mjs` e `encaixar.mjs` (sobre a função em uso, conferida arquivo por arquivo em `base.SHA256SUMS`; outra versão = PARA). `paralelo/`: guarda de arquivos. Fora da pasta: `ponte/v2/agente.mjs`, `ponte/v2/executar.mjs`, `ponte-agentes.yml`, `credencial-d2.html`, `docs/acionamento/d2-rotina.md`. Ativação: `ATIVAR.md`.
 
 ## Testes (PostgreSQL 16 descartável, código real)
 | Suíte | Resultado |

@@ -103,9 +103,13 @@
     } catch (_) { /* sem o componente do D7: nada a confirmar */ }
   }
 
-  const entregues = new Map();    // chave → { envio, resultado, ate } entregue nesta página (só em memória, 10 min): o 2º toque não duplica
+  const entregues = new Map();    // chave → { envio, resultado, ate } entregue nesta página (só em memória, 10 min): o reenvio da MESMA mensagem não duplica
+  // ORD-20261227-7N61AYDE: pelo TEXTO, só o segundo toque (até 3 s depois da entrega) é o mesmo envio. Antes valia por 10 min: escrever de novo
+  // a mesma mensagem voltava "entregue", com o protocolo antigo, e nada saía. Passado isso é mensagem nova, com chave própria (o D4 separa pela chave).
+  // `reenvio` = a tela está mandando de novo uma mensagem que ficou pendente: aí o texto e os anexos iguais continuam valendo pelos 10 min.
+  const SEGUNDO_TOQUE_MS = 3000;
   const emCurso = new Map();      // chave → promessa: o reenvio automático e o toque da pessoa ao mesmo tempo viram UM envio
-  async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave }) {
+  async function enviar({ projeto, pessoa, texto, arquivos = [], token, func, anon, chave, reenvio = false }) {
     if (!LIGADO) return { ok: false, codigo: 0, motivo: "canal da Joana desligado", guardado: false };
     await pronto; if (!D4) return { ok: false, codigo: 0, motivo: "canal da Joana indisponível", guardado: false };
     const s = sessao({ token, func, anon, pessoa }), quem = s.pessoa;
@@ -126,7 +130,7 @@
     // a mesma mensagem guardada (mesmo texto e os MESMOS anexos, pelo sha256) reaproveita a chave: chega UMA vez. Vale também para o
     // envio que precisava do anexo de novo: a pessoa anexou o mesmo arquivo e tocou Enviar.
     const mesma = (y) => y.pessoa === quem && y.projeto === projeto && y.texto === txt && (y.anexos || []).map((a) => a.sha256).sort().join(",") === shas;
-    const ja = !chave && [...entregues.values()].find((y) => mesma(y.envio));
+    const ja = !chave && [...entregues.values()].find((y) => mesma(y.envio) && (reenvio || Date.now() - y.ate <= SEGUNDO_TOQUE_MS));
     if (ja) return ja.resultado;   // a mesma mensagem (texto + anexos) acabou de ser entregue por aqui: o toque repetido não duplica
     const igual = !chave && todos().find(mesma);
     // mesmo texto, anexo diferente, sobre um envio que esperava o anexo: o novo envio SUBSTITUI o antigo (não ficam dois)

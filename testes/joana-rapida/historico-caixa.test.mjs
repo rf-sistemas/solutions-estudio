@@ -99,7 +99,7 @@ for (const tela of Object.keys(TELAS)) test(`H-01 ${tela}: ao abrir e ao recarre
 test("H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior", async () => {
   const { c, d4 } = await aparelho("notebook-1366"), { p, erros } = await aba(c); await quieto(p, 12);
   await p.fill("#txt", "Joana, veja o print."); await p.click("#btEnv"); await quieto(p, 14);
-  await p.fill("#txt", "Qual é o erro desta tela?"); await p.click("#btEnv"); await quieto(p, 16);   // (o encaixe do D8 não reenvia o MESMO texto em menos de 10 min)
+  await p.fill("#txt", "Qual é o erro desta tela?"); await p.click("#btEnv"); await quieto(p, 16);
   const antes = (await fio(p)).map((x) => x[1]); assert.deepEqual(antes.slice(12), ["Joana, veja o print.", "Resposta da Joana a: Joana, veja o print.", "Qual é o erro desta tela?", "Resposta da Joana a: Qual é o erro desta tela?"]);
   await p.reload(); await pronta(p); await quieto(p, 16); assert.deepEqual((await fio(p)).map((x) => x[1]), antes);
   await p.click("#btNova"); await p.waitForTimeout(500); assert.equal((await fio(p)).length, 0);
@@ -338,4 +338,41 @@ test("V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também
     await visiveis(p, 1); await liberado(p).catch(async () => assert.fail(modo + ": " + await p.evaluate(() => impedeNovaConversa()))); await p.click("#btNova"); await manda(p, "Mensagem antes da conversa nova"); await p.waitForTimeout(600);
     assert.deepEqual(await p.evaluate(() => ids), [["enviar", "u-1"], ["nova", "u-1"], ["enviar", "u-1"]]); assert.equal(d4.posts.length, 2, "o mesmo texto na conversa nova foi tratado como repetido"); assert.notEqual(d4.posts[0].prot, d4.posts[1].prot); assert.deepEqual(erros, []); await c.close();
   }
+});
+
+/* ORD-20261227-7N61AYDE: mensagem repetida de propósito não pode ser dada como entregue sem sair; o segundo toque continua valendo um envio */
+const TEXTO_R = "Qual é a situação do pedido?", PASSA = 3400;   // PASSA: um pouco mais que os 3 s do segundo toque
+const direto = (p, x) => p.evaluate((x) => SolCanalJoana.enviar({ projeto: "teste", pessoa: "u-1", token: sessao.access_token, func: FUNC, anon: CONFIG.anon, ...x, arquivos: (x.nomes || []).map((n) => new File([n], n, { type: "image/png" })) }), x);
+
+test("V-09 escrever de novo a mesma mensagem envia de novo: duas no servidor, na mesma conversa, cada uma com identificação própria e resposta; recarregar mostra as duas", async () => {
+  const { c, d4 } = await aparelho("notebook-1366", { vazio: true }), { p, erros } = await aba(c); await manda(p, "Mensagem de abertura"); await quieto(p, 2);
+  await manda(p, TEXTO_R); await quieto(p, 4); await p.waitForTimeout(PASSA); await manda(p, TEXTO_R); await quieto(p, 6);
+  const l = d4.posts.filter((x) => x.texto === TEXTO_R); assert.equal(l.length, 2, "a repetida apareceu como entregue sem sair"); assert.notEqual(l[0].idem, l[1].idem); assert.equal(new Set(d4.posts.map((x) => x.prot)).size, 1);
+  const f = (await fio(p)).map((x) => x[1]); assert.deepEqual(f.slice(2), [TEXTO_R, "Resposta da Joana a: " + TEXTO_R, TEXTO_R, "Resposta da Joana a: " + TEXTO_R]);
+  await p.reload(); await pronta(p); await quieto(p, 6); assert.deepEqual((await fio(p)).map((x) => x[1]), f); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c);
+  for (const [n, x] of [{ texto: TEXTO_R }, { texto: TEXTO_R, nomes: ["a.png"] }].entries()) {
+    const r = await p.evaluate((x) => { const um = () => SolCanalJoana.enviar({ projeto: "teste", pessoa: "u-1", token: sessao.access_token, func: FUNC, anon: CONFIG.anon, texto: x.texto, arquivos: (x.nomes || []).map((n) => new File([n], n, { type: "image/png" })) });
+      const a = um(); return new Promise((ok) => setTimeout(ok, 60)).then(() => Promise.all([a, um()])).then(async (l) => [...l, await um()]); }, x);
+    assert.ok(r.every((y) => y.ok && y.protocolo === r[0].protocolo), JSON.stringify(r)); assert.equal(d4.posts.length, n + 1, "o segundo toque duplicou");
+  }
+  await p.waitForTimeout(PASSA); assert.ok((await direto(p, { texto: TEXTO_R, nomes: ["a.png"] })).ok); assert.equal(d4.posts.length, 3); assert.equal(d4.posts[2].anexos.length, 1); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-11 repetida sem rede não é dada como entregue: fica pendente e sai UMA vez quando a rede volta", async () => {
+  const { c, d4 } = await aparelho("tablet-retrato", { vazio: true }), { p, erros } = await aba(c); await manda(p, TEXTO_R); await espera(p, TEXTO_R, "entregue"); await p.waitForTimeout(PASSA);
+  d4.postFalha = true; await manda(p, TEXTO_R); await espera(p, TEXTO_R, "pendente"); assert.equal(d4.posts.length, 1); assert.equal(await p.evaluate(() => SolCanalJoana.pendentes("teste").length), 1);
+  d4.postFalha = false; await volta(p); await volta(p); await p.waitForFunction(() => !SolCanalJoana.pendentes("teste").length); await p.waitForTimeout(800);
+  assert.equal(d4.posts.length, 2); assert.notEqual(d4.posts[0].pedido_id, d4.posts[1].idem); assert.ok((await estados(p)).every((x) => x[1] === "entregue")); assert.deepEqual(erros, []); await c.close();
+});
+
+test("V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio", async () => {
+  const { c, d4 } = await aparelho("tablet-paisagem", { vazio: true }), { p, erros } = await aba(c), x = { texto: "Com a imagem do erro", nomes: ["erro.png"] };
+  const a = await direto(p, x); await p.waitForTimeout(PASSA); const b = await direto(p, { ...x, reenvio: true }); assert.equal(b.protocolo, a.protocolo); assert.equal(d4.posts.length, 1, "o reenvio duplicou");
+  await p.evaluate(() => { window.pedidos = []; const e = SolCanalJoana.enviar; SolCanalJoana.enviar = (o) => { pedidos.push(!!o.reenvio); return e(o); }; });
+  d4.postFalha = true; await anexar(p, "b.png"); await manda(p, "Pendente com anexo"); await espera(p, "Pendente com anexo", "pendente"); d4.postFalha = false; await p.click("#fio [data-ee=agora]"); await espera(p, "Pendente com anexo", "entregue");
+  assert.deepEqual(await p.evaluate(() => pedidos), [false, true]); assert.equal(d4.posts.length, 2); assert.deepEqual(erros, []); await c.close();
 });

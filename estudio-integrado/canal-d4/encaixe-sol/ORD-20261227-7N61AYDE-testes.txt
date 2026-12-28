@@ -1,0 +1,85 @@
+historico-caixa.test.mjs, em partes, no código desta entrega (lista completa: 32)
+ok 1 - H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 2 - H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 3 - H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+ok 4 - H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+ok 5 - H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+ok 6 - H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+ok 7 - H-04 quem está lendo mais acima não é puxado quando o histórico chega
+ok 1 - V-01 I-1: recusada no reenvio fica na conversa como 'Não enviada', com o motivo; sobrevive a recarregar e 'Enviar de novo' entrega uma vez, sem mexer no que já se escreveu
+ok 2 - V-02 sessão vencida com mensagem pendente: ela volta só para a mesma pessoa; Sair avisa antes e, confirmado, apaga
+ok 3 - V-03 passou de 24 h ou saiu da fila sem notícia: confere no servidor; não chegou, diz que não foi; chegou, mostra como entregue
+ok 4 - V-04 projeto errado: pendência reenviada com outro projeto aberto (também depois de recarregar) e resposta atrasada do Motor não aparecem nele
+ok 1 - V-05 I-2: anexo pendente depois de recarregar pede o arquivo na própria mensagem; anexado, vai uma vez, e a seguinte sai sem ele
+ok 2 - V-06 'Editar' devolve texto e anexo à caixa vazia e tira da fila; com a caixa ocupada, nada muda; 'Descartar' pede confirmação
+ok 3 - V-07 duas pendentes e uma nova: saem na ordem em que foram escritas, na mesma conversa; a resposta perdida no caminho não vira mensagem repetida; a outra aba acompanha
+ok 4 - V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também quando a sessão só traz o id no token; sem id nenhum, avisa e não envia
+ok 5 - V-09 escrever de novo a mesma mensagem envia de novo: duas no servidor, na mesma conversa, cada uma com identificação própria e resposta; recarregar mostra as duas
+ok 6 - V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+ok 7 - V-11 repetida sem rede não é dada como entregue: fica pendente e sai UMA vez quando a rede volta
+ok 8 - V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
+ok 1 - E-01 só imagem, sem texto (C-10): uma mensagem no fio, depois da resposta e ao recarregar
+ok 2 - E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua no mesmo protocolo
+ok 3 - E-03 anexo com texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+ok 4 - E-03 anexo sem texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+ok 1 - F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+ok 2 - F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+ok 1 - X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 2 - X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 3 - X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+ok 4 - X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+ok 1 - X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+ok 2 - X-03 falha no envio guarda texto e anexo na conversa; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+ok 3 - X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+
+nova-conversa e conversa-limpa
+ok 1 - N-01..N-04 protocolo A; '+ Nova' gera B ≠ A no 1º envio; as seguintes ficam em B; o mesmo print fictício em A e em B; nada além da conversa da pessoa e do projeto é desvinculado
+ok 2 - N-05 '+ Nova' é recusado com envio em andamento, resposta da Joana ainda chegando, texto ou anexo na caixa e mensagem guardada para reenvio (C-7)
+ok 3 - N-06 duas abas ao mesmo tempo: cada uma segue na sua conversa (A numa, B na outra), sem misturar
+ok 4 - N-07 volta ao histórico: depois de B, reabrir o projeto mostra a conversa anterior (A) com as respostas; o servidor guarda A inteira; a aba continua enviando em B
+ok 1 - L-01 conversa limpa: sem quadro, cronômetro, tempos, protocolo nem 'Estado desconhecido'; ficam nome, símbolo e cores; a medição vai ao painel do D6
+ok 2 - L-02 'Joana está digitando…' só com evidência (análise ou trecho gravado pela Joana); recebimento técnico não conta; some com a resposta
+ok 3 - L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado fica pendente na conversa com 'Enviar agora'
+ok 4 - L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem resposta nem medição; com responde_a, cada uma recebe a sua, mesmo fora de ordem
+ok 5 - L-05 volta: sem data-conversa-limpa (D7 e D6) a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte
+ok 6 - L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e ele sai sozinho UMA vez, volta à conversa, a caixa é limpa e a Joana responde
+
+testes/joana: rc2-adaptador, rc3-pts, rc5-consolidacao (as mesmas 4 falhas existem no main dd76fce)
+ok 1 - R-01 (A-1) 1ª mensagem gravada com a resposta perdida, outra mensagem antes do reenvio: a 1ª fica gravada UMA vez
+ok 2 - R-02 (A-2) primeiras mensagens simultâneas: um protocolo só, cada mensagem uma vez
+ok 3 - R-03 (item 5) '+ Nova' depois da 1ª perdida: o reenvio pela chave original é reconhecido (mesmo protocolo) e NÃO reabre a conversa encerrada
+ok 4 - R-04 sem '+ Nova': a 1ª perdida e reenviada sozinha vira a conversa aberta (a 2ª entra nela)
+ok 5 - R-05 o mesmo toque (mesma chave) depois de aceito não chama o servidor de novo
+not ok 1 - PTS-01 a RC3 não muda nada em supabase/ em relação à main: nenhum arquivo dela substitui a pts-hml no ar
+ok 2 - PTS-02 toda rota da pts-hml que a tela chama existe na v2.14 (e as do painel NÃO existem na v2.2: a tela já exige a v2.13+)
+ok 3 - PTS-03 o roteiro da RC3 não publica a pts-hml e proíbe publicá-la desta árvore
+ok 4 - PTS-04 as peças da Joana não importam nem chamam a pts-hml
+not ok 1 - CS-01 todos os arquivos da RC4 continuam byte a byte (a U17 não toca em nenhum deles)
+ok 2 - CS-02 os arquivos da U17 são exatamente os da main ca90787
+not ok 3 - CS-03 nada além da RC4 e da U17 entrou (nenhuma entrega em andamento do D4, D6 ou D8)
+not ok 4 - CS-04 supabase/ igual à main: nem a RC4 nem a U17 tocam no Supabase nem na pts-hml
+ok 5 - CS-05 interpretação de imagens desligada: o Estúdio e a tela da Joana não carregam leitura nem interpretação
+
+as mesmas 4 falhas no main, antes da mudança
+not ok 1 - PTS-01 a RC3 não muda nada em supabase/ em relação à main: nenhum arquivo dela substitui a pts-hml no ar
+not ok 1 - CS-01 todos os arquivos da RC4 continuam byte a byte (a U17 não toca em nenhum deles)
+not ok 3 - CS-03 nada além da RC4 e da U17 entrou (nenhuma entrega em andamento do D4, D6 ou D8)
+not ok 4 - CS-04 supabase/ igual à main: nem a RC4 nem a U17 tocam no Supabase nem na pts-hml
+
+testes novos sobre o código antigo (têm de falhar)
+not ok 1 - V-09 escrever de novo a mesma mensagem envia de novo: duas no servidor, na mesma conversa, cada uma com identificação própria e resposta; recarregar mostra as duas
+not ok 1 - V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+not ok 1 - V-11 repetida sem rede não é dada como entregue: fica pendente e sai UMA vez quando a rede volta
+not ok 1 - V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
+
+defeito plantado 1
+not ok 1 - V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+ok 2 - V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
+
+defeito plantado 2
+ok 1 - V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+not ok 2 - V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
+
+defeito plantado 3
+ok 1 - V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+not ok 2 - V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
