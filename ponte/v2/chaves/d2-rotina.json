@@ -1,0 +1,13 @@
+{
+  "identidade": "d2-rotina",
+  "agente": "desenvolvedor-2",
+  "emissor": "d2-hml",
+  "segredos": "PTS_D2",
+  "token_sha256": "fb15c6520fde51ff1706e744f131ed3dd424dcfe5196c9de1c612ebb8252cb88",
+  "assinatura_ed25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEACFX58F/9/BX9HORUyy2GbTLNjdVpq0nbbOBFY9OIu4Y=\n-----END PUBLIC KEY-----\n",
+  "cifra_x25519": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VuAyEAfFoV6G1DduYUbSfFZ71Kbnn3/MSzzaT5eR1mn+3Iwjw=\n-----END PUBLIC KEY-----\n",
+  "impressao": "f17ab4c7e0023e00f8debc42a81cb4bc",
+  "criada_em": "2026-12-28T00:22:57.495Z",
+  "pedido_cifrado_obrigatorio": true,
+  "ativa": true
+}
