@@ -1,0 +1,9 @@
+65b6a9e3dc3df4e6470fa8fe04fec9ec7fd37ee22b769a9c594f7d7e1887623e  ./LEIA-ME.md
+9dfb7ca204fccf2b254ff8e12e603378ef9e33ba3f323884bab63fa2a9e2a53b  ./base.sh
+f49c666a477c5884e0916b7cc9cbf3a2bee651cbd047e946227554badc86b667  ./conferir.sql
+1994963a860a23e0d550db34da25d68cdbcb3ece3c545758049c7be1fcedc4af  ./evidencias/defeitos-plantados.txt
+8de0ff9fa1f1101bfb94f9955a3df04fd9ed03d98ccc2792821602ffd943710e  ./evidencias/testes.txt
+a257ced8bf68f915a0643e0a1d2bfd6039db794eab672ca8ea0b76ddcf25996f  ./integracao.test.mjs
+beea67cfd50d98e3ec15c684e720ee2a3e54f2d57cdd4bf5195891f9620f46ba  ./mutacoes-lista.txt
+b7feee238e5dbecad8de6ed4f742639c62c690289644262babdacf37476b1ce9  ./mutacoes.sh
+03b7a661246a7c029c17fc33786232c012f7a64df2830fc5b348dfa9bb547e53  ./rodar.sh

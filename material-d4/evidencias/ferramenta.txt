@@ -1,0 +1,14 @@
+✔ FT-01 ida e volta byte a byte: quebra no meio de emoji, linhas com CRLF, espaços no fim, texto de 1 caractere e no limite exato (3.570205ms)
+✔ FT-02 não corta: documento grande demais, vazio ou com caractere que o banco não guarda é recusado (0.48702ms)
+✔ FT-03 montar: fora de ordem e com lixo no meio funciona; parte faltando, trocada ou de autor não aceito é dita, nunca escondida (0.618607ms)
+✔ FT-04 bloco do parecer: achado com título fora da lista é recusado, a menos que o D3 diga por quê (1.574393ms)
+✔ FT-05 o caso real: o código auditado depende de um repositório que o executor não abre e o parecer não disse (588.799124ms)
+✔ FT-06 linha de comando do executor: escreve fora do repositório, recusa dentro dele, acha os eventos na resposta da ponte e falha se o documento pedido não está inteiro (224.313211ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 876.968219

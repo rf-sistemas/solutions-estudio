@@ -1,0 +1,8 @@
+✔ 1 pego por ^PI-03
+✔ 2 pego por ^PI-01
+✔ 3 pego por ^PI-05
+✔ 4 pego por ^PI-05
+✔ 5 pego por ^PI-04
+✔ 6 pego por ^PI-05
+✔ 7 pego por ^PI-01
+7 de 7 defeitos pegos

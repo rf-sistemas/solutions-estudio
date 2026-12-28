@@ -1,0 +1,7 @@
+material.sql¦if modo is null or modo not in ('avisar', 'exigir') then return '{"segue": true, "linha": ""}'; end if;¦if modo is null then return '{"segue": true, "linha": ""}'; end if;¦^PI-03
+material.sql¦values ('material', '{"modo": "desligado",¦values ('material', '{"modo": "avisar",¦^PI-01
+material.sql¦"desenvolvedor-2": ["repo:rf-sistemas/solutions-estudio", "repo:rf-sistemas/ia-propria-solutions"],¦¦^PI-05
+material.sql¦return jsonb_build_object('segue', modo = 'avisar',¦return jsonb_build_object('segue', true,¦^PI-05
+material.sql¦return jsonb_build_object('segue', modo = 'avisar',¦return jsonb_build_object('segue', false,¦^PI-04
+material.sql¦c := pts_hml._material_correcao(r.tarefa, ' || m[2] || $i$,¦c := pts_hml._material_correcao(r.tarefa, ''dev1-claude''' || $i$,¦^PI-05
+conferir.sql¦'/\*material\*/\(x\.entrou_em > \$1 or [^\n]*?/\*fim\*/', 'x.entrou_em > $1')¦'/\*nada\*/', '')¦^PI-01

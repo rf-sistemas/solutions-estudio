@@ -1,0 +1,17 @@
+bash joana-orcamento/testes/rodar.sh · PG 16.16 · Node v22.24.0 · refeito em ORD-20261228-8Z2MWN56
+✔ OR-01 ANTES (como está hoje, caso 589): o bloqueio do dia vira devolução definitiva e a virada do dia não traz a mensagem de volta
+✔ OR-02 sem saldo: espera explícita, aviso verdadeiro único no fio, sem modelo e sem gastar tentativa; recebida não é respondida
+✔ OR-03 virada do dia: volta UMA vez, responde na mesma mensagem e não repete
+✔ OR-04 o dia é o da Bahia: gasto às 23:59:59 de ontem não conta, às 00:00:00 de hoje conta; teto maior autorizado pelo titular também libera
+✔ OR-05 o saldo acaba entre a trava e o núcleo, ou numa nova tentativa técnica: vira espera e a tentativa técnica é devolvida
+✔ OR-06 concorrência: três esperando e duas agendas juntas = uma chamada; a mesma chamada entregue duas vezes = um modelo e uma resposta
+✔ OR-07 veto que também esperou: o 'não encaminhe' é lido primeiro e o pedido antigo NÃO volta; sem veto, o pedido volta e sai uma tarefa só
+✔ OR-08 pedido de ação com mensagem posterior que a nativa não leu (respondida pelo ChatGPT) não volta; pergunta comum volta
+✔ OR-09 queda depois da retomada: a função some ou o modelo cai; a recuperação técnica assume, com prazo contado da retomada
+✔ OR-10 resposta pelo ChatGPT durante a espera encerra sem segunda resposta; reservada ou lida há pouco, a nativa aguarda
+✔ OR-11 fins da espera: 48 h, teto total e função desligada saem com motivo; os dois primeiros avisam no fio
+✔ OR-12 instalar não mexe em linha nem configuração (a 589 fica devolvida); base diferente e segunda vez param; a volta devolve as 4 funções byte a byte
+✔ OR-13 porta fechada: anônimo e login comum não executam nem leem nada do pacote; sem segredo, a trava recusa
+✔ OR-14 C-1: missão, 'Pode seguir', 'Pode fazer', 'Aprovo', 'Abra a janela do D1' e afins não voltam se há mensagem posterior que a nativa não leu; sem mensagem posterior, voltam
+✔ OR-15 o que conta como inofensivo: pergunta simples e cumprimento; ordem, confirmação, frase dupla, vazio e pergunta com verbo de ação não
+total: 15 ok, 0 falhas

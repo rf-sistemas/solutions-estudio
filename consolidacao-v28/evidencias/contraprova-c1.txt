@@ -1,0 +1,36 @@
+bash consolidacao-v28/testes/rodar.sh contraprova: pacote REPROVADO 02a80184 no banco com os três. Só CV-05 falha; [1,2,1,0,1] = uma missão, duas etapas, uma tarefa e uma intenção nascidas
+✔ CV-03 S-01: missão que esperou, sem mensagem posterior, volta na virada e nasce uma vez
+✔ CV-04 S-02: desistência posterior LIDA pela nativa: a missão não volta e o aviso é o de veto
+✖ CV-05 S-03 (C-1): desistência posterior respondida pelo ChatGPT e não lida pela nativa: sem missão, sem tarefa, nao_retomada e aviso nao_lida, com a integridade desligada e ligada
+✔ CV-06 S-04: com a mesma mensagem não lida, pedido comum ao D1 não volta e pergunta simples volta
+contraprova: 3 ok, 1 falhas, de 4
+--- _CV_05
+✖ failing tests:
+test at consolidacao-v28/testes/convivencia.test.mjs:39:1
+✖ CV-05 S-03 (C-1): desistência posterior respondida pelo ChatGPT e não lida pela nativa: sem missão, sem tarefa, nao_retomada e aviso nao_lida, com a integridade desligada e ligada (1208.006284ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   1,
+  +   2,
+  +   1,
+      0,
+  +   1
+  -   0,
+  -   0,
+  -   0,
+  -   0
+    ]
+  
+      at TestContext.<anonymous> (consolidacao-v28/testes/convivencia.test.mjs:41:61)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 1, 2, 1, 0, 1 ],
+    expected: [ 0, 0, 0, 0, 0 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

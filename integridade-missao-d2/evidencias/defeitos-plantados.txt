@@ -1,0 +1,62 @@
+✔ 01 dúvida serve de prova: devolve parada sem veto gravado → IM-06 falhou
+✔ 02 não grava a leitura da mensagem → IM-02 falhou
+✔ 03 leitura vira veto geral → IM-02 falhou
+✔ 04 mensagem antiga vira comando → IM-06 falhou
+✔ 05 qualquer um para a missão → IM-06 falhou
+✔ 06 para missão de outro projeto → IM-06 falhou
+✔ 07 para missão encerrada → IM-06 falhou
+✔ 08 repetição grava outro caminho → IM-05 falhou
+✔ 09 suspende também o que não é da missão → IM-02b falhou
+✔ 10 não suspende a etapa que ainda não saiu → IM-02 falhou
+✔ 11 pergunta vira comando → IM-01 falhou
+✔ 12 citação vira comando → IM-01 falhou
+✔ 13 condição ignorada → IM-01 falhou
+✔ 14 o ciclo da missão parada continua → IM-09 falhou
+✔ 15 o veto dirigido não conta para a missão → IM-02 falhou
+✔ 16 o veto geral deixa de contar → IM-04 falhou
+✔ 17 referência ignorada: cria tarefa nova → IM-10 falhou
+✔ 18 o plano pode esquecer o que o titular mandou aproveitar → IM-16 falhou
+✔ 19 aceita referência que o titular não citou → IM-13 falhou
+✔ 20 aceita tarefa de outro projeto → IM-13 falhou
+✔ 21 aceita ordem vencida → IM-13 falhou
+✔ 22 aceita ordem cancelada ou impedida → IM-13 falhou
+✔ 23 aceita ordem assinada para outra tarefa → IM-13 falhou
+✔ 24 aceita ordem de outro agente → IM-13 falhou
+✔ 25 aceita entrega com correção pedida → IM-14 falhou
+✔ 26 aceita ordem superada → IM-14 falhou
+✔ 27 aceita pedido suspenso → IM-17 falhou
+✔ 28 duas missões aproveitam a mesma tarefa → IM-13 falhou
+✔ 29 parecer sem conferir a assinatura do D3 → IM-12b falhou
+✔ 30 correção pedida fecha a etapa → IM-12 falhou
+✔ 31 referência que caiu vira tarefa nova → IM-18 falhou
+✔ 32 nasce ligado → IM-21 falhou
+✔ 33 instala sobre _missao_etapa mudada → IM-21 falhou
+✔ 34 a função não relê o veto → IM-07 falhou
+✔ 35 falha da conferência vira sucesso → IM-07 falhou
+✔ 36 a função confirma sem olhar o resultado → IM-08 falhou
+✔ 37 o texto do modelo volta à resposta → IM-02 falhou
+✔ 38 C1: import depois da âncora, na mesma linha, engole o do D2 → IM-24 falhou
+✔ 39 C1: o encaixe não confere se compila → IM-24 falhou
+✔ 40 C2: missao() corta a referência → IM-25 falhou
+✔ 41 C2: a entrega única corta a referência → IM-25 falhou
+✔ 42 C2: juntar aproveitamento com trabalho novo passa calado → IM-25 falhou
+✔ 43 C2: a referência ambígua some → IM-25 falhou
+✔ 44 C3: 'liberar' não confere a missão → IM-26 falhou
+✔ 45 C3: 'reservar' não confere a missão → IM-26 falhou
+✔ 46 C3: emitir com a reserva viva não confere a missão → IM-26 falhou
+✔ 47 C3: a retomada lista etapa de missão parada → IM-26 falhou
+✔ 48 C3: a guarda segura também o pedido comum do titular → IM-17 falhou
+✔ 49 C4: etapa_atual não anda → IM-27 falhou
+✔ 50 C4: etapa_atual salta uma etapa → IM-27 falhou
+✔ 51 C5: o vínculo antigo não sai → IM-28 falhou
+✔ 52 C5: a prova antiga se perde → IM-28 falhou
+✔ 53 C5: a autorização continua sendo a da missão parada → IM-28 falhou
+✔ 54 C5: missão vetada e não marcada ainda conta como dona → IM-28 falhou
+✔ 55 C6: adota sem ligar à conversa → IM-29 falhou
+✔ 56 C6: a recusa da porta 'vincular' é ignorada → IM-29 falhou
+✔ 57 C6: não confere o projeto da conversa dona → IM-29 falhou
+✔ 58 C7: o retorno não volta na rotina → IM-30 falhou
+✔ 59 C7: o retorno só volta com a missão ativa → IM-30 falhou
+✔ 60 C7: o que veio antes não entra no registro → IM-30 falhou
+✔ 61 C7: a cópia vira a última entrega da conversa → IM-30 falhou
+pegos: 61 de 61
