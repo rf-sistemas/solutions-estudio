@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- Laboratório: a página não carrega nem envia nada pela rede. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<link rel="icon" href="data:,">
+<title>Relógio · prévia de laboratório</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--fundo:#eef2f8;--cartao:#fff;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--azul:#0d4bd1;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--fundo:#061433;--cartao:#0b1f4a;--texto:#eef2f8;--cinza:#a9b6d3;--borda:#23396e;--azul:#7ea4ff}}
+body{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:100%;max-width:400px;padding:32px 24px;text-align:center;background:var(--cartao);border:1px solid var(--borda);border-radius:20px}
+h1{font-size:1rem;font-weight:600;color:var(--cinza)}
+svg{display:block;width:100%;max-width:240px;margin:24px auto}
+.aro{fill:none;stroke:var(--borda);stroke-width:3}
+.marca{stroke:var(--cinza);stroke-width:1.5;stroke-linecap:round}
+.marca.forte{stroke:var(--texto);stroke-width:3}
+.ponteiro{stroke:var(--texto);stroke-linecap:round}
+#p-seg{stroke:var(--azul)}
+#eixo{fill:var(--azul)}
+#hora{display:block;font-size:clamp(2.5rem,14vw,3.5rem);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#data{margin-top:8px}
+#fuso{margin-top:4px;font-size:.875rem;color:var(--cinza)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Relógio · prévia de laboratório</h1>
+  <svg viewBox="0 0 200 200" aria-hidden="true">
+    <circle class="aro" cx="100" cy="100" r="96"/>
+    <g id="marcas"></g>
+    <line id="p-hora" class="ponteiro" x1="100" y1="100" x2="100" y2="52" stroke-width="6"/>
+    <line id="p-min" class="ponteiro" x1="100" y1="100" x2="100" y2="30" stroke-width="4"/>
+    <line id="p-seg" class="ponteiro" x1="100" y1="114" x2="100" y2="24" stroke-width="2"/>
+    <circle id="eixo" cx="100" cy="100" r="5"/>
+  </svg>
+  <time id="hora">--:--:--</time>
+  <p id="data"></p>
+  <p id="fuso"></p>
+  <noscript><p>Ative o JavaScript para ver a hora.</p></noscript>
+</main>
+<script>
+(() => {
+  const el = (id) => document.getElementById(id), dois = (n) => String(n).padStart(2, "0");
+  for (let i = 0; i < 60; i++) {
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "line"), forte = i % 5 === 0;
+    for (const [k, v] of Object.entries({ x1: 100, x2: 100, y1: 10, y2: forte ? 20 : 14, class: forte ? "marca forte" : "marca", transform: `rotate(${i * 6} 100 100)` })) l.setAttribute(k, v);
+    el("marcas").append(l);
+  }
+  const girar = (id, graus) => el(id).setAttribute("transform", `rotate(${graus} 100 100)`);
+  const fmtData = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" });
+  let espera;
+  function mostrar() {
+    clearTimeout(espera);
+    const d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+    el("hora").textContent = `${dois(h)}:${dois(m)}:${dois(s)}`;
+    el("hora").dateTime = d.toISOString();
+    el("data").textContent = fmtData.format(d);
+    el("fuso").textContent = "Hora deste aparelho · " + Intl.DateTimeFormat().resolvedOptions().timeZone;
+    girar("p-seg", s * 6);
+    girar("p-min", m * 6 + s / 10);
+    girar("p-hora", (h % 12) * 30 + m / 2 + s / 120);
+    // relê a hora na virada de cada segundo, em vez de somar: não acumula atraso
+    espera = setTimeout(mostrar, 1000 - d.getMilliseconds());
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) mostrar(); });
+  mostrar();
+})();
+</script>
+</body>
+</html>
