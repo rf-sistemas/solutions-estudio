@@ -1,11 +1,11 @@
-// Bancada real (Central, PTS, canal do D3, janelas, retorno, missão, D2) com a supervisão encaixada na função. Simulados: modelo, /fire, GitHub, passkey, sessões dos agentes e relógio.
+// Bancada real (espelho do HML de 28/12: Central, PTS, canal do D3, janelas, retorno, missão, D2) com a supervisão encaixada na função. Simulados: modelo, /fire, GitHub, passkey, sessões dos agentes e relógio.
 import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
 export const L = await import(process.env.AD2 + "/apoio.mjs"); export const { Q, R, H, N, D1, D2, D3, sql, js, ordens, sit, ret, drenar, PED } = L;
-const [cmd, ...arg] = process.env.PSQL.split(" "), X = process.env.X, SEG = "5e".repeat(32), COM_D2 = "s_d2", SEM_D2 = "s_v24";
-export const psql = (b, f, antes = []) => { try { return execFileSync(cmd, [...arg, "-d", b.db ?? b, "-qtA", "-v", "ON_ERROR_STOP=1", ...antes.flatMap((a) => ["-c", a]), "-f", `${X}/sup_${f}.sql`], { encoding: "utf8", stdio: "pipe" }); } catch (e) { return "ERRO " + (/ERROR:\s+(.*)/.exec(String(e.stderr)) || [, String(e.stderr)])[1]; } };
+const [cmd, ...arg] = process.env.PSQL.split(" "), X = process.env.X, SEG = "5e".repeat(32), BASE = "s_v30";
+export const psql = (b, f, antes = [], de = "sup") => { try { return execFileSync(cmd, [...arg, "-d", b.db ?? b, "-qtA", "-v", "ON_ERROR_STOP=1", ...antes.flatMap((a) => ["-c", a]), "-f", `${X}/${de}_${f}.sql`], { encoding: "utf8", stdio: "pipe" }); } catch (e) { return "ERRO " + (/ERROR:\s+(.*)/.exec(String(e.stderr)) || [, String(e.stderr)])[1]; } };
 /** banco com a supervisão ligada. d2 = o D2 habilitado para receber trabalho */
-export async function banco({ d2 = !process.env.SO_V24, modo = "agir", regras = {} } = {}) {
-  const molde = process.env.MOLDE_S || COM_D2, b = await L.banco({ on: d2, molde: !d2 && !process.env.MOLDE_S ? SEM_D2 : molde });
+export async function banco({ d2 = true, modo = "agir", regras = {} } = {}) {
+  const b = await L.banco({ on: d2, molde: process.env.MOLDE_S || BASE });
   b.run(`update joana_memoria.config set valor = valor || '${JSON.stringify(regras)}' where chave = 'supervisao_regras'`);
   if (modo) { const r = psql(b, "ligar", [`set supervisao.modo = '${modo}'`]); assert.ok(!r.startsWith("ERRO"), r); } return b; }
 export const itens = (b) => js(b, "select coalesce(jsonb_agg(to_jsonb(s) order by id), '[]') from joana_memoria.supervisao s"), item = (b) => itens(b).at(-1);
@@ -31,6 +31,6 @@ export const diag = (o, res = "recuperavel", causa = "arquivo-em-outra-pasta") =
 export const investigacao = (b) => js(b, "select to_jsonb(o) from pts_hml.ordens o where texto like '[finalidade: investigacao-%' order by id desc limit 1");
 /** a Central impede por conta própria (o texto é o que a Central real escreve) */
 export const centralImpede = (b, c, motivo, det) => sql(b, `select pts_hml._central_impedir(o, '${motivo}', $t$${det}$t$) from pts_hml.ordens o where ordem_id = '${c}'`);
-export const MISSAO = "Sua missão é entregar duas prévias em laboratório: um relógio digital e um cronômetro, sem implantação e sem despesas.";
+export const MISSAO = "Missão: entregar duas prévias em laboratório: um relógio digital e um cronômetro, sem implantação e sem despesas.";
 export const PLANO = { chama: "planejar_missao", args: { objetivo: "Entregar duas prévias em laboratório: relógio digital e cronômetro.", etapas: [{ titulo: "Prévia HTML do relógio digital", objetivo: "Arquivo index.html com relógio digital que atualiza a cada segundo, com teste do formato." }, { titulo: "Prévia HTML do cronômetro", objetivo: "Arquivo index.html com cronômetro iniciar/pausar/zerar, com teste do zerar." }] } };
 export const missao = (b) => js(b, "select joana_memoria._missao_json(m) from joana_memoria.missoes m order by id desc limit 1");

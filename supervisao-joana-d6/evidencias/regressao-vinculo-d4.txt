@@ -1,0 +1,10 @@
+antes: 7 ok, 0 falhas
+depois: 7 ok, 0 falhas
+✔ CV-01 pedido em português comum, só no Estúdio: abre o assunto, gera a ordem certa e mostra o andamento e o resultado, sem a Joana do ChatGPT
+✔ CV-02 o ciclo inteiro: D1 conclui, D3 audita, a etapa 2 nasce sozinha e tudo aparece no MESMO assunto
+✔ CV-03 pedido com condição: UMA pergunta, o «sim» registra, e o assunto nasce com a missão
+✔ CV-04 dois trabalhos na mesma conversa e um assunto antigo do ChatGPT: cada ordem no assunto certo
+✔ CV-05 NAFS com as portas fechadas, como no HML: impedimento na hora, com quem decide; nada criado e o assunto que já existia recebe a conversa
+✔ CV-06 decisão escrita no ChatGPT, com C1–C3 ligada, continua sem emitir ordem
+✔ CV-07 instalação e volta no banco igual ao HML: isolamento ok; a volta do vínculo devolve a C1–C3 idêntica; e ainda funciona
+IGUAL, teste a teste

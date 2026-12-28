@@ -1,12 +1,17 @@
 // Gera a função da Joana nativa com a supervisão: node encaixar.mjs <pasta da função em uso> <pasta nova>. Mexe só no index.ts (3 pontos) e acrescenta supervisao.mjs.
-// Base aceita: a v24 exata (index.ts pelo sha256), com ou sem o D2 encaixado, que não altera o index.ts. Versão diferente = PARA, sem gravar nada.
+// Base aceita: o index.ts da v30 no ar (o mesmo arquivo, byte a byte, da v24), sozinho, com a C1–C3 do D1 (que não altera o index.ts) ou com o vínculo do D4 (que altera 2 linhas). Qualquer outro = PARA, sem gravar nada.
+// Ordem: primeiro a C1–C3, que só aceita a v30 exata; depois a supervisão e o vínculo, em qualquer ordem.
 import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
 const [de, para] = process.argv.slice(2); if (!de || !para) { console.error("uso: node encaixar.mjs <de> <para>"); process.exit(2); }
 if (path.resolve(de) === path.resolve(para)) { console.error("PARAR: a saída não pode ser a pasta de origem"); process.exit(2); }
-const V24 = "8cf8cc054286f5c85abd69f9376b292011054be14442b2fa1c82793baa8f360a";
-let s = fs.readFileSync(path.join(de, "index.ts"), "utf8"); const sha = crypto.createHash("sha256").update(s).digest("hex");
-if (sha !== V24) { console.error(`PARAR: o index.ts não é o da v24 (${sha.slice(0, 12)}); refazer a conferência`); process.exit(1); }
+if (fs.existsSync(para) && fs.readdirSync(para).length) { console.error("PARAR: a pasta nova já tem arquivos"); process.exit(3); }
 if (fs.existsSync(path.join(de, "supervisao.mjs"))) { console.error("PARAR: a supervisão já está encaixada"); process.exit(1); }
+const V30 = "8cf8cc054286f5c85abd69f9376b292011054be14442b2fa1c82793baa8f360a", h = (t) => crypto.createHash("sha256").update(t).digest("hex");
+let s = fs.readFileSync(path.join(de, "index.ts"), "utf8");
+// as 2 linhas do vínculo são desfeitas só para conferir o resto
+const semVinculo = (t) => t.replace(/^import \{ comVinculo \} from "\.\/vinculo\.mjs";.*\n/m, "").replace(/comVinculo\(\{ protocolo: m\.protocolo, seq: m\.seq \}, (\{.*\})\)\)\)$/m, "$1))");
+const vinculo = fs.existsSync(path.join(de, "vinculo.mjs"));
+if (h(vinculo ? semVinculo(s) : s) !== V30) { console.error(`PARAR: o index.ts não é o da v30, com ou sem o vínculo do D4 (${h(s).slice(0, 12)}); refazer a conferência`); process.exit(1); }
 const T = [
   ['import { criarEmissorCiclo } from "./emissor-ciclo.mjs";\n', 'import { criarEmissorCiclo } from "./emissor-ciclo.mjs";\nimport { criarSupervisao, criarEmissorSupervisao, VERSAO_SUPERVISAO } from "./supervisao.mjs";   // D6: supervisão (precisa de supervisao.sql; desligada, nada muda)\n'],
   ["const autoria = portaAutoriaGitHub(", 'const emitirSupervisao = criarEmissorSupervisao({ K, contexto, acionar, centralComTravas, conferirRoteamento, central: porta("pts_central"), centralD4: porta("pts_central_d4"), chave: Deno.env.get("JOANA_ORD_CHAVE"), chaveId: Deno.env.get("JOANA_ORD_CHAVE_ID") || "j1" });\nconst autoria = portaAutoriaGitHub('],

@@ -1,10 +1,26 @@
-antes: 105 ok, 6 falhas
-depois: 105 ok, 6 falhas
-IGUAL, teste a teste
-falham nos dois (são da bancada, já falhavam antes):
+antes: 100 ok, 10 falhas
+depois: 100 ok, 11 falhas
+73a74
+> ✖ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido vivo, só para o D1
+falham nos dois (suítes de antes de 28/12 sobre o banco e a função de hoje):
+✖ D2-13 ligar recusa sem token, com token de outro e sem instalar; instalar é inerte e a volta devolve o banco idêntico
+✖ D2-21 v24: com o D2 instalado a missão liga e desliga normalmente; a volta da missão para e pede antes a volta do D2
 ✖ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
 ✖ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
 ✖ JR-07 delegação revogada, D1 fora da delegação ou peça desligada: nada sai
 ✖ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
 ✖ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+✖ JR-13 instalar e voltar: idêntico, com ou sem a correção do D3; a ordem das duas não importa; instalar duas vezes ou voltar sem instalar PARA
+✖ RN-06 limite diário do ciclo: nenhuma ordem, motivo gravado (limite_dia)
+✖ RN-20 porta: segredo errado, papel sem permissão, atividade alheia e ordem trocada são recusados; sem chave ou com ordem adulterada nada sai
+
+A única diferença é a JR-15, que não chegou a rodar do lado "antes": o arquivo passou do tempo limite de 200 s com a máquina ocupada. Repetidos só os grupos que passaram do tempo, dos dois lados:
+
+antes: 29 ok, 4 falhas
+depois: 29 ok, 4 falhas
+IGUAL, teste a teste
+falham nos dois (suítes de antes de 28/12 sobre o banco e a função de hoje):
+✖ JR-13 instalar e voltar: idêntico, com ou sem a correção do D3; a ordem das duas não importa; instalar duas vezes ou voltar sem instalar PARA
 ✖ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido viv
+✖ RN-06 limite diário do ciclo: nenhuma ordem, motivo gravado (limite_dia)
+✖ RN-20 porta: segredo errado, papel sem permissão, atividade alheia e ordem trocada são recusados; sem chave ou com ordem adulterada nada sai

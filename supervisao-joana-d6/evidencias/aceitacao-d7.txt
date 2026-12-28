@@ -1,0 +1,86 @@
+Casos do D7 (f010491) sem mudar um caso; mudam só o adaptador e a bancada (ver LEIA-ME). 13 de 22 com o D2 desligado e 13 de 22 com ele habilitado (na ce5a445: 5 e 10).
+Reprovados: SA-01 a SA-04 (na lista, por decisão do D4) e SA-05 do D1 (pede 23 min; o D4 fixou 75).
+== D2 habilitado
+ERROR:  database "d7_com" already exists
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-05 D3: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-06 D1: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-06 D3: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-07 D1: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-07 D3: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-08 D3: duas rodadas ao mesmo tempo, todo minuto: nada sai em dobro
+✔ SA-09 D3: três horas depois, com a própria investigação sem resposta: nada se repete e não há investigação de investigação
+✔ SA-10 D3: a supervisão ficou fora do ar e voltou: percebe em até 5 min, uma vez, sem rajada
+✔ SA-11 D1+D3: D1 e D3 parados juntos: uma ocorrência e uma investigação de cada, nenhuma entregue a quem está parado
+✔ SA-12 D1: ordem cancelada antes de atrasar: silêncio
+✔ SA-12 D3: ordem cancelada antes de atrasar: silêncio
+✔ SA-13 D3: delegação revogada com o agente parado: ainda percebe e encaminha, sem abrir janela nem acionar ninguém
+✔ SA-14 D1: desligada: instalada, não escreve nada
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+  AssertionError [ERR_ASSERTION]: dev1-claude: sessao_nao_iniciada tarde demais: 40 min, limite 20
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou sessao_nao_iniciada (limite 23 min)
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: sessao_nao_iniciada tarde demais: 90 min, limite 45
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 45 min)
+== D2 desligado
+ERROR:  database "d7_sem" already exists
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-05 D3: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-06 D1: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-06 D3: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-07 D1: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-07 D3: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-08 D3: duas rodadas ao mesmo tempo, todo minuto: nada sai em dobro
+✔ SA-09 D3: três horas depois, com a própria investigação sem resposta: nada se repete e não há investigação de investigação
+✔ SA-10 D3: a supervisão ficou fora do ar e voltou: percebe em até 5 min, uma vez, sem rajada
+✔ SA-11 D1+D3: D1 e D3 parados juntos: uma ocorrência e uma investigação de cada, nenhuma entregue a quem está parado
+✔ SA-12 D1: ordem cancelada antes de atrasar: silêncio
+✔ SA-12 D3: ordem cancelada antes de atrasar: silêncio
+✔ SA-13 D3: delegação revogada com o agente parado: ainda percebe e encaminha, sem abrir janela nem acionar ninguém
+✔ SA-14 D1: desligada: instalada, não escreve nada
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+  AssertionError [ERR_ASSERTION]: dev1-claude: sessao_nao_iniciada tarde demais: 40 min, limite 20
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou sessao_nao_iniciada (limite 23 min)
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: sessao_nao_iniciada tarde demais: 90 min, limite 45
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+  AssertionError [ERR_ASSERTION]: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+  AssertionError [ERR_ASSERTION]: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 45 min)

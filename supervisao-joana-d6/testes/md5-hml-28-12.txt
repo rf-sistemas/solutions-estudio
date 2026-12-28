@@ -1,0 +1,17 @@
+# HML em 28/12/2026, fim da tarde (só leitura): funções que a supervisão usa e não estão na lista do D4. esquema.função e os 8 primeiros do md5(prosrc)
+joana_memoria._ret_elegivel e167e877
+joana_memoria._ret_intencao 4015a619
+joana_memoria._ret_ligado 5972a391
+joana_memoria._enc_nao_lida 1b48462c
+joana_memoria._enc_norm b9cb57bb
+joana_memoria._ret_veto 9279eafe
+joana_memoria._servico 37050a75
+joana_memoria._missao_int_guarda 973bd7b1
+pts_hml.d4_ordem_reativa 026fa2d5
+pts_hml._joana_limpar d985a67e
+pts_hml._central_politica 078158b4
+pts_hml._jd_da_joana 0e67ad06
+pts_hml.jd_prontidao 6ee3390a
+pts_hml._jd_impedido 0ae77250
+pts_hml._jd_precisa c3eb98c4
+pts_hml.d4_fila_classificada 0823fad2

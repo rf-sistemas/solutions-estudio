@@ -1,7 +1,5 @@
 #!/bin/bash
-# bash supervisao-joana-d6/testes/rodar.sh   (Node 22.15+, PostgreSQL 16, histórico inteiro do git, SOLUTIONS_TESTS=<clone>). FILTRO='^SA-01' roda só um; CRU=40 mostra as falhas
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e
-echo "bancada do D2 $SHA_D2, função v24 + D2 + supervisão; PostgreSQL $($PSQL -qtAc 'show server_version')${HML_SQL:+; funções da Central como no HML}"
-R1=0; [ "${PARTE:-}" = v24 ] || { bash "$AQS/suite.sh"; R1=$?; }; [ -n "${FILTRO:-}" ] && exit $R1
-echo "== como o HML está hoje: v24 sem o D2 (banco e função)"
-SO_V24=1 FUNCAO=$FUNCAO_S24 FUNCAO_RN=$FUNCAO_S24 FILTRO=$(printf '^SA-%s\n' 03 04 05 06 08 09 10 11 15 16) bash "$AQS/suite.sh"; R2=$?; exit $((R1 + R2))
+# os casos, primeiro na v30 como está no HML e depois com o conjunto da autonomia do D4 instalado. JOBS=4 · FILTRO='^SA-01' · CRU=80 mostra os erros · SO=v30|tudo
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e; R=0
+echo "bancada igual ao HML de 28/12: $(wc -l < "$Y/md5") funções conferidas por md5; PostgreSQL $($PSQL -qtAc 'show server_version'); D4 $D4_REF, conjunto $C1C3"
+for m in ${SO:-v30 tudo}; do usar $m; echo "== $([ $m = v30 ] && echo 'v30 + supervisão' || echo 'v30 + conjunto do D4 (C1–C3, contorno, 429, ordem de outra via, liberação, uma sessão por ordem, vínculo) + supervisão')"; bash "$AQS/suite.sh" || R=1; done; exit $R

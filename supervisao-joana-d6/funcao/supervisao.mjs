@@ -2,7 +2,7 @@
 // Não chama modelo, não lê o texto do agente e não responde à conversa. A chave de ordens fica no fechamento, como no emissor do ciclo.
 export const VERSAO_SUPERVISAO = "JOANA-SUPERVISAO/1";
 const erro = (e) => String(e?.message || e).slice(0, 200), iso = (d) => new Date(d).toISOString().replace(/\.\d+Z$/, "Z");
-const INVESTIGADORES = ["dev1-claude", "desenvolvedor-2"], REPO = "rf-sistemas/solutions-estudio";
+const DEV = /^(dev1-claude|desenvolvedor-[0-9]+)$/, REPO = "rf-sistemas/solutions-estudio";
 /** a mesma sequência do ciclo: assinar ORD/1 → conferir com a custódia → travas do D4 → acionar. Só duas formas: reabrir a ordem parada, ou investigar */
 export function criarEmissorSupervisao({ K, contexto, acionar, centralComTravas, conferirRoteamento, central, centralD4, chave, chaveId = "j1", agora = () => Date.now() }) {
   const comPorta = (porta) => { const ct = centralComTravas(central, centralD4); return (op, p) => (op === "emitir" ? porta.emitir(p) : op === "acionar_checar" ? porta.acionar(p) : ct(op, p)); };
@@ -10,7 +10,7 @@ export function criarEmissorSupervisao({ K, contexto, acionar, centralComTravas,
   const emitir = async (o, porta) => {
     if (!porta?.emitir || !porta?.acionar) return { motivo: "a porta do item não foi informada; nada foi emitido" };
     if (!chave) return { motivo: "a chave de ordens da Joana não está configurada nesta função" };
-    const reabrir = o?.classe === "reabrir" && !o.para && !o.tipo && /^ORD-/.test(o.referencia ?? ""), investigar = o?.classe === "hml_baixo_risco" && o.tipo === "executar" && !o.referencia && INVESTIGADORES.includes(o.para);
+    const reabrir = o?.classe === "reabrir" && !o.para && !o.tipo && /^ORD-/.test(o.referencia ?? ""), investigar = o?.classe === "hml_baixo_risco" && o.tipo === "executar" && !o.referencia && DEV.test(o.para ?? "")   /* quem é, o banco decide */;
     if (!reabrir && !investigar) return { motivo: "ordem fora do que a supervisão pode emitir" };
     if (investigar) { const rota = conferirRoteamento(o.para, o.texto, REPO); if (!rota.ok) return { motivo: rota.motivo }; }
     const ord = { versao: "ORD/1", emissor: "joana", chave_id: chaveId, emitida_em: iso(agora()), ...o };
@@ -29,7 +29,7 @@ export function criarSupervisao({ rpc, segredo, emitir }) {
   async function tratar(item) {
     let s = await porta("reservar", { item });
     if (s?.abrir_janela) {   // as janelas delegadas decidem; se não abrirem, o item espera
-      try { await rpc("joana_janelas", { op: "abrir", p: { agente: s.abrir_janela, origem: "rotina", motivo: "investigação de ordem parada" } }); } catch { /* quem decide é a releitura abaixo */ }
+      try { await rpc("joana_janelas", { op: "abrir", p: { agente: s.abrir_janela, origem: "rotina", motivo: "ordem parada" } }); } catch { /* quem decide é a releitura abaixo */ }
       s = await porta("reservar", { item, janela_tentada: true }); }
     if (!s?.reserva) return { item, status: s?.status ?? null, estado: s?.item?.estado ?? null, codigo: s?.item?.codigo ?? s?.codigo ?? null };
     const reserva = s.reserva, p = { emitir: (emissao) => porta("emitir_ordem", { item, reserva, emissao }), acionar: () => porta("acionar_ordem", { item, reserva }) }; let motivo = null;

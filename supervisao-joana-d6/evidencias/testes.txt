@@ -1,10 +1,10 @@
-bancada do D2 87ce8d0, função v24 + D2 + supervisão; PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+== v30 como no HML de 28/12 + supervisão
 ✔ SA-01 impedimento técnico do D1: o D2 investiga em tarefa própria, só lendo, e a MESMA ordem volta e termina no ciclo de sempre
 ✔ SA-02 a investigação corre ao contrário: ordem do D2 parada é investigada pelo D1
 ✔ SA-03 causa passageira da Central (sem janela, intervalo, teto): reabre a mesma ordem sem investigar
 ✔ SA-04 depende do titular: decisão, acesso, merge, publicação, gasto ou texto vazio nunca é investigado nem reaberto; avisa uma vez
 ✔ SA-05 validade: ordem vencida, curta demais para a sessão ou para investigar não é reaberta nem trocada por outra
-✔ SA-06 trabalho em andamento não é tocado: sessão ativa, calada ou recém-acionada; calada só gera um aviso
+✔ SA-06 trabalho em andamento não é tocado: aos 74 min calado nada acontece; aos 75 outro investiga, uma vez, e a ordem não muda
 ✔ SA-07 sem duplicidade: rodadas repetidas, função chamada em paralelo e resposta perdida dão UMA reabertura e UM acionamento
 ✔ SA-08 o titular manda: veto, desistência e mensagem não lida seguram; 'prossiga' libera
 ✔ SA-09 o veto que chega entre a reserva e a emissão vence
@@ -15,10 +15,71 @@ bancada do D2 87ce8d0, função v24 + D2 + supervisão; PostgreSQL 16.16 (Ubuntu
 ✔ SA-14 não insiste: a mesma ordem é investigada uma vez e reaberta no máximo duas; o resto é do titular
 ✔ SA-15 a tarefa já seguiu com outra ordem, ou o titular reabriu ou cancelou por conta própria: a supervisão sai de cena
 ✔ SA-16 reaberta pelo titular e esquecida na fila (a rotina das janelas pula ordem já acionada): a supervisão aciona a mesma, uma vez
-✔ SA-17 missão que parou só pelo impedimento volta junto com a ordem e segue para a próxima etapa
+✔ SA-17 missão: por padrão nenhuma linha dela é gravada e só a ordem volta; com retomar_missao ligada, a que parou só pelo impedimento segue para a próxima etapa
 ✔ SA-18 ordem do D3 parada: quem fez a entrega não investiga, a validade mínima é a do D3 e a mesma auditoria volta
 ✔ SA-19 desligada nada muda; em 'observar' só registra o que faria
 ✔ SA-20 instala e desfaz sem deixar rastro; com trilha, a trilha fica e reinstala
 ✔ SA-21 a situação lista toda ordem parada e diz quem cuida; ordem que não é pedido do titular é só observada
 ✔ SA-22 texto hostil do agente vira dado: não entra na reabertura, não escolhe quem investiga e não forja diagnóstico
-total: 22 ok, 0 falhas
+✔ SA-23 o titular fala em parar a missão (v30): com o comando dirigido ligado ou desligado, a ordem impedida dela não é reaberta nem investigada; 'prossiga' libera
+✔ SA-24 encaixe: v30, v30 com C1–C3 e com o vínculo do D4, nas duas ordens; só o index.ts muda; o resto PARA
+✔ SA-25 isolamento do D4: a porta entra na lista e sai sem mexer no resto
+✔ SA-26 citar o Renato ou 'acesso' não faz do impedimento uma decisão dele; o ato que falta, sim
+✔ SA-27 o contorno já pôs outra tentativa no lugar: a ordem antiga não é reaberta nem investigada, nem quando ele chega entre a reserva e a emissão
+✔ SA-28 contorno ligado: enquanto a mesma ordem reaberta anda, o caso não fecha, e o contorno não abre uma segunda tentativa
+✔ SA-29 ordem do D1 reaberta que recebe 429: a mesma ordem tenta de novo com espera crescente, passa da hora em que a janela fecha, e sai uma vez
+✔ SA-30 429 até a validade acabar: para de insistir, avisa uma vez e não troca a ordem
+✔ SA-31 ordem calada: diagnóstico 'titular' ou inválido avisa; voltou a andar fecha; depois de parar de vez não é investigada outra vez; veto segura
+✔ SA-32 ninguém pode investigar: o titular é avisado e a Joana recebe a informação, uma vez; nada abre, aciona ou reabre
+✔ SA-33 agente parado não recebe investigação: D1 e D3 parados juntos vão ao D2; com o D2 também calado, ninguém é chamado
+✔ SA-34 sem nome fixo: agente novo com cadastro válido investiga; sem a peça de acionamento, ou recusado como executor, a vez passa ao seguinte
+✔ SA-35 (PP-54 do D5) o D1 abre a sessão da missão e some: o titular sabe em menos de 3 h, com ou sem quem investigue, com o contorno ligado, e em 26 h nunca há duas ordens do mesmo trabalho
+✔ SA-36 a permissão de investigar é a do cadastro de D4 a D8: vale para todos, e o D4 só com 'diagnostica' recebe a investigação em tarefa de análise
+✔ SA-37 (PP-13 e PP-15 do D5) contorno ligado e ninguém para investigar: a supervisão fecha o caso sem alarmar o titular e a missão segue pelo contorno, uma vez
+✔ SA-38 (PN-10) uma sessão por ordem: outra sessão só entra na ordem impedida depois da reabertura da supervisão, e a partir daí só ela; vale para o impedimento do D1 e para a sessão que sumiu
+✔ SA-39 o pacote do D4 só liga o contorno com a supervisão em 'agir'; a retirada depois de uso, na ordem certa, devolve o HML inteiro, e fora de ordem PARA
+total: 39 ok, 0 falhas
+
+== v30 + pacote 78efead do D4 (instalado e com o vínculo ligado) + supervisão
+✔ SA-01 impedimento técnico do D1: o D2 investiga em tarefa própria, só lendo, e a MESMA ordem volta e termina no ciclo de sempre
+✔ SA-02 a investigação corre ao contrário: ordem do D2 parada é investigada pelo D1
+✔ SA-03 causa passageira da Central (sem janela, intervalo, teto): reabre a mesma ordem sem investigar
+✔ SA-04 depende do titular: decisão, acesso, merge, publicação, gasto ou texto vazio nunca é investigado nem reaberto; avisa uma vez
+✔ SA-05 validade: ordem vencida, curta demais para a sessão ou para investigar não é reaberta nem trocada por outra
+✔ SA-06 trabalho em andamento não é tocado: aos 74 min calado nada acontece; aos 75 outro investiga, uma vez, e a ordem não muda
+✔ SA-07 sem duplicidade: rodadas repetidas, função chamada em paralelo e resposta perdida dão UMA reabertura e UM acionamento
+✔ SA-08 o titular manda: veto, desistência e mensagem não lida seguram; 'prossiga' libera
+✔ SA-09 o veto que chega entre a reserva e a emissão vence
+✔ SA-10 a porta só aceita a ordem reservada, da função, com o segredo e com a reserva viva
+✔ SA-11 ninguém mais habilitado: não inventa investigador (nem o próprio, nem o D3), avisa uma vez, e segue quando o D2 for ligado
+✔ SA-12 diagnóstico: 'titular' encerra com aviso; ilegível, duplicado, de outra ordem ou de outra sessão não vale; investigação impedida não é investigada
+✔ SA-13 'precisa do Renato': com decisão aberta não reabre, avisa; com a decisão liberada, reabre. Com a chave recuperar_agente_parado ligada, reabre sem esperar
+✔ SA-14 não insiste: a mesma ordem é investigada uma vez e reaberta no máximo duas; o resto é do titular
+✔ SA-15 a tarefa já seguiu com outra ordem, ou o titular reabriu ou cancelou por conta própria: a supervisão sai de cena
+✔ SA-16 reaberta pelo titular e esquecida na fila (a rotina das janelas pula ordem já acionada): a supervisão aciona a mesma, uma vez
+✔ SA-17 missão: por padrão nenhuma linha dela é gravada e só a ordem volta; com retomar_missao ligada, a que parou só pelo impedimento segue para a próxima etapa
+✔ SA-18 ordem do D3 parada: quem fez a entrega não investiga, a validade mínima é a do D3 e a mesma auditoria volta
+✔ SA-19 desligada nada muda; em 'observar' só registra o que faria
+✔ SA-20 instala e desfaz sem deixar rastro; com trilha, a trilha fica e reinstala
+✔ SA-21 a situação lista toda ordem parada e diz quem cuida; ordem que não é pedido do titular é só observada
+✔ SA-22 texto hostil do agente vira dado: não entra na reabertura, não escolhe quem investiga e não forja diagnóstico
+✔ SA-23 o titular fala em parar a missão (v30): com o comando dirigido ligado ou desligado, a ordem impedida dela não é reaberta nem investigada; 'prossiga' libera
+✔ SA-24 encaixe: v30, v30 com C1–C3 e com o vínculo do D4, nas duas ordens; só o index.ts muda; o resto PARA
+✔ SA-25 isolamento do D4: a porta entra na lista e sai sem mexer no resto
+✔ SA-26 citar o Renato ou 'acesso' não faz do impedimento uma decisão dele; o ato que falta, sim
+✔ SA-27 o contorno já pôs outra tentativa no lugar: a ordem antiga não é reaberta nem investigada, nem quando ele chega entre a reserva e a emissão
+✔ SA-28 contorno ligado: enquanto a mesma ordem reaberta anda, o caso não fecha, e o contorno não abre uma segunda tentativa
+✔ SA-29 ordem do D1 reaberta que recebe 429: a mesma ordem tenta de novo com espera crescente, passa da hora em que a janela fecha, e sai uma vez
+✔ SA-30 429 até a validade acabar: para de insistir, avisa uma vez e não troca a ordem
+✔ SA-31 ordem calada: diagnóstico 'titular' ou inválido avisa; voltou a andar fecha; depois de parar de vez não é investigada outra vez; veto segura
+✔ SA-32 ninguém pode investigar: o titular é avisado e a Joana recebe a informação, uma vez; nada abre, aciona ou reabre
+✔ SA-33 agente parado não recebe investigação: D1 e D3 parados juntos vão ao D2; com o D2 também calado, ninguém é chamado
+✔ SA-34 sem nome fixo: agente novo com cadastro válido investiga; sem a peça de acionamento, ou recusado como executor, a vez passa ao seguinte
+✔ SA-35 (PP-54 do D5) o D1 abre a sessão da missão e some: o titular sabe em menos de 3 h, com ou sem quem investigue, com o contorno ligado, e em 26 h nunca há duas ordens do mesmo trabalho
+✔ SA-36 a permissão de investigar é a do cadastro de D4 a D8: vale para todos, e o D4 só com 'diagnostica' recebe a investigação em tarefa de análise
+✔ SA-37 (PP-13 e PP-15 do D5) contorno ligado e ninguém para investigar: a supervisão fecha o caso sem alarmar o titular e a missão segue pelo contorno, uma vez
+✔ SA-38 (PN-10) uma sessão por ordem: outra sessão só entra na ordem impedida depois da reabertura da supervisão, e a partir daí só ela; vale para o impedimento do D1 e para a sessão que sumiu
+✔ SA-39 o pacote do D4 só liga o contorno com a supervisão em 'agir'; a retirada depois de uso, na ordem certa, devolve o HML inteiro, e fora de ordem PARA
+total: 39 ok, 0 falhas
+
+Rodada em duas partes: SA-17, SA-23, SA-28, SA-35 e SA-37 falharam na primeira passada sobre o 78efead porque a frase do teste ("Sua missão é…") deixou de registrar missão direto; com "Missão: …" passaram na repetição. SA-22, SA-29 e SA-36 foram repetidas depois do último ajuste do banco e dos testes.

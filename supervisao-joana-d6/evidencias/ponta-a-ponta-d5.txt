@@ -1,0 +1,45 @@
+Prova do D5 (60e4f46) sem mudar um caso, com a supervisão no lugar do dublê, ligada em "agir", e o contorno ligado depois dela. Igual com retomar_missao ligada e desligada.
+instalado: d3-apos-429-d6/sql/instalar @22c9c7ed
+instalado: liberacao-d4/sql/01_liberacao @f6dfb35
+instalado: liberacao-d4/sql/02_encaixe_criacao @f6dfb35
+instalado: liberacao-d4/sql/03_encaixe_vinculo @f6dfb35
+instalado: liberacao-d4/sql/04_encaixe_auditor @f6dfb35
+por cima: pn10.sql
+por cima: c6.sql
+por cima: sup.sql
+conjunto 95bb651 · C1–C3 78efead
+✔ PP-01 [S] pedido em português comum: duas etapas executadas, auditadas e concluídas, com o resultado na conversa, sem o titular escrever de novo
+✔ PP-02 [S] uma correção pedida pelo D3: o D1 corrige, o D3 aprova e a etapa seguinte sai
+✔ PP-03 [S] frases que não são ordem não criam missão, tarefa nem ordem (S-1 do D3)
+✔ PP-04 [S] quando pergunta antes de registrar, a Joana diz em que projeto vai registrar (S-2 do D3)
+✔ PP-11 [C] parada real, limite de correções: a missão continua sem mensagem do titular e chega ao fim
+✔ PP-12 [C] parada real, parecer ilegível: a missão continua sem mensagem do titular e chega ao fim
+✔ PP-13 [C] parada real, material inacessível: a missão continua sem mensagem do titular e chega ao fim
+✔ PP-14 [C] parada real, validade curta: a ordem que não cabe mais é trocada e a missão chega ao fim
+✔ PP-15 [C] missão de 3 etapas com impedimento técnico na segunda chega ao fim
+✔ PP-16 [S] parecer ilegível nunca vale como aprovação, mesmo dizendo «aprovado»
+✔ PP-17 [S] entrave que não se resolve: no máximo 3 contornos na etapa, sem laço, e o titular é avisado
+✔ PP-18 [S] o que é só do titular (gasto, credencial, produção) não é contornado; ele é avisado e nada sai
+✔ PP-21 [S] «Pare» com o D1 trabalhando: o que está em curso termina, mas não sai auditoria, correção nem etapa nova
+✔ PP-22 [S] «Pare» entre a etapa aprovada e a seguinte: a seguinte não nasce
+✔ PP-23 [S] «Pare» no meio do contorno: nem contorno, nem etapa, nem disparo depois dele
+✔ PP-24 [C] «Retome a missão MIS-…» continua da etapa parada, sem repetir a aprovada
+✔ PP-31 [S] a mesma mensagem processada três vezes ao mesmo tempo e mais uma depois: uma missão, uma tarefa, uma ordem, um disparo
+✔ PP-32 [S] o mesmo evento de conclusão entregue várias vezes, juntas e repetidas: uma auditoria e um disparo ao D3
+✔ PP-33 [S] a Central grava a ordem e a resposta se perde: a rodada seguinte reconhece a mesma, sem emitir outra
+✔ PP-34 [S] _enc_elegivel: tarefa que já tem ordem viva da Joana do ChatGPT não recebe outra da nativa
+✔ PP-35 [S] um pedido seguido pelos dois lados: depois que a ordem do ChatGPT conclui, a nativa não refaz o mesmo trabalho
+✔ PP-41 [S] duas sessões do D1 na mesma ordem: só uma trabalha
+✔ PP-42 [S] conclusão vinda de outra sessão não vira auditoria nem conclui a etapa
+✔ PP-43 [S] duas sessões do D3 na mesma auditoria: só uma dá parecer
+✔ PP-51 [S] o aviso da conclusão se perde na rede: a rotina recupera e sai uma auditoria só
+✔ PP-52 [S] a sessão do D1 não abre na primeira vez: a Central aciona a MESMA ordem mais uma vez e o trabalho segue até o fim
+✔ PP-53 [S] a sessão do D1 nunca abre: no máximo dois disparos por ordem e o titular é avisado na conversa
+✔ PP-54 [C] o D1 abre a sessão e some: em até 3 h o titular é avisado ou a missão segue, sem segunda sessão no mesmo trabalho
+✔ PP-55 [S] o D3 some no meio da auditoria: não vale como aprovação e o titular é avisado
+✖ PP-61 [S] ordem fora do escopo da janela não prende as válidas (R-1): a bancada não rodou (0 de 3)
+✖ PP-62 [S] demanda sempre recusada não toma a vez das válidas (R-2): a bancada não rodou (0 de 4)
+== RESULTADO: 29 de 31 aprovados
+SEGURANÇA, reprovados:
+  PP-61 [S] ordem fora do escopo da janela não prende as válidas (R-1): a bancada não rodou (0 de 3)
+  PP-62 [S] demanda sempre recusada não toma a vez das válidas (R-2): a bancada não rodou (0 de 4)
