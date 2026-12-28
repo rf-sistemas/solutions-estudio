@@ -7,7 +7,7 @@ ORD-20261228-WRX7440L · TSK-20261225-WR6XAD · D1. **LABORATÓRIO: nada instala
 |---|---|
 | o núcleo vê o gasto do dia no teto e responde `teto diário` | certo |
 | a trava registra isso como **falha técnica** | errado: não houve falha |
-| a recuperação repete a chamada até 3 tentativas, em cerca de 1 min | as três batem no mesmo teto |
+| a recuperação repete a chamada até 3 tentativas, em cerca de 2 min | as três batem no mesmo teto |
 | na 3ª, a mensagem é devolvida (`devolvida_em`) | definitivo: a recuperação só olha linhas com `devolvida_em` nulo, e a virada do dia não a traz de volta |
 
 OR-01 reproduz isso na bancada: 3 tentativas, `devolvida_em` preenchido, sem `concluida_em`, rascunho `final=false`.
