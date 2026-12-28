@@ -1,0 +1,39 @@
+== portas do D4 sobre as funções reais da Central
+✔ P-01 · instalado e fechado: d4_pode nega o mr nas três portas, com motivo, e abre o que já funciona hoje
+✔ P-02 · fechado, a Central responde igual a antes da instalação (criação, listas e vínculo)
+✔ P-03 · d4_pode nunca diverge da Central: nas 8 combinações de portas, a resposta é a mesma da criação real
+✔ P-04 · cada porta abre só a sua, e fechar devolve o estado exato de antes
+✔ P-05 · só leitura e só interno: roda em transação read only; ninguém de fora executa
+✔ P-06 · entrada vazia, nula ou estranha e configuração malformada ficam fechadas, sem erro
+✔ P-07 · emissor que não alcança o mr, desligado ou vencido fecha a porta 4; função antiga republicada também
+✔ P-08 · missão do MR/NAFS com o D1, portas 4 e 6 abertas: tarefa real no mr, selada, código CPE, ligada à conversa do teste e entrega registrável
+✔ P-09 · mesma missão com uma porta a menos: nada é criado nem ligado
+✔ P-10 · porta 6 aberta não é passe livre: só tarefa de missão ativa, do titular, desta conversa e para o mr
+✔ P-11 · repositório: no mr só vale contas-por-empresa, e ele não vale nos outros projetos
+✔ P-12 · porta 3 aberta não passa por cima da R-PTS-09: o D3 segue recusado enquanto for auditor
+✔ P-13 · fechar a porta 4 com tarefa em curso para as novas na hora, mas não corta o registro da que está viva; depois limpa
+✔ P-14 · instalar em base diferente ou duas vezes PARA sem mudar nada; a volta reproduz o original e PARA com porta aberta
+✔ P-15 · achado no pacote do D1 (de5fe8c): com a Central real, nenhuma missão registra, nem a do teste; com a correção de uma linha, registra
+ℹ tests 15
+ℹ pass 15
+ℹ fail 0
+== suíte coordenadora do D1 (de5fe8c) com as portas reais
+✔ E-01
+✔ E-02
+✔ E-03
+✔ E-04
+✔ E-05
+✔ E-06
+✔ E-07
+✔ E-08
+✔ E-09
+✔ E-10
+✔ E-11
+✔ E-12
+✔ E-13
+✔ E-14
+✔ E-15
+✔ E-16
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
