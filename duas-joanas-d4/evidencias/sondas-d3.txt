@@ -20,11 +20,6 @@
 ✔ SV-12 autoria: registro sem frase do Renato chega à nativa sem ser chamado de decisão dele
 ✔ SV-13 'Encerre o assunto' com condição não encerra
 ℹ tests 12
-ℹ suites 0
 ℹ pass 11
 ℹ fail 1
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 22882.595638
 

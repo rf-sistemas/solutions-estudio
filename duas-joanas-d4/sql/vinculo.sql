@@ -111,10 +111,18 @@ begin
   select x.assunto into c from assunto_registros x where x.protocolo = p_protocolo and x.seq = (select max(e.seq) from estudio_joana.eventos e where e.protocolo = p_protocolo and e.autor = 'solicitante' and e.seq < p_seq) order by (x.missao is not null or x.intencoes <> '{}') desc, x.id desc limit 1;
   return c;
 end $$;
--- assunto aberto de título igual ou parecido (p_min das palavras em comum) e com os mesmos números
+-- assunto aberto de título igual ou parecido (p_min das palavras em comum) e com os mesmos números. Só para perguntar à Joana do ChatGPT se é o mesmo; no Estúdio vale _vinc_mesmo
 create function joana_memoria._vinc_parecido(p_titulo text, p_min numeric) returns text language sql stable set search_path = joana_memoria, pg_temp as $$
   select a.codigo from _vinc_abertos(200) a cross join lateral (select _cont_lex(a.titulo) l, _cont_lex(p_titulo) k) z cross join lateral (select count(*)::numeric i from unnest(z.k) w where w = any (z.l)) y
     where _norm(a.titulo) = _norm(p_titulo) or (y.i >= 2 and y.i / greatest(cardinality(z.k) + cardinality(z.l) - y.i, 1) >= p_min and _cont_nums(a.titulo) = _cont_nums(p_titulo)) order by (_norm(a.titulo) = _norm(p_titulo)) desc, y.i desc, a.ult desc limit 1 $$;
+-- o trabalho novo do Estúdio é o de um assunto aberto? Aqui ninguém confirma, então só com certeza: título igual, ou um contido no outro (metade das palavras ou mais e os mesmos números), no mesmo projeto e sem empate.
+-- "Fretes por motorista" e "fretes por cliente" são trabalhos diferentes: cada um tem palavra que o outro não tem (D3, 28/12)
+create function joana_memoria._vinc_mesmo(p_titulo text, p_projeto text) returns text language sql stable set search_path = joana_memoria, pg_temp as $$
+  with c as (select x.codigo, _norm(x.titulo) = _norm(p_titulo) igual from _vinc_abertos(200) x join assuntos a on a.codigo = x.codigo cross join lateral (select _cont_lex(x.titulo) l, _cont_lex(p_titulo) k) z
+      where (a.projeto is null or p_projeto is null or a.projeto = lower(p_projeto)) and (_norm(x.titulo) = _norm(p_titulo)
+        or ((z.l <@ z.k or z.k <@ z.l) and least(cardinality(z.l), cardinality(z.k)) >= 2 and least(cardinality(z.l), cardinality(z.k))::numeric / greatest(cardinality(z.l), cardinality(z.k)) >= 0.5 and _cont_nums(x.titulo) = _cont_nums(p_titulo)))),
+    m as (select codigo from c where igual or not exists (select 1 from c where igual))
+  select min(codigo) from m having count(*) = 1 $$;
 -- abrir ou encerrar só com comando claro: a mensagem inteira é o comando. Qualquer palavra que não seja do título ou de cortesia (só, depois, se, não, quando…) = não é comando
 create function joana_memoria._vinc_comando(p_texto text, p_codigo text) returns text language plpgsql stable set search_path = joana_memoria, pg_temp as $$
 declare m text[]; resto text;
@@ -157,12 +165,14 @@ begin
     if re.seq is null then return jsonb_build_object('status', 409, 'erro', 'a mensagem ainda não tem resposta'); end if;
     perform pg_advisory_xact_lock(hashtextextended('joana_memoria.vinculo', 0));
     -- o trabalho que nasceu desta mensagem (missão, ou intenção que vira tarefa e ordem) entra no assunto DELE: o já ligado; o código citado; o de título parecido; ou um novo, aberto aqui
-    for x in select m.id missao, null::bigint intencao, regexp_replace(split_part(btrim(m.objetivo), E'\n', 1), '^(sua )?miss[aã]o:?( é)?\s*', '', 'i') titulo, coalesce(to_jsonb(m)->>'projeto_alvo', m.projeto) projeto from missoes m where m.protocolo = pd.protocolo and (m.seq = ev.seq or (m.seq < ev.seq and m.em >= ev.em))
+    for x in select m.id missao, null::bigint intencao, regexp_replace(split_part(btrim(m.objetivo), E'\n', 1), '^(sua )?miss[aã]o:?( é)?\s*', '', 'i') titulo, coalesce(to_jsonb(m)->>'projeto_alvo', m.projeto) projeto from missoes m where m.protocolo = pd.protocolo and (m.seq = ev.seq or (m.seq < ev.seq and m.em >= ev.em
+          -- o "sim": a primeira mensagem dele depois da resposta à mensagem da missão. Outra, escrita antes de a missão ser gravada, não é dela
+          and ev.seq = (select min(s.seq) from estudio_joana.eventos s where s.protocolo = pd.protocolo and s.autor = 'solicitante' and s.seq > (select min(q.seq) from estudio_joana.eventos q where q.protocolo = pd.protocolo and q.tipo = 'resposta_joana' and q.dados->>'responde_a' = m.seq::text))))
         union all select null, i.id, i.titulo, i.projeto from intencoes i where i.protocolo = pd.protocolo and i.finalidade <> 'missao' and ev.seq in (i.seq, i.autorizada_seq) loop
       select r.assunto into cod from assunto_registros r where r.missao = x.missao or x.intencao = any (r.intencoes) order by r.id limit 1;
       if cod is null and (select count(distinct k[1]) from regexp_matches(upper(ev.texto), 'ASS-\d{8}-[0-9A-F]{6}', 'g') k) = 1 and _norm(ev.texto) !~ '\m(sem|exceto|fora|menos|depois|antes|alem|diferente|separad\w*|outr[oa]|nao)\M[^.;!?\n]{0,40}ass-\d' then cod := _vinc_do_texto(pd.protocolo, ev.seq, ev.texto, false); end if;
       tit := btrim(regexp_replace(x.titulo, '\s+', ' ', 'g')); tit := case when length(tit) > 140 then left(tit, 139) || '…' else tit end; if _vinc_sensivel(tit) or length(tit) < 5 then tit := 'Pedido ' || pd.protocolo || ', mensagem ' || ev.seq; end if;
-      cod := coalesce(cod, _vinc_parecido(tit, 0.5)); if cod is null then cod := _vinc_novo(tit, lower(x.projeto), 'estudio'); end if;
+      cod := coalesce(cod, _vinc_mesmo(tit, x.projeto)); if cod is null then cod := _vinc_novo(tit, lower(x.projeto), 'estudio'); end if;
       alvo := jsonb_set(alvo, array[cod], jsonb_build_object('missao', coalesce(alvo #> array[cod, 'missao'], to_jsonb(x.missao)), 'intencoes', coalesce(alvo #> array[cod, 'intencoes'], '[]') || case when x.intencao is null then '[]' else to_jsonb(array[x.intencao]) end));
     end loop;
     cod := _vinc_do_texto(pd.protocolo, ev.seq, coalesce(ev.texto, ''), alvo = '{}');   -- a frase curta que criou trabalho novo não é continuação do assunto anterior

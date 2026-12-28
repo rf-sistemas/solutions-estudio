@@ -1,7 +1,7 @@
-924977256b2576d1c8ab43dcd609b97b7191da1fc768bb557b832a7a158e04f1  ./LEIA-ME.md
+51241d950731fb0773ff1257a3af9e1c88cccca1a11c62ab6ba1e3a765642813  ./LEIA-ME.md
 5e831759111fa1bc3c1f8bef7571388b6e84b81e78fee916d38b42779fbcb1c8  ./evidencias/conjunta-196eed6.txt
-c3bd8f2da804057ccb5139d94a47bd9f8572622df576f7ebdc4318b11cded8d3  ./evidencias/conjunta.txt
-a0efa214c5c98f54b3692a35ba429c6f055fd3cc0f67ecf8689303bb718affa7  ./evidencias/defeitos.txt
+94b71dafe8cbf8347959c7c9efb29f7138aafff6236267131ffd3579df0bb0d1  ./evidencias/conjunta.txt
+76b8f302269a5daa6dc159feca90f1d787bef3edb53031a33c5791e1923b2dc4  ./evidencias/defeitos.txt
 03e767d3378ba10c2e0ea0968279bef1fe5a04f27a6cfa5034cf3de843b1f5fa  ./evidencias/funcao-v30/atender.mjs
 cc6f71dc1410d9efe6d08de8d1812d06473af2f96a5772aa883d7989f3b43c8f  ./evidencias/funcao-v30/contexto.mjs
 b2805e4fc525719f67411bc03993954348a4e4dfc444cd7359d752b48206484f  ./evidencias/funcao-v30/continuidade.mjs
@@ -24,9 +24,9 @@ e87cbf84ce1f8350a7d3a22f0253a920e6169152ed022bacf6d6b446324f0237  ./evidencias/f
 21bc824f6c81386bb1a77bc6128de8e6251e321ad76346cdb80fe63c347ccdb9  ./evidencias/mcp-entrada.txt
 21bc824f6c81386bb1a77bc6128de8e6251e321ad76346cdb80fe63c347ccdb9  ./evidencias/mcp.txt
 089f2f94caf254801c34920b50d30fa41f2d2064993142ceff9eb483ff6694f3  ./evidencias/regressao-continuidade.txt
-d34d9644c040b97a6f2d3ec4afecf69aeedc44a31bd1549a09eebba457fdff95  ./evidencias/sondas-d3.txt
-3856fd6ee00181327a1c32fda604c5c1d08fbd41e8686a26f8e0a2814dc3668a  ./evidencias/vinculo-v21.txt
-c459738f5c4e09ba4bb841ea6265cfed4e6476ff3190e39c1d4feb9e52f6d19d  ./evidencias/vinculo-v30.txt
+1f73d39fa97ae2daefc5c56d548785119dddf86ca7801719e9e61d1798da096e  ./evidencias/sondas-d3.txt
+926fd13095b587931854efd00ea8be0dea2406a8f49e696d4cdb894cce9de8c8  ./evidencias/vinculo-v21.txt
+737679b24fa41345bad94a5a6eb70822f0866080d0921dcfc8d916ab7b2f1943  ./evidencias/vinculo-v30.txt
 12a18e41db3de1b2c844acaef2466aee15c9111ce158849b787223dc242f6736  ./funcao/encaixar.mjs
 d9ad04cf51658c337d7398550ad816de5c8c71e288db01efb63c43a27c5eef79  ./funcao/vinculo.mjs
 b1921ed17457c7447a6f43eeea2f02bd4ed7418942e922b228052fce864daaae  ./mcp/assuntos.ts
@@ -37,12 +37,12 @@ d0d14412b95c16d21c6a8fd3767e98e7f7de55cf3ef117259d8e2cfe6429d354  ./mcp/index.ts
 9b72f883e1bcd595d4173d43786ea26d5bd16c2c07988c7b3836ec51ba7a6706  ./sql/isolamento_lista.sql
 d0c9d12295abd5f2eaf429f25ab96f6cb72c3d2e8fa4c737d7044c32b239330d  ./sql/isolamento_lista_volta.sql
 5c218f972333cec423a5aaddd6f416e691db282dc1735867ef76f579490c94ea  ./sql/ligar.sql
-40ecea579ebb89b621187ac0e96441d5bb1f6131333a48aea61cf126f08f05f4  ./sql/vinculo.sql
+981b775f034a29d399a245af6e5f228e30e9ce29aaa3718533155e2a8036ba27  ./sql/vinculo.sql
 e92608cddd8362bfa766d9a15bb575270bca6310332f2d2734404578ec8f1375  ./sql/vinculo_volta.sql
 d364e296a41d7a33d5207837525235d7dd3db7fe3f0de63c2c943160e52e4abe  ./testes/base.sh
-7b0659268f916c9ed240243128ea9f4ebbb25620043c4509a199c5df0acc2c3f  ./testes/conjunta.sh
+3667c2d82b8757956c54bb3c9b954938206ffc25371e3107181740b0e4ed70a7  ./testes/conjunta.sh
 b437837204b694dd0f69db4532ecc936ac0e702cad2ed7c4306ab0ccb3668c06  ./testes/conjunta.test.mjs
-69c8a64d0976bfdcfd9846f8aced7cac56c98622b5130919876437cff2f9b845  ./testes/defeitos.sh
+79e1ba63c5d535270665984f7f0e07ee78372aa90b96523a72144d13a1ffaf05  ./testes/defeitos.sh
 b967365b31c5e8fac36d98592ee8aa0eacc039bfc0cf2576e4ee6f6dd19eb0b4  ./testes/mcp.sh
 9cbd175dcfe193bc681608f36812df6b9a50ad9bcad8ece3abd947f169d21dd3  ./testes/mcp.test.mjs
 bc2ed20ceb6e0aa13ef00ff9cafb8dd0b2c5fdc24c48fc433dc3a6d291cfd9c0  ./testes/md5-hml-28-12.txt
@@ -51,4 +51,4 @@ f0c96949e741bd7213141c08db512407eca5d8c587f03e86d06ccb8d7a7cd98d  ./testes/missa
 106ebadac5202ef7df90065ebf68391ca1bd950b6d13505f11807bdb5f05951e  ./testes/regressao-continuidade.sh
 df901133f4aa9c677d92c49cf5204f5dbcfa9f5577cb3404bf2323b6dcaa880e  ./testes/rodar.sh
 97f4276c611f469f1cccd98c7b570bcc50268a277bf289328a79862d96a88f93  ./testes/versao.test.mjs
-90570f54bbd1dbdb011ac8957532326c591d8ca840f2193b1124a61891be9034  ./testes/vinculo.test.mjs
+bbf2f7d90eef785111f263690eb6fb87a4d9e482ec656b2be7b0dc3ea2f8e4f3  ./testes/vinculo.test.mjs

@@ -3,7 +3,7 @@
 # Banco: espelho do HML do D8 (b66906f) com os dados fictícios da bancada da continuidade + as peças instaladas no HML até 28/12, lidas do git por commit (D2, classificação, integridade, orçamento, material).
 #   testes/md5-hml-28-12.txt confere 48 funções do caminho com o HML; uma diferente = PARA. Nada aqui é dublê do banco.
 # Função: v30 publicada → encaixe do D1 (6064457, rev3.1) → encaixe do D4. Simulados: o texto e o plano do modelo, o /fire, o GitHub, a passkey e as sessões dos agentes.
-AQT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); ST=${SOLUTIONS_TESTS:?informe SOLUTIONS_TESTS}; C1C3=${C1C3:-6064457}; ESP=b66906f PEC=d1496651
+AQT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); ST=${SOLUTIONS_TESTS:?informe SOLUTIONS_TESTS}; C1C3=${C1C3:-6064457}; ESP=b66906f PEC=d1496651e13d9ce50ee94f8ac57ffbf8a7b3c788
 for s in $C1C3 $ESP; do git -C "$ST" cat-file -e $s^{commit} || { echo "FALTA o commit $s em SOLUTIONS_TESTS"; exit 1; }; done
 V30=1 source "$AQT/base.sh"; set +e; Y=$X/conj; mkdir "$Y" "$Y/d1"; git -C "$CR" cat-file -e $PEC^{commit} 2>/dev/null || git -C "$CR" fetch -q origin $PEC
 for f in base espelho; do git -C "$ST" show $ESP:canal-d8/fontes-hml/$f.sql > "$Y/$f.sql"; done; git -C "$ST" archive $C1C3 homologacao/od016/joana-coordenadora-20261228 | tar -x -C "$Y/d1" --strip-components=3

@@ -14,6 +14,16 @@ Pedido do Renato: "A Joana nativa tem que ser autônoma e ter o vínculo de mem�
 | **V-8** regra nova | As regras entram na comparação: regra nova num registro de resto igual é gravada |
 | Isolamento | `sql/isolamento_lista.sql` põe `joana_missao_parar(jsonb)` na lista das avaliadas, só se ela for a versão lida (md5). Volta própria |
 
+### Reauditoria do D3 sobre o feef6e5 (28/12): correção em `sql/vinculo.sql`
+| Defeito | Correção |
+|---|---|
+| Trabalho novo de título próximo caía no assunto de outro ("fretes por cliente" em "fretes por motorista") | `_vinc_mesmo`: só título igual, ou um contido no outro |
+| Mesmo título em outro projeto recebia o trabalho | O projeto entra na comparação |
+| Empate entre dois assuntos: um era escolhido | Empate abre assunto novo |
+| Pergunta escrita antes de a missão ser gravada era anotada como dela | O "sim" é a primeira mensagem do Renato depois da resposta à da missão |
+
+Provas VJ-26 e VJ-27. `testes/conjunta.sh` passa a usar o commit completo, para funcionar em clone raso. `funcao/` e `mcp/` não mudaram.
+
 ## Regras
 1. A nativa conduz sozinha. Não espera a do ChatGPT, não precisa do aval dela e não manda o Renato voltar para lá.
 2. As duas leem e gravam os mesmos **assuntos** (`ASS-…`): resumo, decisões, pendências, tarefas e ordens abertas, estas lidas na Central na hora.
@@ -26,7 +36,7 @@ Pedido do Renato: "A Joana nativa tem que ser autônoma e ter o vínculo de mem�
 | ChatGPT → Estúdio | A Joana de lá registra o assunto (`propor_regra` com título `[assunto] …`, que o plugin guardado já alcança, ou a ferramenta nova `assunto_registrar`). A nativa o recebe já na mensagem seguinte |
 | Estúdio → ChatGPT | Respondida a mensagem, o servidor anota no assunto a fala do Renato e a resposta, copiadas da conversa gravada. O modelo não escreve no registro. A de lá recebe na `visao_geral`, em `arquitetura` com `[assunto]` ou ao registrar de novo |
 
-A mensagem é ligada a um assunto pelo código, pelo título (2 palavras e 60% delas, sem empate) ou por ser frase curta logo depois de outra do mesmo assunto. Na dúvida, não liga. O trabalho que nasce da mensagem segue o próprio título: entra no assunto já ligado, no código citado ou no de título parecido (metade das palavras e os mesmos números); senão, abre um novo.
+A mensagem é ligada a um assunto pelo código, pelo título (2 palavras e 60% delas, sem empate) ou por ser frase curta logo depois de outra do mesmo assunto. Na dúvida, não liga. O trabalho que nasce da mensagem segue o próprio título: entra no assunto já ligado, no código citado ou num aberto do mesmo projeto com título igual, ou contido um no outro (metade das palavras ou mais e os mesmos números), sem empate; senão, abre um novo.
 
 ## Peças
 - `sql/vinculo.sql`: 2 tabelas que só crescem, funções `_vinc_*` e a porta `public.joana_vinculo`. Única troca: `_cont_para_chatgpt()` passa a somar os assuntos; a original fica com o nome `_cont_para_chatgpt_base()`. Nasce desligado. Precisa das tabelas da missão, que já estão no HML.
@@ -38,11 +48,11 @@ A mensagem é ligada a um assunto pelo código, pelo título (2 palavras e 60% d
 | Prova | Resultado |
 |---|---|
 | **C1–C3 do D1 (6064457, rev3.1) e vínculo juntos** (`conjunta.txt`) | 7 de 7 |
-| O mesmo com a anterior, 196eed6 (`conjunta-196eed6.txt`) | 7 de 7 |
+| O mesmo com a anterior, 196eed6 (`conjunta-196eed6.txt`) | 7 de 7 (do feef6e5; não repetida depois da correção do D3) |
 | Sondas do D3 sem alteração, com a v30 (`sondas-d3.txt`) | 11 de 12; a SV-11 é da C1–C3 (abaixo) |
-| Vínculo com a v21 e com a v30, a publicada no HML em 28/12 | 25 de 25 em cada uma |
+| Vínculo com a v21 e com a v30, a publicada no HML em 28/12 | 28 de 28 em cada uma |
 | MCP v32 inteiro no Deno, pelo código e pela entrada fixada | 4 de 4 em cada uma |
-| Defeitos plantados | 69 de 69 pegos |
+| Defeitos plantados | 74 de 74 pegos |
 | Conversas e privacidade de `continuidade-d4` sobre o banco com o vínculo | 35 de 35 |
 
 **Prova conjunta.** O banco é o espelho do HML com as peças instaladas até 28/12, lidas do git por commit; 48 funções do caminho são conferidas com o HML por md5 antes de rodar. O pedido é feito só no Estúdio, em português comum:

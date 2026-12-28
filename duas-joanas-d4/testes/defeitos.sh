@@ -39,11 +39,11 @@ sql~11~      if _vinc_sensivel(ev.texto) then~      if false then
 js~18~ && t.length + 1 <= resta - 200~~t.length + 1 > resta~false
 sql~15~if cod is null then cod := _vinc_novo(tit, lower(x.projeto), 'estudio'); end if;~continue when cod is null;
 sql~15~on conflict (protocolo, seq, assunto) do nothing returning id into n;~on conflict (protocolo, seq, assunto) do nothing returning id into n; if n is null then raise exception 'x'; end if;
-sql~15~select r.assunto into cod from assunto_registros r where r.missao = x.missao or x.intencao = any (r.intencoes) order by r.id limit 1;~cod := null;~coalesce(cod, _vinc_parecido(tit, 0.5))~cod
-sql~16~coalesce(cod, _vinc_parecido(tit, 0.5))~cod
+sql~15~select r.assunto into cod from assunto_registros r where r.missao = x.missao or x.intencao = any (r.intencoes) order by r.id limit 1;~cod := null;~coalesce(cod, _vinc_mesmo(tit, x.projeto))~cod
+sql~16~coalesce(cod, _vinc_mesmo(tit, x.projeto))~cod
 sql~16~{0,40}ass-\d' then~{0,40}zzz' then
 sql~17~select unnest(tarefas) id from assunto_registros where assunto = p_codigo union~select unnest(tarefas) id from assunto_registros where assunto = p_codigo union select e.tarefa from assunto_registros r join estudio_joana.encaminhamentos e on e.protocolo = r.protocolo where r.assunto = p_codigo union
-sql~17~coalesce(cod, _vinc_parecido(tit, 0.5))~coalesce(cod, _vinc_do_texto(pd.protocolo, ev.seq, ev.texto, true))
+sql~17~coalesce(cod, _vinc_mesmo(tit, x.projeto))~coalesce(cod, _vinc_do_texto(pd.protocolo, ev.seq, ev.texto, true))
 js~18~export const LIMITE = 8000;~export const LIMITE = 80000;
 sql~18~|| '… [cortado]'~
 sql~18~where z.n = 1 or z.soma <= p_total~where true
@@ -70,8 +70,13 @@ sql~21~ (texto não copiado: parece haver dado sensível).';~' || ev.texto;
 js~22~"Registrado no ChatGPT como decisão" : "Decisão"~"Decidido" : "Decidido"
 js~22~Antes de agir por causa disso, confirme com ele numa pergunta só~Siga
 sql~23~pen::text, reg::text, tar::text~pen::text, tar::text
-sql~25~(m.seq < ev.seq and m.em >= ev.em)~false
+sql~25~(m.seq < ev.seq and m.em >= ev.em~(false
 sql~25~ union select coalesce(e.intencao, e.intencao_historica) from assunto_registros r join missao_etapas e on e.missao = r.missao where r.assunto = p_codigo~
+sql~26~(z.l <@ z.k or z.k <@ z.l) and~
+sql~26~a.projeto = lower(p_projeto)~true
+sql~26~having count(*) = 1~
+sql~27~ev.seq = (select min(s.seq)~ev.seq >= (select min(s.seq)
+sql~27~          and ev.seq = (select min(s.seq) from~          and 0 < (select min(s.seq) from
 L
 cat > "$J/p.mjs" <<'P'
 import fs from "node:fs"; const [de, para, i] = process.argv.slice(2), l = fs.readFileSync(process.env.J + "/lista", "utf8").split("\n")[i].split("~"), t = fs.readFileSync(de, "utf8"); if (t.split(l[2]).length < 2) { console.error("ÂNCORA AUSENTE " + l[2]); process.exit(1); } let r = t.replaceAll(l[2], () => l[3] ?? ""); if (l[4]) { if (!r.includes(l[4])) process.exit(1); r = r.replaceAll(l[4], () => l[5]); } fs.writeFileSync(para, r);

@@ -27,4 +27,6 @@ acréscimo com tudo cheio (caracteres): 5208
 ✔ VJ-23 V-8: regra nova com o resto igual é gravada uma vez; repetir igual não duplica
 ✔ VJ-24 lista do isolamento: com a porta avaliada, ok; outra versão da porta, PARA; a volta deixa igual
 ✔ VJ-25 missão registrada por esta mensagem, ou pelo «sim» seguinte, abre o assunto e traz todas as etapas dela, inclusive as que nascerem depois
-26 ok, 0 falhas
+✔ VJ-26 trabalho novo só entra em assunto existente com certeza: título próximo, outro projeto ou empate abrem outro; igual ou contido entra
+✔ VJ-27 pergunta escrita antes de a missão da mensagem anterior ser gravada não vira registro dela; o «sim» à pergunta da Joana, sim
+28 ok, 0 falhas
