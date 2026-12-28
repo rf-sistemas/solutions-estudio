@@ -1,0 +1,26 @@
+✔ IM-01 gramática: só o comando inteiro e sem ressalva para; pergunta, relato, citação e negação não
+✔ IM-02 caso real 584: o veto fica só na missão; a ordem do D1 e o outro pedido seguem; a resposta é o registro, não o modelo
+✔ IM-02b outro pedido na MESMA conversa, ainda sem ordem, não é suspenso; a ordem que o titular mandou preservar também não
+✔ IM-03 contraprova: com o pacote desligado, a mesma mensagem vira dúvida e a missão continua ativa (o defeito real)
+✔ IM-04 'pare' sozinho é o de antes: mesma leitura, mesma suspensão e mesma resposta, com e sem o pacote
+✔ IM-05 repetição e chamadas simultâneas: um veto só, o mesmo resultado e nada mais muda
+✔ IM-06 recusas: de quem não é titular, missão alheia ou inexistente, encerrada, mensagem antiga já lida, desligado. Nada é gravado
+✔ IM-07 falha ou resposta estranha nunca vira 'parada'
+✔ IM-08 na conversa: pergunta, relato e citação não vetam nem mudam a resposta; ambígua não para e diz como pedir
+✔ IM-09 parada, a missão não anda: sem etapa nova, sem auditoria nem correção em nome dela; a ordem em curso termina
+✔ IM-10 adoção de ordem em curso: sem tarefa, ordem, disparo nem consumo novos; entregue e aprovada, a etapa 2 nasce uma vez
+✔ IM-11 adoção de entrega já aprovada (por TSK): a etapa fecha na hora, sem nova auditoria, e a seguinte nasce; na última, a missão conclui
+✔ IM-12 auditoria por outra via: enquanto não aprova, espera; aprovada, fecha; pedida correção, não fecha
+✔ IM-12b parecer que não veio pelo canal assinado do D3 não fecha a etapa
+✔ IM-13 referência que não vale é recusa com motivo: nenhuma missão, tarefa, ordem ou reserva fica
+✔ IM-14 entrega com correção pedida ou superada por outra ordem não é aproveitada
+✔ IM-15 repetir o registro devolve a mesma missão; duas missões ao mesmo tempo: só uma aproveita
+✔ IM-16 o titular mandou aproveitar e o plano esqueceu: recusa, em vez da tarefa duplicada do caso real
+✔ IM-17 tarefa que já é de um pedido da Joana Nativa: usa a mesma intenção; pedido suspenso não é aproveitado
+✔ IM-18 a referência deixou de valer antes da vez dela: a missão para e avisa; não nasce tarefa nova
+✔ IM-19 depois da parada, uma missão nova aproveita a mesma ordem e o ciclo volta a andar por ela
+✔ IM-20 desligado = como antes: missão comum igual; referência é recusada, nunca ignorada
+✔ IM-21 instala, volta e reinstala deixando o banco idêntico; base diferente, repetição ou missão presa = PARAR sem mudar nada
+✔ IM-22 permissões: só a porta nova é da função; tabelas e peças internas fechadas
+✔ IM-23 encaixe: âncora ausente, repetida ou função já encaixada = PARA sem gravar; o esquema e a limpeza levam a referência
+total: 25 ok, 0 falhas

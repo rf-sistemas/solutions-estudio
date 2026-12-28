@@ -1,0 +1,7 @@
+// Só laboratório: a função pública é a v21 e não tem missão. Aqui entram as âncoras da v28 citadas na tarefa, para o encaixe ser o MESMO que vai para a função real. node como-v28.mjs <pasta da v21 (cópia)>
+import fs from "node:fs"; import path from "node:path"; const d = process.argv[2], f = path.join(d, "encaminhar.mjs"); let s = fs.readFileSync(f, "utf8");
+const t = (a, b) => { if (s.split(a).length !== 2) { console.error("como-v28: a v21 mudou: " + a); process.exit(1); } s = s.replace(a, () => b); };
+t("      const parados = e.itens.filter(", "      const sm = await rpc(\"joana_missao\", { op: \"situacao\", p: { protocolo: msg.protocolo, seq: msg.seq } }).catch(() => null);\n      const deMissao = sm?.status === 200 ? sm.intencoes_de_missao || [] : [];\n      const parados = e.itens.filter(");
+t('poupar: efeito === "nenhum" ? [] : poupados(texto, parados) }', 'poupar: efeito === "nenhum" ? [] : [...poupados(texto, parados), ...(efeito === "duvida" ? deMissao : [])] }'); fs.writeFileSync(f, s);
+// missao.mjs: só os dois trechos que o encaixe troca, com um invólucro mínimo para poder testá-los
+fs.writeFileSync(path.join(d, "missao.mjs"), `export const ETAPAS = {\n    items: { type: "object", additionalProperties: false, required: ["titulo", "objetivo"], properties: {\n      titulo: { type: "string" }, objetivo: { type: "string" } } } };\nexport function limpar(etapas) {\n  const limpas = etapas.map(x => ({ titulo: String(x?.titulo || "").trim(), objetivo: String(x?.objetivo || "").trim() }));\n  return limpas; }\n`);
