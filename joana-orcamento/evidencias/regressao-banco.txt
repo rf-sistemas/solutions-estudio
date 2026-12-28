@@ -1,0 +1,12 @@
+bash joana-orcamento/testes/regressao.sh (suítes originais do D1; as 8 falhas já existiam: foram escritas para outro molde)
+antes: 35 ok, 8 falhas
+depois: 35 ok, 8 falhas
+já falhava: ✖ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
+já falhava: ✖ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também
+já falhava: ✖ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
+já falhava: ✖ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
+já falhava: ✖ JR-07 delegação revogada, D1 fora da delegação ou peça desligada: nada sai
+já falhava: ✖ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
+já falhava: ✖ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+já falhava: ✖ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido 
+IGUAIS, teste a teste

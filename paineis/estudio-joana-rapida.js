@@ -36,7 +36,7 @@
 (function () {
   "use strict";
   if (window.EstudioJoanaRapida) return;
-  const VERSAO = "1.2.0";
+  const VERSAO = "1.2.1";
   const SCRIPT = document.currentScript;
   const SDK = { src: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
     integrity: "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" };   // o mesmo do conta.js (teste JR-01)
@@ -83,10 +83,27 @@
   }
 
   const rota = () => { const r = (document.querySelector("script[data-rota]") || {}).dataset?.rota || "estudio-joana"; return g(() => FUNC.replace(/\/$/, ""), "") + "/" + r + "/estudio/v1/pedidos"; };
+  /* D1 (28/12, ORD-20261228-WRX7440L): enquanto a resposta não vinha, cada envio relia a conversa INTEIRA (?desde=0) a cada 1 a 2 s, por até 2 min.
+   * Agora: a 1ª leitura traz tudo; as seguintes, só o que veio depois; leituras ao mesmo tempo viram uma. Quando chega novidade, relê
+   * tudo uma vez: o acompanhamento das mensagens antigas (respondida, tratada) muda sem mudar o seq. */
+  const cadeias = new Map(), lendo = new Map();   // pessoa|protocolo → eventos · leitura em curso
+  const inteiro = (e) => Number.isSafeInteger(Number(e.seq)) ? Number(e.seq) : 0;
   async function lerCadeia(prot) {
-    const x = await fetch(rota() + "/" + encodeURIComponent(prot) + "?desde=0", { headers: { apikey: g(() => CONFIG.anon, ""), Authorization: "Bearer " + g(() => sessao.access_token, "") } });
-    if (!x.ok) throw new Error("a rota da Joana respondeu " + x.status);
-    return ((await x.json()) || {}).eventos || [];
+    const quem = g(() => sessao.user.id || sessao.user.email, "") + "|" + prot;
+    if (lendo.has(quem)) return lendo.get(quem);
+    const pedir = async (desde) => {
+      const x = await fetch(rota() + "/" + encodeURIComponent(prot) + "?desde=" + desde, { headers: { apikey: g(() => CONFIG.anon, ""), Authorization: "Bearer " + g(() => sessao.access_token, "") } });
+      if (!x.ok) throw new Error("a rota da Joana respondeu " + x.status);
+      return ((await x.json()) || {}).eventos || [];
+    };
+    const t = (async () => {
+      const ja = cadeias.get(quem) || [];
+      let ev = await pedir(ja.reduce((m, e) => Math.max(m, inteiro(e)), 0));
+      if (ja.length) { if (!ev.length) return ja.slice(); ev = await pedir(0); }
+      cadeias.set(quem, ev); return ev.slice();
+    })();
+    lendo.set(quem, t);
+    try { return await t; } finally { lendo.delete(quem); }
   }
   /** a linha final chegou: a resposta definitiva já está (ou estará em instantes) na cadeia do D4 — relê na hora, algumas vezes */
   async function buscarDefinitiva(prot, aoChegar, tentativas = 8) {

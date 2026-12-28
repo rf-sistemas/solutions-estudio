@@ -1,0 +1,74 @@
+ANTES (main 90031dc, só o teste novo): RAIZ_SOL=<main> bash testes/joana-rapida/rodar-paralelo.sh historico-envio
+# GET do protocolo em 8 s: 21, com desde=0: 15
+✖ HE-01 caso 589/588: sem resposta da Joana, a mensagem ganha o seq; a resposta antiga que chega depois fica ACIMA dela e o recibo não se solta
+✖ HE-02 confirmação antes da projeção: a leitura ainda não traz a mensagem; o seq não é inventado e chega na nova tentativa, sem reenviar
+✖ HE-03 textos iguais enviados em seguida: duas mensagens, dois seqs diferentes, na ordem; as respostas entram e recarregar mostra o mesmo
+✔ HE-04 troca de projeto ou de conta com a leitura do envio no caminho: nada aparece no outro; ao voltar, a mensagem está lá uma vez
+✖ HE-05 leituras: sem resposta por 8 s, a conversa inteira (desde=0) não é relida a cada segundo; a resposta chega, aparece e nada do histórico se perde
+✖ HE-06 aviso de orçamento no mesmo fio: aparece depois da mensagem, não conta como resposta; a resposta de verdade vem depois
+✖ HE-07 duas enviadas nesta tela gravadas no servidor na ordem inversa: valem os seqs do servidor e cada recibo vai junto com a sua mensagem
+✖ HE-08 duas à espera e resposta sem responde_a: o vínculo vem do acompanhamento da mensagem ANTIGA, que muda sem mudar o seq; a leitura coalescida o enxerga
+total: 1 ok, 7 falhas, de 8 pedidos
+
+DEPOIS, todas as suítes do painel: bash testes/joana-rapida/rodar-paralelo.sh
+✔ E-01 só imagem, sem texto (C-10): uma mensagem no fio, depois da resposta e ao recarregar
+✔ E-02 '+ Nova', 1ª mensagem sem rede e reenviada sozinha: a 2ª continua no mesmo protocolo
+✔ E-03 anexo com texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+✔ E-03 anexo sem texto reenviado sozinho: sai da caixa e o nome do arquivo aparece na mensagem
+✔ F-01 asteriscos: negrito, itálico, lista, título e código formatados; contas e o texto registrado ficam intactos; Copiar sai limpo
+✔ F-02 durante a resposta progressiva o ** não pisca na tela e a medição do D7 continua fechando
+# GET do protocolo em 8 s: 14, com desde=0: 2
+✔ H-01 notebook-1366: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+✔ H-01 tablet-paisagem: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+✔ H-01 tablet-retrato: ao abrir e ao recarregar, as mensagens do Renato voltam com o nome dele, na ordem e sem repetição
+✔ H-02 enviar (com texto igual a um antigo) não duplica; recarregar mostra a mesma conversa; '+ Nova' não traz a anterior
+✔ H-03 mensagem enviada em outra aba aparece junto com a resposta; rota fora do ar avisa e 'Tentar de novo' recupera
+✔ H-04 quem está lendo mais acima não é puxado quando o histórico chega
+✔ H-05 resposta tardia da rota: trocou de conta ou de projeto no meio, nada da outra conversa é desenhado
+✔ HE-01 caso 589/588: sem resposta da Joana, a mensagem ganha o seq; a resposta antiga que chega depois fica ACIMA dela e o recibo não se solta
+✔ HE-02 confirmação antes da projeção: a leitura ainda não traz a mensagem; o seq não é inventado e chega na nova tentativa, sem reenviar
+✔ HE-03 textos iguais enviados em seguida: duas mensagens, dois seqs diferentes, na ordem; as respostas entram e recarregar mostra o mesmo
+✔ HE-04 troca de projeto ou de conta com a leitura do envio no caminho: nada aparece no outro; ao voltar, a mensagem está lá uma vez
+✔ HE-05 leituras: sem resposta por 8 s, a conversa inteira (desde=0) não é relida a cada segundo; a resposta chega, aparece e nada do histórico se perde
+✔ HE-06 aviso de orçamento no mesmo fio: aparece depois da mensagem, não conta como resposta; a resposta de verdade vem depois
+✔ HE-07 duas enviadas nesta tela gravadas no servidor na ordem inversa: valem os seqs do servidor e cada recibo vai junto com a sua mensagem
+✔ HE-08 duas à espera e resposta sem responde_a: o vínculo vem do acompanhamento da mensagem ANTIGA, que muda sem mudar o seq; a leitura coalescida o enxerga
+✔ J-01 liga sozinha no iniciar() da v17, junto com a Central Hoje; sem login nada aparece e nada é lido
+✔ J-02 com o canal ligado: o registro do D8 na conversa abre o cartão; estados e resposta vêm da rota (só GET); Sair desliga
+✔ L-01 conversa limpa: sem quadro, cronômetro, tempos, protocolo nem 'Estado desconhecido'; ficam nome, símbolo e cores; a medição vai ao painel do D6
+✔ L-02 'Joana está digitando…' só com evidência (análise ou trecho gravado pela Joana); recebimento técnico não conta; some com a resposta
+✔ L-03 falhas continuam visíveis: 'Sem conexão com a Joana' com 'Tentar agora'; envio guardado fica pendente na conversa com 'Enviar agora'
+✔ L-04 C-5: duas mensagens seguidas sem prova de vínculo não recebem resposta nem medição; com responde_a, cada uma recebe a sua, mesmo fora de ordem
+✔ L-05 volta: sem data-conversa-limpa (D7 e D6) a conversa fica como antes (quadro e tempo visíveis); a linha do D6 é a do patch, byte a byte
+✔ L-06 C-7 do D8 (c4fa4e3): sem rede o envio fica guardado; a rede volta e ele sai sozinho UMA vez, volta à conversa, a caixa é limpa e a Joana responde
+✔ N-01..N-04 protocolo A; '+ Nova' gera B ≠ A no 1º envio; as seguintes ficam em B; o mesmo print fictício em A e em B; nada além da conversa da pessoa e do projeto é desvinculado
+✔ N-05 '+ Nova' é recusado com envio em andamento, resposta da Joana ainda chegando, texto ou anexo na caixa e mensagem guardada para reenvio (C-7)
+✔ N-06 duas abas ao mesmo tempo: cada uma segue na sua conversa (A numa, B na outra), sem misturar
+✔ N-07 volta ao histórico: depois de B, reabrir o projeto mostra a conversa anterior (A) com as respostas; o servidor guarda A inteira; a aba continua enviando em B
+✔ P-01 etiqueta de SIMULAÇÃO sempre visível; com login a marca da prévia não vale (só em modo demonstração)
+✔ P-02 cenário ≈0,9 s: analisando → trechos → concluída; a medição mede até a resposta INTEIRA visível e vem pelo Realtime
+✔ P-03 Joana integral desligada (nenhuma linha): o cartão fica em 'Mensagem enviada'; nenhuma bolha, nenhuma medida
+✔ P-04 erro gravado pela função vira 'Falha' com o texto do erro; nenhuma medida de resposta
+✔ P-05 sem a marca da prévia o modo demonstração NÃO assina o Realtime (nenhum canal aberto); a resposta chega pela leitura rápida da rota
+✔ V-01 I-1: recusada no reenvio fica na conversa como 'Não enviada', com o motivo; sobrevive a recarregar e 'Enviar de novo' entrega uma vez, sem mexer no que já se escreveu
+✔ V-01 registro automático oculto (continua no fio); cabeçalho sem protocolo (guardado na bolha); Joana em azul-claro; Renato em azul-escuro; medição guardada (desde 22:08Z oculta na conversa, ver conversa-limpa.test)
+✔ V-02 nome de quem está logado no lugar de PEDIDO (demo = Renato); símbolo do Solutions ao lado do nome do Renato e da Joana; sem a mensagem fictícia do SOLUTIONS
+✔ V-02 sessão vencida com mensagem pendente: ela volta só para a mesma pessoa; Sair avisa antes e, confirmado, apaga
+✔ V-03 passou de 24 h ou saiu da fila sem notícia: confere no servidor; não chegou, diz que não foi; chegou, mostra como entregue
+✔ V-04 projeto errado: pendência reenviada com outro projeto aberto (também depois de recarregar) e resposta atrasada do Motor não aparecem nele
+✔ V-05 I-2: anexo pendente depois de recarregar pede o arquivo na própria mensagem; anexado, vai uma vez, e a seguinte sai sem ele
+✔ V-06 'Editar' devolve texto e anexo à caixa vazia e tira da fila; com a caixa ocupada, nada muda; 'Descartar' pede confirmação
+✔ V-07 duas pendentes e uma nova: saem na ordem em que foram escritas, na mesma conversa; a resposta perdida no caminho não vira mensagem repetida; a outra aba acompanha
+✔ V-08 R-2 do D8: a pessoa do 'enviar' e a do '+ Nova' são a mesma, também quando a sessão só traz o id no token; sem id nenhum, avisa e não envia
+✔ V-09 escrever de novo a mesma mensagem envia de novo: duas no servidor, na mesma conversa, cada uma com identificação própria e resposta; recarregar mostra as duas
+✔ V-10 entrega única: toques ao mesmo tempo e o segundo toque logo depois da entrega são UM envio, com ou sem anexo; passado isso, o mesmo anexo vai de novo
+✔ V-11 repetida sem rede não é dada como entregue: fica pendente e sai UMA vez quando a rede volta
+✔ V-12 reenvio de pendente com o anexo na mão, já entregue pelo reenvio automático há mais de 3 s: não duplica; a tela diz ao encaixe que é reenvio
+✔ X-01 notebook-1366: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+✔ X-01 tablet-paisagem: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+✔ X-01 tablet-retrato: ocultar dá mais espaço à conversa; mostrar traz a caixa com o mesmo texto e o mesmo anexo; vale depois de recarregar
+✔ X-02 cada projeto guarda o seu rascunho e o seu anexo; outra tela não apaga; envio concluído em outra tela não volta nem apaga o rascunho do outro projeto
+✔ X-03 falha no envio guarda texto e anexo na conversa; o que se escreve durante o envio não é apagado; Sair apaga o rascunho
+✔ X-04 sessão vencida: o texto volta para a mesma pessoa; outra pessoa não vê e ele é apagado
+✔ X-05 com a caixa oculta: a mensagem guardada sem rede é reenviada sozinha, a caixa esvazia e a conversa mostra envio e resposta; o ditado ligado aparece na barra
+total: 59 ok, 0 falhas, de 54 pedidos

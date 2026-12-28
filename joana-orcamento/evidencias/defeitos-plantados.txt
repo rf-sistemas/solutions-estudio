@@ -1,0 +1,34 @@
+bash joana-orcamento/testes/mutacoes.sh
+✔ ChatGPT deixa de poder responder na espera: pego por OR-02
+✔ a trava não confere o saldo do dia: pego por OR-02
+✔ aviso muda a situação do pedido: pego por OR-02
+✔ bloqueio do dia continua consumindo a espera como falha técnica: pego por OR-05
+✔ chamada atrasada fura a espera: pego por OR-03
+✔ espera sem fim: pego por OR-11
+✔ funções abertas a todos: pego por OR-13
+✔ ignora quem está nas mãos do ChatGPT: pego por OR-10
+✔ lida tecnicamente conta como resolvida para sempre: pego por OR-10
+✔ mensagem posterior sem leitura ignorada: pego por OR-08
+✔ não espera a que está em curso: pego por OR-06
+✔ prazo técnico contado da mensagem, não da retomada: pego por OR-09
+✔ recebida tecnicamente vira respondida: pego por OR-02
+✔ respondida durante a espera não encerra: pego por OR-10
+✔ retoma a mais antiga da conversa primeiro: pego por OR-07
+✔ retoma sem conferir o saldo: pego por OR-02
+✔ retoma todas de uma vez: pego por OR-06
+✔ tentativa técnica não é devolvida: pego por OR-05
+✔ teto ilegível libera: pego por OR-04
+✔ teto total sem aviso: pego por OR-11
+✔ vetada é repassada ao ChatGPT: pego por OR-07
+✔ veto posterior ignorado: pego por OR-07
+defeitos: 22 pegos, 0 não pegos
+
+bash testes/joana-rapida/mutacoes-envio.sh
+✔ bolha enviada nesta tela não muda de lugar: pego por HE-07
+✔ cada leitura pede a conversa inteira: pego por HE-05
+✔ novidade não relê o que já estava lido: pego por HE-08
+✔ não busca o seq ao confirmar o envio: pego por HE-01
+✔ recibo fica para trás quando a mensagem muda de lugar: pego por HE-07
+✔ sem nova tentativa quando a projeção atrasa: pego por HE-02
+✔ troca de projeto ou conta não é conferida (as duas proteções): pego por HE-04
+defeitos: 7 pegos, 0 não pegos
