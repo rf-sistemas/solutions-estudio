@@ -1,0 +1,55 @@
+✖ IM-24 C1: com o D2 encaixado e LIGADO, a função atende a conversa inteira: pedido ao D2, pergunta, pedido ao D1 e parada da missão
+        AssertionError [ERR_ASSERTION]: o pedido ao D2 não foi atendido: {"feito":false,"motivo":"aoD2 is not defined","tentativa":1,"imagens":0,"imagens_anteriores":0,"ms_imagens":45,"notas_imagens":0,"erro_imagens":null,"antes_cienci
+        + actual - expected
+        +   undefined,
+        +   []
+        -   'desenvolvedor-2',
+        -   'acionada',
+        -   [
+        -     'desenvolvedor-2:executar:1'
+        -   ]
+✖ IM-25 C2: a referência atravessa limpas, planoEntregaUnica e missao() até o SQL; ambígua ou inválida é recusa e não vira tarefa nova
+        AssertionError [ERR_ASSERTION]: {"recusa":{"codigo":"missao_recusada","motivo":"a sua mensagem manda aproveitar ORD-20261228-EX1AK0TJ e nenhuma etapa do plano o aproveita. Nada foi criado"}}
+        + actual - expected
+        +   undefined,
+        +   [],
+        -   201,
+        -   [
+        -     'ORD-20261228-EX1AK0TJ',
+        -     null
+        -   ],
+✖ IM-26 C3: missão parada não volta com 'prossiga', nem pela conversa, nem pela retomada, nem direto na porta do banco; pedido comum continua voltando
+✖ IM-27 C4: entrega já aprovada fecha a etapa e anda etapa_atual UMA vez, também com rotinas simultâneas; a etapa seguinte nasce uma vez
+✖ IM-28 C5: missão nova aproveita a ordem de missão parada (dirigida, 'pare' marcado ou ainda não); nada é reemitido, a prova antiga fica e duas ativas não dividem a ordem
+✖ IM-29 C6: a adoção liga a tarefa à conversa pela mesma porta do caminho normal, uma vez; conta, projeto, demanda ou login errados = recusa e nada fica
+✖ IM-30 C7: D1 e D3 voltam à conversa que aproveitou, mesmo com a missão parada; o que veio antes entra uma vez; a missão não anda
+        AssertionError [ERR_ASSERTION]: pare
+        + actual - expected
+        + [
+        +   [
+        +     'dev1-claude',
+        +     1
+        +   ]
+        + ]
+        - []
+        AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+        +   1
+        -   2
+        AssertionError [ERR_ASSERTION]: dirigida{"erro":"duplicate key value violates unique constraint \"missao_etapas_intencao_key\"","p":"DEM-20261225-LAB00003","seq":8}
+        +   undefined,
+        +   undefined
+        -   201,
+        AssertionError [ERR_ASSERTION]: {"missao":"MIS-20261227-AA8203","status":201,"intencao":2,"p":"DEM-20261225-LAB00001","seq":5}
+        +   []
+        -   [
+        -     [
+        -       'DEM-20261225-LAB00001',
+        -       'vinculo_joana'
+        -     ]
+        -   ]
+        AssertionError [ERR_ASSERTION]: vínculo: o que veio antes da adoção
+        +   'emitida'
+        -   'recebida',
+        -   'sessao_iniciada',
+        -   'execucao'
+falham no pacote reprovado: 7 de 7

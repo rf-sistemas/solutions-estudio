@@ -1,5 +1,5 @@
 // Real: Central, PTS, canal assinado do D3, encaminhamento, retorno nativo, janelas, _missao_etapa e a função v21 encaixada. Simulados: modelo, /fire, GitHub, passkey, sessões dos agentes, relógio e o resto da missão (substituto.sql).
-import assert from "node:assert/strict"; import { execFileSync } from "node:child_process"; import { randomBytes } from "node:crypto";
+import assert from "node:assert/strict"; import { execFile, execFileSync } from "node:child_process"; import { promisify } from "node:util"; import { randomBytes } from "node:crypto";
 export const Q = await import(process.env.JRT + "/apoio.mjs"); export const { R, H, N, A, D1, D3, sql, js, ordens, sit, ret, parecer, entrega, d1, d3, drenar, minuto } = Q, eq = assert.deepEqual;
 const [cmd, ...arg] = process.env.PSQL.split(" ");
 export const arq = (b, f) => { try { return execFileSync(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-f", `${process.env.LD}/im/${f}.sql`], { encoding: "utf8", stdio: "pipe" }); } catch (e) { return "ERRO " + (/ERROR:\s+(.*)/.exec(String(e.stderr)) || [, String(e.stderr)])[1]; } };
@@ -13,6 +13,8 @@ export const mis = (b, c) => js(b, `select to_jsonb(m) || jsonb_build_object('et
 export const situ = (b, c) => { const m = mis(b, c); return [m.estado, ...m.etapas.map((e) => e.estado)]; };
 export const inten = (b, id) => js(b, `select to_jsonb(i) from joana_memoria.intencoes i where id = ${id}`);
 export const criar = (b) => js(b, "select joana_memoria.missao_criar_etapa()");
+/** a mesma rotina em outra conexão, para rodar várias ao mesmo tempo */
+export const criarJunto = (b) => promisify(execFile)(cmd, [...arg, "-d", b.db, "-qtA", "-v", "ON_ERROR_STOP=1", "-c", "select joana_memoria.missao_criar_etapa()"]);
 const TAB = ["pts_hml.tarefas", "pts_hml.ordens", "pts_hml.acionamentos_central", "pts_hml.ordem_atividade", "joana_memoria.intencoes", "joana_memoria.missoes", "joana_memoria.missao_etapas", "joana_memoria.missao_adocoes", "joana_memoria.missao_vetos", "joana_memoria.intencao_leituras", "estudio_joana.reservas_encaminhamento", "estudio_joana.encaminhamentos"];
 /** quantas linhas em cada tabela que importa e a soma do conteúdo delas */
 export const foto = (b, tabs = TAB) => js(b, `select jsonb_object_agg(t, v) from (${tabs.map((t) => `select '${t}' t, count(*) || ':' || coalesce(md5(string_agg(to_jsonb(x)::text, '' order by to_jsonb(x)::text)), '') v from ${t} x`).join(" union all ")}) z`);
