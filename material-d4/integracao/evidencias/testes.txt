@@ -1,0 +1,34 @@
+✔ FT-01 ida e volta byte a byte: quebra no meio de emoji, linhas com CRLF, espaços no fim, texto de 1 caractere e no limite exato
+✔ FT-02 não corta: documento grande demais, vazio ou com caractere que o banco não guarda é recusado
+✔ FT-03 montar: fora de ordem e com lixo no meio funciona; parte faltando, trocada ou de autor não aceito é dita, nunca escondida
+✔ FT-04 bloco do parecer: achado com título fora da lista é recusado, a menos que o D3 diga por quê
+✔ FT-05 o caso real: o código auditado depende de um repositório que o executor não abre e o parecer não disse
+✔ FT-06 linha de comando do executor: escreve fora do repositório, recusa dentro dele, acha os eventos na resposta da ponte e falha se o documento pedido não está inteiro
+✔ MT-01 a falha de hoje: a ordem sai e a sessão abre sem o parecer, com o texto cortado e o caminho apagado
+✔ MT-02 sem o material: nenhuma ordem, nenhuma sessão, motivo claro e aviso ao titular; quando chega, sai sozinha e uma vez só
+✔ MT-03 entrega completa pelo canal real do D3: o executor refaz o parecer byte a byte, com todos os itens, e a correção segue até o APROVADO
+✔ MT-04a parecer inteiro que não serve: cada defeito segura a emissão e diz qual é
+✔ MT-04b parecer inteiro que não serve: cada defeito segura a emissão e diz qual é
+✔ MT-05 texto cortado ou alterado não passa por inteiro, e parte ruim de um autor não estraga a boa de outro
+✔ MT-06 dependências resolvidas: mensagem só vale anexada por autor de confiança; anexo e dispensa do D3 valem
+✔ MT-07 sem ordem duplicada: material repetido, chamadas simultâneas e resposta perdida dão UMA ordem e UM disparo
+✔ MT-08 as guardas de antes continuam na frente: veto do titular segura mesmo com material completo, e o material não libera nada sozinho
+✔ MT-09 ordem emitida por fora do ciclo: o que o texto declara ou cita é conferido antes de existir ordem
+✔ MT-10 só o titular dispensa, na ordem assinada por ele; agente sem alcance cadastrado não recebe ordem
+✔ MT-11 reabrir ordem impedida não gasta sessão sem o material; com ele, reabre a MESMA ordem
+✔ MT-12 modo avisar: nada é barrado, e a ordem já diz ao executor o que falta
+✔ MT-13 pedido do titular que cita mensagem: o primeiro acionamento espera com o motivo; anexado o texto, sai uma vez
+✔ MT-14 instala desligado, não abre permissão, não reinstala por cima, para se a função mudou, e a volta devolve o banco idêntico
+✔ MT-15 correção do D2: a mesma conferência, com o alcance do D2
+✔ MT-16 parte regravada pelo mesmo autor: vale a última
+✔ MT-17 texto na mesma linha da finalidade também é conferido
+✔ MT-18 o que o pedido do titular cita também segura a correção no 1º portão: nada é reservado nem tentado em vão
+✔ PI-01 conferidor: antes, instalado e depois da volta dá 15; função alterada por baixo do encaixe é apontada
+✔ PI-02 ligar e desligar o D2 não mexe no material; o D2 não sai por baixo dele; na ordem certa, cada volta devolve o banco idêntico
+✔ PI-03 desligado = como antes: com o D1 e com o D2, ordens, textos, ciclo, disparos e avisos são iguais aos do banco sem o pacote
+✔ PI-04 avisar: nada é barrado, nem com o D1 nem com o D2, e a ordem diz o que falta
+✔ PI-05 exigir com o D2: incompleto não abre sessão; completo libera UMA vez, mesmo com material repetido e chamadas simultâneas; o D1 não recebe nada
+✔ PI-06 mudar de modo no meio: a correção parada em exigir sai ao desligar, uma vez; ligar exigir não mexe em ordem já emitida
+✔ PI-07 com a classificação 7N61AYDE, já na main: instalar antes ou depois dá o mesmo banco
+✔ PI-08 rotinas do D1 e do D2: mesma regra, comando que existe, e correção sem a linha MATERIAL (desligado) não vira impedimento
+total: 33 ok, 0 falhas
