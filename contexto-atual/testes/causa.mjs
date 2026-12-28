@@ -1,0 +1,8 @@
+// Mostra a causa: as mesmas mensagens fictícias na mesma conversa. Quem escolhe a função é a FUNCAO do ambiente (causa.sh roda as duas)
+import { randomBytes } from "node:crypto"; const Q = await import(process.env.IT + "/apoio.mjs"), { N, sql } = Q, b = await Q.banco({ molde: "ctx", ligado: false }), p = N.pedido(b);
+await N.conversar(b, p, N.PEDIDO, N.modelo(N.CHAMA, N.OK));
+const limpa = (t) => t.replace(/TSK-\d{8}-[0-9A-Z]{6}/g, "TSK-…").replace(/ORD-\d{8}-[0-9A-Z]{8}/g, "ORD-…").replace(/\d\d\/\d\d\/\d{4} \d\d:\d\d/g, "dd/mm hh:mm"), fala = async (t, diz = "Mensagem recebida.") => { const m = N.modelo(diz), x = await N.conversar(b, p, t, m), i = N.intencao(b, p);
+  console.log(`\nTITULAR: ${limpa(t)}\nLEITURA GRAVADA: ${sql(b, `select efeito from joana_memoria.intencao_leituras where protocolo = '${p}' and seq = ${x.seq}`)} · chamadas ao modelo: ${m.vistos.length} · pedido parado suspenso por: ${i.suspensa_por ?? "ninguém"}\nJOANA: ${limpa(x.resposta)}`); };
+await fala("Teste de comunicação 01"); await fala("Não encaminhe esse pedido ainda", "Certo."); await fala("Teste de comunicação 02"); await fala("Bom dia, Joana!");
+const x = await Q.existente(b, { ate: "conclusao" }); Q.mudar(b, `update pts_hml.ordens set criada_em = criada_em - interval '5 days' where ordem_id = '${x.ord}'; update pts_hml.ordem_atividade set em = em - interval '5 days'`);
+sql(b, `select estudio_joana._evento('${p}', 'andamento', 'servidor', 'x', 'Aviso: ordem ${x.ord} acionada.', '{}', 'lab:${randomBytes(8).toString("hex")}')`); await fala("Qual o resumo do que está em curso agora?", `A ordem ${x.ord} está em execução.`); process.exit(0);

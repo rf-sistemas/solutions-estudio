@@ -1,0 +1,18 @@
+✔ CT-01 conversa longa com veto: as duas mensagens simples são confirmadas, sem assunto antigo, sem modelo e sem mudar nada
+✔ CT-02 pedido parado SEM veto: a mensagem neutra não o suspende; antes, suspendia e pedia "prossiga"
+✔ CT-03 "não execute nada" continua sendo veto: suspende e diz quando ainda valia; já suspenso, só confirma
+✔ CT-04 pergunta sem relação com o andamento: responde só a ela; o pedido ao modelo não leva o veto e a frase antiga sai
+✔ CT-05 pergunta de estado: ordem concluída nunca sai como em execução, com código citado ou não
+✔ CT-06 ordem de outra conversa, fora da leitura inicial (caso JVP0LE21): é lida na hora; código que não existe não é confirmado
+✔ CT-07 ordem realmente em execução: a frase verdadeira fica
+✔ CT-08 consulta de andamento continua levando o registro atual, com o veto (R-3 do D3)
+✔ CT-09 retomada explícita segue nas guardas: neutra não retoma, nem com janela aberta; "prossiga com o pedido da mensagem N" retoma um só, vinculado à mensagem
+✔ CT-10 missão: mensagem neutra não cria, não para e não retoma; o comando de missão segue pela porta dela
+✔ CT-11 o que não é neutro: comando, veto, confirmação, pergunta e palavra desconhecida ficam com as guardas de antes
+✔ CT-12 encaixe: âncora ausente, repetida ou segunda aplicação = PARA sem gravar
+✔ CT-13 encaminhamento desligado: a mensagem neutra também é só confirmada
+✔ CT-14 duas frases na mesma linha: só a errada sai; negação e passado ficam
+✔ CT-15 o caso do HML: ordem concluída, já citada na conversa por um aviso e fora da leitura inicial, não passa como em execução
+✔ CT-16 o que conta como falar do que está em curso: na dúvida, o registro entra como antes
+✔ CT-17 pedido já autorizado que só esperava a leitura da mensagem neutra: sai UMA ordem, como já ocorria com "Bom dia", e a resposta diz
+total: 17 ok, 0 falhas, de 17

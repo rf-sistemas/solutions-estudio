@@ -1,0 +1,31 @@
+== regressao.sh convivencia
+convivencia: 6 ok, 0 falhas, de 6
+== regressao.sh orcamento
+orcamento: 15 ok, 0 falhas, de 15
+== regressao.sh missao
+missao: 32 ok, 0 falhas, de 32
+== regressao.sh retorno
+antes: 35 ok, 8 falhas
+depois: 35 ok, 8 falhas
+já falhava: ✖ IN-03 preflight só leitura: diz a versão da nativa, o estado e as permissões antes, depois e ligado
+já falhava: ✖ IN-04 a r9.2 instalada por cima da r9.1 com o retorno: o ciclo continua; e a volta da r9.2 também
+já falhava: ✖ JR-01 DEPOIS: a rodada abre a janela do D1 e sai UMA ordem de correção, com um disparo
+já falhava: ✖ JR-05 veto, mensagem não lida e desistência do titular seguram a janela antes mesmo da reavaliação do ciclo; 'prossiga' solta
+já falhava: ✖ JR-07 delegação revogada, D1 fora da delegação ou peça desligada: nada sai
+já falhava: ✖ JR-08 escopo: projeto fora da delegação assinada não abre janela do D1
+já falhava: ✖ JR-11 retorno nativo desligado ou evento com mais de 72 h: não conta como trabalho
+já falhava: ✖ JR-15 o que conta como trabalho, caso a caso: só correção, só os três códigos de janela, só depois do corte e da ativação, só pedido vivo, só para o D1
+IGUAIS, teste a teste
+== encaminhamento.sh
+suítes: banco.test.mjs contrato.test.mjs correcoes.test.mjs encaminhar.test.mjs intencao.test.mjs r3.test.mjs r4.test.mjs r5.test.mjs r6.test.mjs r7.test.mjs r8.test.mjs r9.test.mjs regressao-v18.test.mjs regressao-v182.test.mjs vinculo.test.mjs 
+blocos que não terminaram: 0
+antes: 176 ok, 7 falhas
+depois: 176 ok, 7 falhas
+já falhava: ✖ CR-08 M-3: 'mas não encaminhe ainda' prevalece e pergunta com infinitivo não gera nada, mesmo com o modelo chamando a ferramenta
+já falhava: ✖ CR-16 R-1: pedido legítimo com requisito negativo gera 1 tarefa e 1 ordem
+já falhava: ✖ CR-17 R-2: veto, revisão e dúvida não geram tarefa, ordem nem disparo, e a resposta diz o motivo
+já falhava: ✖ CT-24 I-2 (nota 33): 4 pedidos condicionados x "sim", "pode", "confirmo" → 0/0/0, sem oferecer a ferramenta; a Joana pergunta de novo, citando a condição
+já falhava: ✖ EN-08 identidade e projeto: outro solicitante, mensagem de outro pedido, projeto não liberado e acesso revogado não encaminham
+já falhava: ✖ EN-13 autorização exclusiva: implantar, abrir janela ou gastar nunca vira tarefa nem ordem
+já falhava: ✖ EN-14 ferramenta desligada: nada é registrado e a resposta diz; caminho rápido leva só encaminhar_desenvolvimento, o completo leva as 4
+IGUAIS, teste a teste

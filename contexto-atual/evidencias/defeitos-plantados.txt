@@ -1,0 +1,19 @@
+✔ pego por CT-01: neutra volta a chamar o modelo
+✔ pego por CT-01: neutra volta a ser dúvida na trava
+✔ pego por CT-03: suspensão antiga volta a ser anunciada
+✔ pego por CT-03: suspensão nova deixa de ser anunciada
+✔ pego por CT-04: frase antiga não é tirada
+✔ pego por CT-04: o veto volta ao pedido do modelo
+✔ pego por CT-04: registro volta a entrar em toda consulta
+✔ pego por CT-06: conferência sai do núcleo
+✔ pego por CT-06: não lê a ordem que falta
+✔ pego por CT-06: ordem não lida passa sem conferência
+✔ pego por CT-07: frase verdadeira é cortada
+✔ pego por CT-08: registro some da pergunta de andamento
+✔ pego por CT-11: negação vira neutra
+✔ pego por CT-11: palavra desconhecida vira neutra
+✔ pego por CT-14: negação e passado são cortados
+✔ pego por CT-15: ordem encerrada aceita como em curso
+✔ pego por CT-16: título do pedido não conta como assunto
+✔ pego por CT-17: ordem que saiu agora fica calada
+defeitos plantados: 18 de 18 pegos

@@ -1,0 +1,57 @@
+######## SEM O ENCAIXE
+
+TITULAR: Teste de comunicação 01
+LEITURA GRAVADA: duvida · chamadas ao modelo: 1 · pedido parado suspenso por: duvida
+JOANA: Mensagem recebida.
+
+Registro: não ficou claro se a sua mensagem muda o pedido parado «Filtro por data na tela de demandas»; por segurança, a tarefa TSK-… suspensa: nada será emitido nem acionado até você dizer "prossiga" ("prossiga com o pedido da mensagem 1").
+
+TITULAR: Não encaminhe esse pedido ainda
+LEITURA GRAVADA: veto · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: Certo.
+
+Registro: tarefa TSK-… suspensa: nada será emitido nem acionado até você dizer "prossiga" ("prossiga com o pedido da mensagem 1").
+
+TITULAR: Teste de comunicação 02
+LEITURA GRAVADA: duvida · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: Mensagem recebida.
+
+Registro: não ficou claro se a sua mensagem muda o pedido parado «Filtro por data na tela de demandas»; por segurança, a tarefa TSK-… suspensa: nada será emitido nem acionado até você dizer "prossiga" ("prossiga com o pedido da mensagem 1").
+
+TITULAR: Bom dia, Joana!
+LEITURA GRAVADA: nenhum · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: Mensagem recebida.
+
+Registro (lido agora): Filtro por data na tela de demandas: mensagem 1 · tarefa TSK-… · NENHUMA ordem emitida · motivo: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-… no escopo · SUSPENSO pelo titular na mensagem 8 (só "prossiga" retoma).
+
+TITULAR: Qual o resumo do que está em curso agora?
+LEITURA GRAVADA: duvida · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: A ordem ORD-… está em execução.
+
+Registro: não ficou claro se a sua mensagem muda o pedido parado «Filtro por data na tela de demandas»; por segurança, a tarefa TSK-… suspensa: nada será emitido nem acionado até você dizer "prossiga" ("prossiga com o pedido da mensagem 1").
+
+######## COM O ENCAIXE
+
+TITULAR: Teste de comunicação 01
+LEITURA GRAVADA: nenhum · chamadas ao modelo: 0 · pedido parado suspenso por: ninguém
+JOANA: Mensagem recebida: «Teste de comunicação 01».
+
+TITULAR: Não encaminhe esse pedido ainda
+LEITURA GRAVADA: veto · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: Certo.
+
+Registro: tarefa TSK-… suspensa: nada será emitido nem acionado até você dizer "prossiga" ("prossiga com o pedido da mensagem 1").
+
+TITULAR: Teste de comunicação 02
+LEITURA GRAVADA: nenhum · chamadas ao modelo: 0 · pedido parado suspenso por: veto
+JOANA: Mensagem recebida: «Teste de comunicação 02».
+
+TITULAR: Bom dia, Joana!
+LEITURA GRAVADA: nenhum · chamadas ao modelo: 0 · pedido parado suspenso por: veto
+JOANA: Bom dia! Mensagem recebida: «Bom dia, Joana!».
+
+TITULAR: Qual o resumo do que está em curso agora?
+LEITURA GRAVADA: duvida · chamadas ao modelo: 1 · pedido parado suspenso por: veto
+JOANA: Registro (lido agora): Filtro por data na tela de demandas: mensagem 1 · tarefa TSK-… · NENHUMA ordem emitida · motivo: nenhuma janela aberta inclui o D1. Retomada: quando o Renato abrir uma janela com o D1 e a tarefa TSK-… no escopo · SUSPENSO pelo titular na mensagem 17 (só "prossiga" retoma).
+
+Registro (lido agora): ordem ORD-… (D1): concluida em dd/mm hh:mm (Bahia).

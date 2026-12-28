@@ -1,0 +1,7 @@
+#!/bin/bash
+# bash contexto-atual/testes/mutacoes.sh   Defeitos plantados: cada um tem de derrubar pelo menos um dos testes indicados. Uma bancada só; a função é refeita por defeito
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/base.sh"; set +e; mkdir "$LD/m"
+node --input-type=module -e 'import fs from "node:fs";const [,ct,cp,ld]=process.argv;const {M}=await import(ct+"/mutacoes.mjs");M.forEach(([n,a,x,y,t],i)=>{const d=`${ld}/m/${i}`;fs.mkdirSync(d);fs.cpSync(cp+"/funcao",d+"/funcao",{recursive:true});const f=`${d}/funcao/${a}.mjs`,s=fs.readFileSync(f,"utf8");if(s.split(x).length!==2){console.error("NÃO CASOU: "+n);process.exit(1)}fs.writeFileSync(f,s.replace(x,()=>y));fs.writeFileSync(d+"/nome",n);fs.writeFileSync(d+"/testes",t)})' "$CT" "$CP" "$LD" || exit 1
+um() { d="$LD/m/$1"; node "$d/funcao/encaixar.mjs" "$FN_ANTES" "$d/fn" > "$d/log" 2>&1 || { echo "✖ não encaixou: $(cat "$d/nome")"; return; }; export CP=$d FUNCAO="file://$d/fn/" FUNCAO_RN="file://$d/fn/"
+  for t in $(cat "$d/testes"); do node --test --test-timeout=120000 --experimental-strip-types --no-warnings --test-reporter=spec --test-name-pattern="^CT-$t " "$CT/contexto.test.mjs" > "$d/s" 2>&1; grep -q "AssertionError" "$d/s" && { echo "✔ pego por CT-$t: $(cat "$d/nome")"; return; }; done; echo "✖ PASSOU: $(cat "$d/nome")"; }; export -f um
+ls "$LD/m" | sort -n | xargs -P "${JOBS:-4}" -I{} bash -c 'um {}' | sort | tee "$LD/mt"; n=$(ls "$LD/m" | wc -l); echo "defeitos plantados: $(grep -c '^✔' "$LD/mt") de $n pegos"; [ "$(grep -c '^✔' "$LD/mt")" = "$n" ]

@@ -1,0 +1,21 @@
+// [nome, arquivo, de, para, testes que têm de falhar]
+export const M = [
+  ["neutra volta a ser dúvida na trava", "encaixar", "RE_CORTESIA.test(t) || neutra(texto) ||\"]", "RE_CORTESIA.test(t) ||\"]", "01 02"],
+  ["suspensão antiga volta a ser anunciada", "encaixar", "parados.some((i) => i.id === x.id && i.suspensa)", "false", "03"],
+  ["suspensão nova deixa de ser anunciada", "encaixar", "!parados.some((i) => i.id === x.id && i.suspensa)", "false", "03"],
+  ["neutra volta a chamar o modelo", "encaixar", "const direto = soRecebida || (\"]", "const direto = (\"]", "01"],
+  ["registro volta a entrar em toda consulta", "encaixar", "(enc.itens?.length && !enc.fora)", "(enc.itens?.length)", "04"],
+  ["o veto volta ao pedido do modelo", "encaixar", "en?.fora ? FORA : textoEncaminhamentos(en);\"]", "textoEncaminhamentos(en);\"]", "04"],
+  ["frase antiga não é tirada", "encaixar", "enc?.fora ? soDaMensagem(texto) : texto.trim()", "texto.trim()", "04"],
+  ["registro some da pergunta de andamento", "contexto", "<= 3 || OPERA.test(t)) return true;", "<= 0) return true;", "08"],
+  ["título do pedido não conta como assunto", "contexto", "some((w) => c.has(w))", "some(() => false)", "16"],
+  ["negação vira neutra", "contexto", "(comVeto && NADA.test(x))", "NADA.test(x)", "03 11"],
+  ["palavra desconhecida vira neutra", "contexto", "p.some(base) && p.every(", "p.some(base) || p.every(", "11"],
+  ["ordem não lida passa sem conferência", "contexto", "x.startsWith(\"ORD-\") ? !CURSO.includes(m.get(x)?.estado)", "x.startsWith(\"ORD-\") ? m.has(x) && !CURSO.includes(m.get(x)?.estado)", "06"],
+  ["não lê a ordem que falta", "contexto", "if (faltam.length && ler)", "if (false)", "06 15"],
+  ["ordem encerrada aceita como em curso", "contexto", "\"recebida\", \"em_execucao\"], ORD", "\"recebida\", \"em_execucao\", \"concluida\"], ORD", "15 14"],
+  ["frase verdadeira é cortada", "contexto", "const CURSO = [\"acionada\", \"recebida\", \"em_execucao\"]", "const CURSO = [\"acionada\"]", "07"],
+  ["conferência sai do núcleo", "encaixar", "direto ? null : await conferirEstado(", "true ? null : await conferirEstado(", "06 15"],
+  ["negação e passado são cortados", "contexto", "!NEGADO.test(s.slice(0, m.index))", "true", "14"],
+  ["ordem que saiu agora fica calada", "encaixar", "e.seguiu = true; try {", "try {", "17"],
+];
