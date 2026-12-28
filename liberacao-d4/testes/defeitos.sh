@@ -91,6 +91,11 @@ volta~14~if exists (select 1 from pts_hml.liberacoes where revogado_em is null) 
 volta~08~ or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa_viva(l.projeto)) then~ then
 volta~14~    execute r.definicao;~
 volta~14~if not exists (select 1 from pts_hml.liberacoes) then drop~if true then drop
+01_liberacao~25~if not l->'executores' ? p_executor or e->>'executor'~if l->'executores'->>0 <> p_executor or e->>'executor'
+01_liberacao~25~when l is not null and not l->'executores' ? ex then~when l is not null and l->'executores'->>0 <> ex then
+01_liberacao~25~select p_agente = l.auditor or (pts_hml~select p_agente = l.auditor or p_agente = any(l.executores) or (pts_hml
+01_liberacao~26~from pts_hml.liberacao_tarefas x join pts_hml.liberacoes l on l.id = x.liberacao where x.tarefa = p_tarefa $f$~from pts_hml.liberacao_tarefas x join pts_hml.liberacoes l on l.projeto = 'mr' and l.revogado_em is null where x.tarefa = p_tarefa $f$
+01_liberacao~26~when exists (select 1 from unnest(ex) a where a = p->>'auditor' or~when exists (select 1 from unnest(ex) a where cardinality(ex) = 1 and a = p->>'auditor' or cardinality(ex) = 1 and
 L
 # PARTE=1/2 ou 2/2 divide a lista em duas execuções ao mesmo tempo
 um() { i=$1; l=$(awk -v n="$i" "NR==n" "$J/lista"); D=$J/$i; cp -r "$AQ/sql" "$D"; IFS='~' read -r a t de para <<< "$l"

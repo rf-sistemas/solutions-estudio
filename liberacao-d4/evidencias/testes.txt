@@ -23,8 +23,10 @@
 ✔ P-22 · tarefa anterior à liberação não anda por ela: agente e Joana são recusados, só o Renato encerra
 ✔ P-23 · o texto da etapa não se troca: por fora do registro da Joana, nem a chave de serviço ocupa a etapa, e a verdadeira continua livre
 ✔ P-24 · nova tentativa da MESMA etapa (contorno ou «retome a missão»): passa quando a anterior terminou no ciclo; com ordem viva ou sem desfecho, não
-ℹ tests 24
-ℹ pass 24
+✔ P-25 · mutirão: uma liberação com sete executores; cada etapa sai para o seu, o D3 audita todas e ninguém audita a própria entrega nem a do colega
+✔ P-26 · mutirão: desligar um não para os outros; quem está fora da lista não entra; aumentar o time é revogar e liberar de novo, sem perder a tarefa em curso
+ℹ tests 26
+ℹ pass 26
 ℹ fail 0
 == suíte do D1 (6064457) com a Central real · pacote dele sem mudança, sistema inteiro liberado
 ✔ E-01

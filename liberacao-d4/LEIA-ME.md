@@ -29,24 +29,26 @@ Sem o módulo, liberação por módulo responde fechado e diz o que falta.
 - **Para a C3-B:** `pts_hml.d4_liberacao(projeto, modulo)` (em vigor) e `pts_hml.d4_liberacao_da_tarefa(tarefa)` (a que autorizou a tarefa, mesmo revogada depois).
 
 ## Quem executa e quem audita
-São campos da liberação; o pacote atende às duas ordens sem mudar código (P-21). **Qual vale na NAFS está em confirmação com o Renato.**
+**Decisão do Renato (28/12, 19h26): na NAFS o D1 desenvolve e o D3 audita, e ele quer vários desenvolvedores no mesmo sistema (mutirão).** Substitui a escolha das 18h22.
+`executores` é uma lista: uma liberação só atende D1, D2 e D4 a D8, com o D3 auditando todos. Cada etapa sai para um. Executor não audita a própria entrega nem a do colega (P-25). Desligar um não para os outros; mudar o time é revogar e liberar de novo, sem perder a tarefa em curso (P-26). Isso já estava no SQL do `f6dfb35`; aqui entraram só provas e texto.
+**O mutirão ainda depende de peças de fora:** cadastro de D4 a D8 instalado e ligado (sem ele, liberar com o nome deles é recusado) e o D2 ligado; C3-B, para o retorno de D4 a D8; e etapas em paralelo, porque a missão hoje faz uma por vez.
 `sql/04_encaixe_auditor.sql` faz a R-PTS-09 valer por sistema. O D3 não sai da lista de auditores: em `teste`, `sol` e `iap` ele continua só auditor. Onde a liberação o nomeia executor, quem registra a auditoria independente é o auditor dela. Ninguém audita a própria entrega.
-**Se o D3 executar**, a C3-B precisa também trocar os papéis no retorno, hoje fixos: `_ret_avaliar` audita sempre com o D3; `retorno_ordens_check` só aceita `auditar` para o D3 e `executar` para o D1; `c8_parecer` só aceita o parecer do `agente_auditoria`; e as rotinas dos dois estão escritas para esses papéis.
+Os papéis seguem configuráveis: a ordem inversa também passa (P-21), mas pediria trocar os papéis no retorno, hoje fixos.
 
 ## Ato do Renato
-`public.central_liberacao('liberar' | 'revogar' | 'listar', p)`, com o login dele no Estúdio. **Ainda não há tela para isso.** Exemplo, com executor e auditor a confirmar:
-`{"projeto":"mr","modulo":"nafs","repositorio":"rf-sistemas/contas-por-empresa","executores":["<executor>"],"auditor":"<auditor>","conversas":["teste"],"dados":"ficticios","dias":30,"motivo":"piloto da NAFS"}`
+`public.central_liberacao('liberar' | 'revogar' | 'listar', p)`, com o login dele no Estúdio. **Ainda não há tela para isso.** Exemplo do piloto com o D1; para o mutirão, a lista leva os outros nomes:
+`{"projeto":"mr","modulo":"nafs","repositorio":"rf-sistemas/contas-por-empresa","executores":["dev1-claude"],"auditor":"desenvolvedor-3","conversas":["teste"],"dados":"ficticios","dias":30,"motivo":"piloto da NAFS"}`
 
 ## Provas (`evidencias/`)
 | Prova | Resultado |
 |---|---|
-| Liberação sobre as funções da Central, conferidas por md5 com o HML | 24 de 24 |
+| Liberação sobre as funções da Central, conferidas por md5 com o HML | 26 de 26 |
 | Suíte do D1 com a Central real, pacote dele sem mudança, sistema inteiro | 22 de 22 |
 | Suíte do D1 com o ajuste, só o módulo `nafs` | 22 de 22 |
-| Defeitos plantados | 88 de 88 pegos |
+| Defeitos plantados | 93 de 93 pegos |
 
 Duas expectativas da suíte do D1 foram trocadas, à vista em `testes/suite-d1.mjs`: a E-11 (plano não põe o D1 onde a liberação diz D3) e, só na rodada com o ajuste, a E-06.
-Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=<clone> bash testes/rodar.sh` e `bash testes/defeitos.sh`.
+Simulados: cadastro de D2 e D4 a D8 (P-25, P-26), login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=<clone> bash testes/rodar.sh` e `bash testes/defeitos.sh`.
 
 ## Correções do D3 (28/12, sobre a `aef4adf`)
 | Defeito | Correção |

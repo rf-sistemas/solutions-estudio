@@ -87,4 +87,9 @@ pego 85 volta P-14 · if exists (select 1 from pts_hml.liberacoes where revogado
 pego 86 volta P-08 ·  or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa
 pego 87 volta P-14 ·     execute r.definicao;
 pego 88 volta P-14 · if not exists (select 1 from pts_hml.liberacoes) then drop
-defeitos pegos: 88 de 88
+pego 89 01_liberacao P-25 · if not l->'executores' ? p_executor or e->>'executor'
+pego 90 01_liberacao P-25 · when l is not null and not l->'executores' ? ex then
+pego 91 01_liberacao P-25 · select p_agente = l.auditor or (pts_hml
+pego 92 01_liberacao P-26 · from pts_hml.liberacao_tarefas x join pts_hml.liberacoes l on l.id = x
+pego 93 01_liberacao P-26 · when exists (select 1 from unnest(ex) a where a = p->>'auditor' or
+defeitos pegos: 93 de 93
