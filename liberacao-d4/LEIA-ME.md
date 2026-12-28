@@ -19,7 +19,7 @@ Sem liberação em vigor, a Central responde como hoje. `teste`, `sol` e `iap` n
 | Achado | Como ficou |
 |---|---|
 | P-1, P-3, P-4 | Em sistema liberado, a tarefa só nasce de etapa pendente de missão ativa do Renato, com o executor, o auditor, o módulo e a conversa da liberação. Um gatilho em `pts_hml.tarefas` vale para qualquer caminho, inclusive a credencial própria do D1 |
-| P-2 | `dados_sensiveis` vem da liberação. `ficticios`: a ordem sai sempre com a proibição de dado real (não repete se o texto do D1 já traz). `reais`: marca ligada e só a IA própria executa (R-PTS-04) |
+| P-2 | `dados_sensiveis` vem da liberação. `ficticios`: a ordem sai sempre com a proibição de dado real (não repete se o texto do D1 já traz). `reais`: marca ligada, e executor, auditor e revisor têm de processar dentro (R-PTS-04) |
 
 ## Contrato (o que muda para a C1–C3)
 `pts_hml.d4_pode(p)`: entrada `{executor, projeto, projeto_conversa, modulo}`. **Só `modulo` é novo.** Saída igual à anterior, com `contrato: 'PORTAS/2'` e, quando há liberação, `liberacao {id, projeto, modulo, codigo, repositorio, ambiente, executores, auditor, conversas, dados, liberado_em, expira_em, em_vigor}`.
@@ -28,22 +28,22 @@ Sem o módulo, liberação por módulo responde fechado e diz o que falta.
 - **Ajuste pronto:** `node para-d1/ajustar.mjs <pasta joana-coordenadora-20261228>` muda 12 trechos em 3 arquivos da `6064457` e PARA se algum não casar.
 - **Para a C3-B:** `pts_hml.d4_liberacao(projeto, modulo)` (em vigor) e `pts_hml.d4_liberacao_da_tarefa(tarefa)` (a que autorizou a tarefa, mesmo revogada depois).
 
-## Decisão do Renato (28/12, 18h22): na NAFS o D3 executa e o D1 audita
-`sql/04_encaixe_auditor.sql` aplica isso **por sistema**. O D3 não sai da lista de auditores: em `teste`, `sol` e `iap` ele continua só auditor. Onde a liberação o nomeia executor, a R-PTS-09 não o recusa, e quem registra a auditoria independente é o auditor da liberação (D1). Ninguém audita a própria entrega.
-
-**O que ainda é fixo em "D1 executa, D3 audita" (C3-B):** `_ret_avaliar` manda auditar sempre com o D3; `retorno_ordens_check` só aceita `auditar` para o D3 e `executar` para o D1; o parecer é lido como do D3; o despertar do D3 trata ordem de auditoria; e as rotinas do D3 e do D1 estão escritas para esses papéis. Sem isso, a missão registra e a tarefa sai para o D3, mas a volta (entrega, auditoria, correção) não anda sozinha.
+## Quem executa e quem audita
+São campos da liberação; o pacote atende às duas ordens sem mudar código (P-21). **Qual vale na NAFS está em confirmação com o Renato.**
+`sql/04_encaixe_auditor.sql` faz a R-PTS-09 valer por sistema. O D3 não sai da lista de auditores: em `teste`, `sol` e `iap` ele continua só auditor. Onde a liberação o nomeia executor, quem registra a auditoria independente é o auditor dela. Ninguém audita a própria entrega.
+**Se o D3 executar**, a C3-B precisa também trocar os papéis no retorno, hoje fixos: `_ret_avaliar` audita sempre com o D3; `retorno_ordens_check` só aceita `auditar` para o D3 e `executar` para o D1; `c8_parecer` só aceita o parecer do `agente_auditoria`; e as rotinas dos dois estão escritas para esses papéis.
 
 ## Ato do Renato
-`public.central_liberacao('liberar' | 'revogar' | 'listar', p)`, com o login dele no Estúdio. **Ainda não há tela para isso.** O piloto, como ele decidiu:
-`{"projeto":"mr","modulo":"nafs","repositorio":"rf-sistemas/contas-por-empresa","executores":["desenvolvedor-3"],"auditor":"dev1-claude","conversas":["teste"],"dados":"ficticios","dias":30,"motivo":"piloto da NAFS"}`
+`public.central_liberacao('liberar' | 'revogar' | 'listar', p)`, com o login dele no Estúdio. **Ainda não há tela para isso.** Exemplo, com executor e auditor a confirmar:
+`{"projeto":"mr","modulo":"nafs","repositorio":"rf-sistemas/contas-por-empresa","executores":["<executor>"],"auditor":"<auditor>","conversas":["teste"],"dados":"ficticios","dias":30,"motivo":"piloto da NAFS"}`
 
 ## Provas (`evidencias/`)
 | Prova | Resultado |
 |---|---|
-| Liberação sobre as funções da Central, conferidas por md5 com o HML | 20 de 20 |
+| Liberação sobre as funções da Central, conferidas por md5 com o HML | 23 de 23 |
 | Suíte do D1 com a Central real, pacote dele sem mudança, sistema inteiro | 22 de 22 |
 | Suíte do D1 com o ajuste, só o módulo `nafs` | 22 de 22 |
-| Defeitos plantados | 73 de 73 pegos |
+| Defeitos plantados | 86 de 86 pegos |
 
 Duas expectativas da suíte do D1 foram trocadas, à vista em `testes/suite-d1.mjs`: a E-11 (plano não põe o D1 onde a liberação diz D3) e, só na rodada com o ajuste, a E-06.
 Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=<clone> bash testes/rodar.sh` e `bash testes/defeitos.sh`.
@@ -55,6 +55,14 @@ Simulados: login, saldo da Central e plano do modelo. Repetir: `SOLUTIONS_TESTS=
 | Revogar um módulo com outro em vigor deixava o alcance de quem saiu | Sai na hora, ou no fim da tarefa dele (P-18) |
 | Duas criações simultâneas passavam na mesma etapa | Uma por vez em cada missão (P-19) |
 | Módulo fora do padrão dava erro cru do banco | 422 com o motivo (P-20) |
+
+## Pontos de desenho do parecer (af1f72b), resolvidos aqui
+| Ponto | Como ficou |
+|---|---|
+| Revisor sem alcance | O `revisor-auto` entra e sai com a liberação; `d4_pode` fecha se faltar. A tarefa vai até a aprovação do Renato (P-21) |
+| Dado real com auditor de fora | Recusado. A lista de agentes internos é `config.agentes_internos`; sem ela, só a IA própria. Hoje nenhum trio atende, então `reais` fica fechado (P-07) |
+| Tarefa anterior à liberação | Não anda por ela: agentes e Joana recebem 403, só o Renato encerra (P-22) |
+| Texto da etapa | A tarefa só nasce com a intenção que o banco abre dentro do registro da etapa, com o objetivo dela. Por fora, nem a chave de serviço cria (P-23) |
 
 ## Instalar (só com parecer do D3 e autorização do Renato)
 1. `psql -1 -v ON_ERROR_STOP=1 -f`, um por vez: `sql/01_liberacao`, `02_encaixe_criacao`, `03_encaixe_vinculo`, `04_encaixe_auditor`. Base diferente da de 28/12 PARA.

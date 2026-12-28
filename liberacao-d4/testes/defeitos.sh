@@ -14,7 +14,7 @@ cat > "$J/lista" <<'L'
 01_liberacao~04~when p->>'repositorio' is distinct from pr.repo then~when false then
 01_liberacao~04~when md is null and p->>'sistema_inteiro' is distinct from 'true' then~when false then
 01_liberacao~04~when exists (select 1 from unnest(ex) a where a = p->>'auditor' or pts_hml.mesmo_emissor(a, p->>'auditor')) then~when false then
-01_liberacao~04~when p->>'dados' = 'reais' and not ex <@ array['ia-propria'] then~when false then
+01_liberacao~04~when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex || (p->>'auditor') || 'revisor-auto'::text) then~when false then
 01_liberacao~04~  if p->>'piloto_concluido' is distinct from 'true' and exists~  if false and exists
 01_liberacao~04~when coalesce(p->>'dados', '') not in ('sem_dado_pessoal', 'ficticios', 'reais') then~when false then
 01_liberacao~04~when dias is null or dias < 1 then~when dias < 1 then
@@ -45,7 +45,7 @@ cat > "$J/lista" <<'L'
 01_liberacao~10~where x.tarefa = p_tarefa and x.protocolo = p_protocolo)~where x.tarefa = p_tarefa)
 01_liberacao~11~ or not exists (select 1 from pg_trigger g where~ or false and not exists (select 1 from pg_trigger g where
 01_liberacao~11~when l is not null and not l->'executores' ? ex then~when false then
-01_liberacao~11~and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj~and pj
+01_liberacao~11~a.id = l->>'auditor' and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj~a.id = l->>'auditor' and pj
 01_liberacao~11~when l is null then fe when not l->'conversas' ? cv then~when l is null then fe when false then
 01_liberacao~11~when pj <> cv and coalesce(position('pts_hml.d4_vinculo_missao(' in canal), 0) = 0 then~when false then
 01_liberacao~11~where e.id = 'solutions-estudio' and e.ativo and pj = any(e.projetos)~where e.id = 'solutions-estudio' and pj = any(e.projetos)
@@ -72,6 +72,19 @@ cat > "$J/lista" <<'L'
 01_liberacao~11~ or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.registrar_evento~ or false and not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.registrar_evento
 01_liberacao~11~    or not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.criar_tarefa~    or false and not exists (select 1 from pg_proc f where f.oid = to_regprocedure('pts_hml.criar_tarefa
 04_encaixe_auditor~13~pts_hml.d4_r09_recusa(v_exec, v_proj)~pts_hml.e_auditor(v_exec)
+01_liberacao~17~ or e.id in (select g.emissor from pts_hml.agentes g where g.id = 'revisor-auto')~
+01_liberacao~21~    when l is not null and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = 'revisor-auto'~    when false and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = 'revisor-auto'
+01_liberacao~21~and s.ativo and new.projeto = any(s.projetos)) then raise~and s.ativo) then raise
+01_liberacao~22~and not exists (select 1 from pts_hml.liberacao_tarefas x where x.tarefa = t.id)) $f$~and false) $f$
+04_encaixe_auditor~22~if not humano and pts_hml~if pts_hml
+01_liberacao~23~ if i is null or i->>'executor' is distinct from p_executor or position(~ if i is not null and position(
+01_liberacao~23~ or i->>'executor' is distinct from p_executor~
+01_liberacao~23~ or position(E'\n\nOBJETIVO DA ETAPA: ' || (e->>'objetivo') || E'\n\n' in p_descricao) = 0 then~ then
+01_liberacao~23~ and x.protocolo = m.protocolo and x.finalidade~ and x.finalidade
+01_liberacao~23~ and x.estado = 'registrada' and x.tarefa is null~ and x.tarefa is null
+01_liberacao~23~ and x.objetivo like 'MISSÃO ' || m.codigo || ', etapa ' || c[3] || ' de %'~
+01_liberacao~07~when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex || (p->>'auditor') || 'revisor-auto'::text) then~when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex) then
+01_liberacao~07~ and not pts_hml.d4_internos(new.executores || new.auditor || 'revisor-auto'::text) then raise~ and false then raise
 volta~14~if exists (select 1 from pts_hml.liberacoes where revogado_em is null) or exists~if exists
 volta~08~ or exists (select 1 from pts_hml.liberacoes l where pts_hml.d4_tarefa_viva(l.projeto)) then~ then
 volta~14~    execute r.definicao;~

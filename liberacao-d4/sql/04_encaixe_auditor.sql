@@ -1,4 +1,4 @@
--- PORTAS/2 · D4 · R-PTS-09 por sistema. Decisão do Renato (cartão, 28/12 18h22): na NAFS o D3 executa e o D1 audita. Precisa de 01_liberacao.sql.
+-- PORTAS/2 · D4 · R-PTS-09 por sistema: quem executa e quem audita são campos da liberação, nas duas ordens (D1/D3 ou D3/D1). Precisa de 01_liberacao.sql.
 -- O D3 NÃO sai da lista de auditores: em teste, sol e iap ele continua só auditor. Muda apenas onde a liberação o nomeia executor; ali quem audita é o auditor da liberação.
 -- Base conferida por md5 (HML, 28/12): criar_tarefa 59012d53…, registrar_evento 5b21bb54…. Base diferente = PARA.
 create or replace function pg_temp.trocar(f regprocedure, base text, pares text[]) returns void language plpgsql as $t$
@@ -15,4 +15,5 @@ end $t$;
 select pg_temp.trocar('pts_hml.criar_tarefa(text,text,jsonb,text)', '59012d53b397a7f95d9212d717350031', array[
   $a$if pts_hml.e_auditor(v_exec) or$a$, $b$if pts_hml.d4_r09_recusa(v_exec, v_proj) or$b$]);
 select pg_temp.trocar('pts_hml.registrar_evento(text,text,integer,text,timestamptz,jsonb,text)'::regprocedure, '5b21bb54d9187d46e85faf6c257616b5', array[
-  $a$auditor := pts_hml.e_auditor(p_por);$a$, $b$auditor := pts_hml.d4_auditor_da_tarefa(p_por, p_tarefa);$b$]);
+  $a$auditor := pts_hml.e_auditor(p_por);$a$, $b$auditor := pts_hml.d4_auditor_da_tarefa(p_por, p_tarefa);
+  if not humano and pts_hml.d4_tarefa_antiga(p_tarefa) then return jsonb_build_object('status',403,'erro','tarefa anterior à liberação do sistema: só o Renato encerra'); end if;   -- PORTAS/2$b$]);

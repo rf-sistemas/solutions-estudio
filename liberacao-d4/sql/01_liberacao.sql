@@ -16,13 +16,17 @@ create table if not exists pts_hml.liberacoes (
   dados text not null check (dados in ('sem_dado_pessoal', 'ficticios', 'reais')), motivo text not null check (length(motivo) between 10 and 1000),
   liberado_por uuid not null, liberado_em timestamptz not null default clock_timestamp(), expira_em timestamptz not null,
   revogado_por uuid, revogado_em timestamptz, revogado_motivo text,
-  check (not auditor = any(executores)), check (expira_em > liberado_em), check ((revogado_em is null) = (revogado_por is null)),
-  check (dados <> 'reais' or executores <@ array['ia-propria']));   -- R-PTS-04: dado real nunca com quem processa fora
+  check (not auditor = any(executores)), check (expira_em > liberado_em), check ((revogado_em is null) = (revogado_por is null)));
 create unique index if not exists liberacoes_uma_em_vigor on pts_hml.liberacoes (projeto, coalesce(modulo, '')) where revogado_em is null;
 -- que liberação e que etapa autorizaram cada tarefa (uma tarefa por etapa)
 create table if not exists pts_hml.liberacao_tarefas (tarefa text primary key, liberacao bigint not null references pts_hml.liberacoes, protocolo text not null, missao text not null, etapa int not null, em timestamptz not null default clock_timestamp());
 -- alcance que ESTE pacote deu a emissores (só isso é retirado depois)
 create table if not exists pts_hml.liberacao_alcance (emissor text not null, projeto text not null, primary key (emissor, projeto));
+
+-- R-PTS-04: dado real só com quem processa dentro: executores, auditor E revisor. A lista é pts_hml.config 'agentes_internos'; sem ela, só a IA própria.
+-- Como o auditor nunca é o executor, hoje nenhum trio atende: liberação 'reais' fica recusada até existirem auditor e revisor internos
+create or replace function pts_hml.d4_internos(p_agentes text[]) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
+  select p_agentes <@ coalesce((select array(select jsonb_array_elements_text(case when jsonb_typeof(c.valor) = 'array' then c.valor else '[]' end)) from pts_hml.config c where c.chave = 'agentes_internos'), array['ia-propria']) $f$;
 
 -- L-3: só o Renato, com o login dele, cria ou revoga; o resto não muda nunca
 create or replace function pts_hml.d4_liberacao_guarda() returns trigger language plpgsql security definer set search_path to 'pts_hml', 'pg_temp' as $f$
@@ -31,6 +35,7 @@ begin
   if not joana_memoria._renato() then raise exception 'liberação de sistema é ato do Renato, com o login dele' using errcode = '42501'; end if;
   if tg_op = 'UPDATE' and (old.revogado_em is not null or to_jsonb(new) - 'revogado_por' - 'revogado_em' - 'revogado_motivo' <> to_jsonb(old) - 'revogado_por' - 'revogado_em' - 'revogado_motivo') then
     raise exception 'liberação não se altera: revogue e libere de novo' using errcode = '42501'; end if;
+  if tg_op = 'INSERT' and new.dados = 'reais' and not pts_hml.d4_internos(new.executores || new.auditor || 'revisor-auto'::text) then raise exception 'R-PTS-04: dado real só com executor, auditor e revisor internos' using errcode = '42501'; end if;
   return new;
 end $f$;
 drop trigger if exists liberacao_guarda on pts_hml.liberacoes; drop trigger if exists liberacao_guarda_t on pts_hml.liberacoes;
@@ -68,14 +73,19 @@ create function pts_hml.d4_r09_recusa(p_agente text, p_projeto text) returns boo
 create function pts_hml.d4_auditor_da_tarefa(p_agente text, p_tarefa text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
   select coalesce((select p_agente = l.auditor or (pts_hml.e_auditor(p_agente) and not p_agente = any(l.executores)) from pts_hml.liberacao_tarefas x join pts_hml.liberacoes l on l.id = x.liberacao where x.tarefa = p_tarefa), pts_hml.e_auditor(p_agente)) $f$;
 
+-- tarefa que já existia no sistema antes da liberação: não anda por ela. Só o Renato mexe (encerrar)
+create function pts_hml.d4_tarefa_antiga(p_tarefa text) returns boolean language sql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
+  select exists (select 1 from pts_hml.tarefas t where t.id = p_tarefa and t.projeto not in ('teste', 'sol', 'iap') and not exists (select 1 from pts_hml.liberacao_tarefas x where x.tarefa = t.id)) $f$;
+
 -- P-1, P-3 e P-4: em sistema liberado, tarefa só nasce de ETAPA PENDENTE de missão ATIVA do titular, com executor, auditor, módulo e conversa da liberação.
+-- A prova é a intenção que o banco abre dentro do registro da etapa e fecha na mesma transação: quem chama por fora, mesmo com a chave de serviço, não tem uma, então não troca o texto nem ocupa a etapa.
 -- Uma regra só para a criação pela Joana (recusa com texto) e para qualquer outro caminho (gatilho da tabela). Nulo = projeto da regra antiga
 create function pts_hml.d4_tarefa_avaliar(p_emissor text, p_projeto text, p_executor text, p_descricao text) returns jsonb language plpgsql stable security definer set search_path to 'pts_hml', 'pg_temp' as $f$
-declare c text[]; m joana_memoria.missoes; e jsonb; pd estudio_joana.pedidos; l jsonb; pre text := 'liberação do sistema ' || p_projeto || ': ';
+declare c text[]; m joana_memoria.missoes; e jsonb; i jsonb; pd estudio_joana.pedidos; l jsonb; pre text := 'liberação do sistema ' || p_projeto || ': ';
 begin
   if p_projeto in ('teste', 'sol', 'iap') then return null; end if;
   if p_emissor <> 'solutions-estudio' then return jsonb_build_object('motivo', pre || 'tarefa só nasce de missão registrada pela Joana'); end if;
-  c := regexp_match(coalesce(p_descricao, ''), '^Missão (MIS-[0-9]{8}-[0-9A-Z]{6}) do Solutions Estúdio (DEM-[0-9A-Z-]+) [^;]*; etapa ([0-9]{1,3}) de [0-9]+,');
+  c := regexp_match(coalesce(p_descricao, ''), '^Missão (MIS-[0-9]{8}-[0-9A-Z]{6}) do Solutions Estúdio (DEM-[0-9A-Z-]+) [^;]*; etapa ([0-9]{1,3}) de [0-9]+, planejada pela Joana nativa \(intenção ([0-9]{1,18})\)\.');
   if c is null then return jsonb_build_object('motivo', pre || 'tarefa sem missão do titular'); end if;
   select * into m from joana_memoria.missoes x where x.codigo = c[1] and x.protocolo = c[2] and x.estado = 'ativa'; select * into pd from estudio_joana.pedidos x where x.protocolo = c[2];
   if m.id is null or pd.solicitante is distinct from m.solicitante or m.solicitante::text is distinct from (select x.valor #>> '{}' from joana_memoria.config x where x.chave = 'renato_uid') then return jsonb_build_object('motivo', pre || 'a missão não está ativa ou não é do titular'); end if;
@@ -88,6 +98,8 @@ begin
   if not l->'conversas' ? pd.projeto then return jsonb_build_object('motivo', pre || 'não vale para conversa do projeto ' || pd.projeto); end if;
   if not l->'executores' ? p_executor or e->>'executor' is distinct from p_executor then return jsonb_build_object('motivo', pre || coalesce(p_executor, '?') || ' não é o executor liberado para a etapa'); end if;
   if e->>'auditor' is distinct from l->>'auditor' then return jsonb_build_object('motivo', pre || 'o auditor da etapa (' || coalesce(e->>'auditor', 'nenhum') || ') não é o da liberação (' || (l->>'auditor') || ')'); end if;
+  select to_jsonb(x) into i from joana_memoria.intencoes x where x.id = c[4]::bigint and x.protocolo = m.protocolo and x.finalidade = 'missao' and x.estado = 'registrada' and x.tarefa is null and x.objetivo like 'MISSÃO ' || m.codigo || ', etapa ' || c[3] || ' de %';
+  if i is null or i->>'executor' is distinct from p_executor or position(E'\n\nOBJETIVO DA ETAPA: ' || (e->>'objetivo') || E'\n\n' in p_descricao) = 0 then return jsonb_build_object('motivo', pre || 'a tarefa não veio do registro da etapa pela Joana'); end if;
   return jsonb_build_object('liberacao', l, 'protocolo', m.protocolo, 'missao', m.codigo, 'etapa', c[3]::int);
 end $f$;
 
@@ -113,6 +125,7 @@ begin
   perform 1 from pts_hml.liberacoes l where l.id = (a #>> '{liberacao,id}')::bigint and l.revogado_em is null for share;
   if not found then raise exception 'TAREFA RECUSADA: liberação revogada' using errcode = '42501'; end if;
   if new.dados_sensiveis is distinct from (a #>> '{liberacao,dados}' = 'reais') then raise exception 'TAREFA RECUSADA: dados_sensiveis diferente da liberação' using errcode = '42501'; end if;
+  if not exists (select 1 from pts_hml.agentes g join pts_hml.emissores s on s.id = g.emissor where g.id = new.revisor and s.ativo and new.projeto = any(s.projetos)) then raise exception 'TAREFA RECUSADA: o revisor % não alcança o projeto %', coalesce(new.revisor, '(nenhum)'), new.projeto using errcode = '42501'; end if;
   insert into pts_hml.liberacao_tarefas (tarefa, liberacao, protocolo, missao, etapa) values (new.id, (a #>> '{liberacao,id}')::bigint, a->>'protocolo', a->>'missao', (a->>'etapa')::int);
   return null;
 end $f$;
@@ -128,8 +141,8 @@ declare r record; vivo boolean; precisa text[];
 begin
   for r in select distinct l.projeto from pts_hml.liberacoes l loop
     vivo := pts_hml.d4_tarefa_viva(r.projeto) or r.projeto = any(pts_hml.d4_projetos());
-    -- quem alcança o sistema: o Estúdio, o operador humano (sem ele o Renato não aprova nem cancela), e executores e auditor de liberação em vigor ou com tarefa em curso
-    precisa := case when vivo then array(select e.id from pts_hml.emissores e where e.id = 'solutions-estudio' or (e.pode_humano and e.ativo)
+    -- quem alcança o sistema: o Estúdio, o operador humano (sem ele o Renato não aprova nem cancela), o revisor das missões (sem ele a tarefa não chega à aprovação), e executores e auditor de liberação em vigor ou com tarefa em curso
+    precisa := case when vivo then array(select e.id from pts_hml.emissores e where e.id = 'solutions-estudio' or (e.pode_humano and e.ativo) or e.id in (select g.emissor from pts_hml.agentes g where g.id = 'revisor-auto')
       or exists (select 1 from pts_hml.agentes g join pts_hml.liberacoes l on g.id = any(l.executores || l.auditor) where g.emissor = e.id and l.projeto = r.projeto and (l.revogado_em is null and l.expira_em > now()
         or exists (select 1 from pts_hml.liberacao_tarefas x join pts_hml.tarefas t on t.id = x.tarefa where x.liberacao = l.id and t.estado not in ('publicada', 'rejeitada', 'cancelada'))))) else '{}' end;
     if vivo then update pts_hml.config set valor = valor || to_jsonb(r.projeto) where chave = 'projetos_hml' and not valor ? r.projeto;
@@ -168,7 +181,7 @@ begin
     when exists (select 1 from unnest(ex) a where a = p->>'auditor' or pts_hml.mesmo_emissor(a, p->>'auditor')) then 'quem executa não audita a própria entrega'
     when cardinality(cv) = 0 or not cv <@ (array['teste', 'sol', 'iap'] || pr.id) then 'conversas: só teste, sol, iap ou o próprio sistema'
     when coalesce(p->>'dados', '') not in ('sem_dado_pessoal', 'ficticios', 'reais') then 'diga os dados: sem_dado_pessoal, ficticios ou reais'
-    when p->>'dados' = 'reais' and not ex <@ array['ia-propria'] then 'R-PTS-04: dado real não pode ir a quem processa fora; use ficticios'
+    when p->>'dados' = 'reais' and not pts_hml.d4_internos(ex || (p->>'auditor') || 'revisor-auto'::text) then 'R-PTS-04: dado real só com executor, auditor e revisor que processam dentro; use ficticios'
     when dias is null or dias < 1 then 'validade de 1 a 99 dias' when length(coalesce(btrim(p->>'motivo'), '')) < 10 then 'escreva o motivo da liberação' end;
   if v is not null then return jsonb_build_object('status', 422, 'erro', v); end if;
   if p->>'piloto_concluido' is distinct from 'true' and exists (select 1 from pts_hml.liberacoes x where x.revogado_em is null and x.expira_em > now() and (x.projeto, coalesce(x.modulo, '')) is distinct from (pr.id, coalesce(md, ''))) then
@@ -201,7 +214,8 @@ begin
     when not em.ativo or em.expira_em <= now() then 'o emissor ' || em.id || ' está desligado ou vencido'
     when not pj = any(em.projetos) and (l is null or l->'executores' ? ex) then 'o emissor ' || em.id || ' não alcança o projeto ' || pj || ': a entrega não seria registrada'
     when l is not null and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = l->>'auditor' and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj = any(e.projetos)) then 'o emissor do auditor ' || (l->>'auditor') || ' está desligado, vencido ou sem alcance: a entrega ficaria sem parecer'
-    when l is not null and not exists (select 1 from pts_hml.emissores e where e.pode_humano and e.ativo and pj = any(e.projetos)) then 'o operador humano não alcança o projeto ' || pj || ': o Renato não poderia aprovar nem cancelar' end;
+    when l is not null and not exists (select 1 from pts_hml.emissores e where e.pode_humano and e.ativo and pj = any(e.projetos)) then 'o operador humano não alcança o projeto ' || pj || ': o Renato não poderia aprovar nem cancelar'
+    when l is not null and not exists (select 1 from pts_hml.agentes a join pts_hml.emissores e on e.id = a.emissor where a.id = 'revisor-auto' and e.ativo and (e.expira_em is null or e.expira_em > now()) and pj = any(e.projetos)) then 'o revisor-auto não alcança o projeto ' || pj || ': a tarefa não chegaria à aprovação' end;
   -- 6 · vínculo
   m6 := case when pj is null or cv is null then 'projeto ou projeto da conversa não informado' when pj = cv and base then null when base then 'conversa do projeto ' || left(cv, 40) || ' não recebe tarefa do projeto ' || pj
     when l is null then fe when not l->'conversas' ? cv then 'a liberação do sistema ' || pj || ' não vale para conversa do projeto ' || left(cv, 40)
@@ -209,6 +223,6 @@ begin
   return jsonb_strip_nulls(jsonb_build_object('contrato', 'PORTAS/2', 'executor', jsonb_build_object('aberta', m3 is null, 'motivo', m3), 'projeto', jsonb_build_object('aberta', m4 is null, 'motivo', m4),
     'vinculo', jsonb_build_object('aberta', m6 is null, 'motivo', m6), 'liberacao', l));
 end $f$;
-do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|liberacao|liberacao_.*|tarefa_(viva|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao|r09_recusa|auditor_da_tarefa)$' loop
+do $p$ declare r record; begin for r in select p.oid::regprocedure f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'pts_hml' and p.proname ~ '^d4_(pode|liberacao|liberacao_.*|tarefa_(viva|antiga|avaliar|liberada|terminou)|projetos|executores|fechado|descricao|vinculo_missao|r09_recusa|auditor_da_tarefa|internos)$' loop
   execute 'revoke all on function ' || r.f || ' from public, anon, authenticated, service_role'; end loop; end $p$;
 revoke all on function public.central_liberacao(text, jsonb) from public, anon, authenticated, service_role; grant execute on function public.central_liberacao(text, jsonb) to authenticated;
