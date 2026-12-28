@@ -1,4 +1,4 @@
--- PORTAS/1 · D4 · encaixe da porta 6 no vínculo do canal (estudio_joana, op vincular). Fechada: mesma recusa 409 de antes. Precisa de 01_d4_pode.sql.
+-- PORTAS/2 · D4 · encaixe da liberação no vínculo do canal (estudio_joana, op vincular). Sem liberação: mesma recusa 409 de antes. Precisa de 01_liberacao.sql.
 -- Base conferida por md5 (HML, 28/12): estudio_joana 08088038…. Base diferente = PARA.
 create or replace function pg_temp.trocar(f regprocedure, base text, pares text[]) returns void language plpgsql as $t$
 declare d text := pg_get_functiondef(f); k int; i int := 1; h text := (select md5(prosrc) from pg_proc where oid = f);
@@ -13,4 +13,4 @@ begin
 end $t$;
 select pg_temp.trocar('public.estudio_joana(text,jsonb)', '08088038ec3607a8a6f24271be60aa8b', array[
   $a$    if pj.projeto is distinct from pd.projeto then return jsonb_build_object('status', 409, 'erro', 'a tarefa é de outro projeto'); end if;$a$,
-  $b$    if pj.projeto is distinct from pd.projeto and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id) then return jsonb_build_object('status', 409, 'erro', 'a tarefa é de outro projeto'); end if;   -- PORTAS/1 · porta 6$b$]);
+  $b$    if pj.projeto is distinct from pd.projeto and not pts_hml.d4_vinculo_missao(pd.protocolo, pj.id) then return jsonb_build_object('status', 409, 'erro', 'a tarefa é de outro projeto'); end if;   -- PORTAS/2: só a tarefa que nasceu da missão desta conversa$b$]);

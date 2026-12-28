@@ -1,0 +1,72 @@
+== liberação por sistema sobre as funções reais da Central
+✔ P-01 · instalado sem liberação: o mr fica fechado, com motivo; o que já funciona hoje continua aberto
+✔ P-02 · sem liberação, a Central responde igual a antes da instalação (criação, envelope e vínculo)
+✔ P-03 · L-3: só o login do Renato libera ou revoga; chave de serviço, agente e escrita direta na tabela são recusados
+✔ P-04 · L-2, L-4, L-6, L-7: liberação incompleta, contraditória ou de sistema sem repositório não entra
+✔ P-05 · P-1, P-3 e P-4: em sistema liberado, tarefa só nasce de etapa pendente de missão ativa, com quem a liberação diz, por qualquer caminho
+✔ P-06 · missão da NAFS com a liberação: tarefa real no mr, código, selo, vínculo, registro do D1 e do D3, novidade e origem gravada
+✔ P-07 · P-2: a marca de dado sensível vem da liberação e a proibição sai sempre na ordem, uma vez só e sem corte
+✔ P-08 · revogar vale na hora para tarefa nova e preserva a que está em curso; no fim, tudo volta ao estado de antes
+✔ P-09 · liberação vencida fecha sozinha e pode ser renovada pelo Renato
+✔ P-10 · vínculo: só a tarefa nascida da missão ativa desta conversa; sol numa conversa do teste segue recusado
+✔ P-11 · d4_pode confere módulo, conversa, executor, emissor, auditor e se as funções publicadas são as daqui
+✔ P-12 · d4_pode é só leitura e entrada vazia ou estranha fica fechada, sem erro
+✔ P-13 · a R-PTS-09 continua valendo: liberar o D3 como executor não passa por cima dela
+✔ P-14 · instalar em base diferente ou duas vezes PARA sem mudar nada; a volta repõe o original e guarda o registro do Renato
+✔ P-15 · revogação simultânea não deixa tarefa passar: quem cria espera, e perde
+✔ P-16 · com o ajuste do D1, executor e auditor vêm da liberação; sem ele, competência divergente é recusada, nunca troca em silêncio
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+== suíte do D1 (6064457) com a Central real · pacote dele sem mudança, sistema inteiro liberado
+✔ E-01
+✔ E-02
+✔ E-03
+✔ E-04b
+✔ E-04
+✔ E-05
+✔ E-06
+✔ E-07
+✔ E-08
+✔ E-09
+✔ E-10
+✔ E-11
+✔ E-12
+✔ E-13
+✔ E-14
+✔ E-15
+✔ E-16
+✔ E-17
+✔ E-18
+✔ E-19
+✔ E-20
+✔ E-21
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
+== suíte do D1 (6064457) com a Central real · com para-d1/ajustar.mjs, só o módulo nafs liberado
+✔ E-01
+✔ E-02
+✔ E-03
+✔ E-04b
+✔ E-04
+✔ E-05
+✔ E-06
+✔ E-07
+✔ E-08
+✔ E-09
+✔ E-10
+✔ E-11
+✔ E-12
+✔ E-13
+✔ E-14
+✔ E-15
+✔ E-16
+✔ E-17
+✔ E-18
+✔ E-19
+✔ E-20
+✔ E-21
+ℹ tests 22
+ℹ pass 22
+ℹ fail 0
