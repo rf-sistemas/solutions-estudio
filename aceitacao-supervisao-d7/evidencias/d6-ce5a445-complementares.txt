@@ -1,0 +1,9 @@
+D6 ce5a445; D2 habilitado; Central x HML (28/12): _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✔ RC-01 D1: impedimento técnico, diagnóstico do D2 e a MESMA ordem volta uma vez e termina
+✔ RC-02 D1: sessão nunca abriu e o D2 diagnostica recuperável: espera a decisão do Renato, sem terceira saída
+✔ RC-03 D1: calado depois de começar: um aviso só depois de 120 min, e a ordem não é tocada
+✔ RC-04 D3: desligada antes da parada, não escreve; religada, percebe uma vez
+## FOTO RC-02 {"ordem":["impedida",2],"inv":[{"cod":"ORD-20261228-K9T1VCH7","para":"desenvolvedor-2"}],"reaberturas":0,"item":["sem_sessao","aberta","decisao_aberta"],"avisos":["Supervisão: a ordem ORD-20261228-JM5RUWK5 do D1 parou. Pedi ao D2 que investigue a causa, só lendo (ORD-20261228-K9T1VCH7, tarefa TSK-20261228-8SRX3A). O trabalho original não foi mexido.","Supervisão: a ordem ORD-20261228-JM5RUWK5 do D1 pode ser reaberta (causa: arquivo-em-outra-pasta, segundo o D2), mas há decisão sua em aberto nesta tarefa (nº 1, agente_parado). Reabro assim que você liberar."]}
+## FOTO RC-03 aviso no minuto 122 {"ordem":["em_execucao",1],"inv":[],"reaberturas":0,"item":null,"avisos":["Supervisão: a ordem ORD-20261228-PQX3FJE9 do D1 está \"em_execucao\" sem nenhum registro desde 28/12 16:35 (Bahia). Não mexi nela: a sessão pode estar trabalhando."]}
+## FOTO RC-04 {"ordem":["impedida",1],"inv":[{"cod":"ORD-20261228-RD45PC3L","para":"desenvolvedor-2"}],"reaberturas":0,"item":["sessao_parada","investigando","investigando"],"avisos":["Supervisão: a ordem ORD-20261228-X67758CY do D3 parou. Pedi ao D2 que investigue a causa, só lendo (ORD-20261228-RD45PC3L, tarefa TSK-20261228-N1AR26). O trabalho original não foi mexido."]}
+MODO=d6 D7_D2=1: 4 aprovados, 0 reprovados

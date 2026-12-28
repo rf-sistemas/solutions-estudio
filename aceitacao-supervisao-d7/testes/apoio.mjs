@@ -19,14 +19,14 @@ export async function central(sup, { ligar = true } = {}) {
   l.guardas = () => l.run(GUARDAS.replace("%C", `array(select jsonb_array_elements_text(${lit(chaves)}))`)); const g0 = await l.guardas();
   await sup?.instalar(l); assert.equal(await l.guardas(), g0, "a instalação mudou política, canal, emissor ou delegação");
   // o tempo do laboratório anda recuando datas: as tabelas que a supervisão criou entram sozinhas, com os alertas da Central
-  const novas = {}; for (const x of (await colunas()).filter((c) => !antes.has(c)).concat("pts_hml.alertas|em", "pts_hml.acionamentos_central|concluido_em")) { const [t, c] = x.split("|"); (novas[t] ??= []).push(c); }
+  const novas = {}; for (const x of (await colunas()).filter((c) => !antes.has(c)).concat("pts_hml.alertas|em", "pts_hml.acionamentos_central|concluido_em").filter((c) => !l.jaAnda?.includes(c))) { const [t, c] = x.split("|"); (novas[t] ??= []).push(c); }
   const recuar = Object.entries(novas).map(([t, cs]) => (m) => `update ${t} set ${cs.map((c) => `${c} = ${c} - interval '${m} minutes'`).join(", ")}`), p0 = l.passar;
   l.passar = async (m) => { await p0(m); await l.cru(recuar.map((f) => f(m)).join("; ")); };
   l.sup = sup; if (ligar) await sup?.ligar?.(l); return l; }
 
 export const ler = async (l) => (l.sup ? await l.sup.leitura(l) : []);
 export const ordem = (l, cod) => l.json(`select jsonb_build_object('id', id, 'para', para, 'tarefa', tarefa, 'estado', estado, 'texto', texto, 'saidas', (select count(*) from pts_hml.acionamentos_central a where a.ordem = o.id), 'min', (select extract(epoch from now() - min(a.em)) / 60 from pts_hml.acionamentos_central a where a.ordem = o.id)) from pts_hml.ordens o where ordem_id = '${cod}'`);
-export const fase = (l, cod, f) => l.cru(`select pts_hml._fase(id, para, '${f}', 'laboratório', 'sessao-lab', 'laboratorio') from pts_hml.ordens where ordem_id = '${cod}'`);
+export const fase = (l, cod, f) => l.fase ? l.fase(cod, f) : l.cru(`select pts_hml._fase(id, para, '${f}', 'laboratório', 'sessao-lab', 'laboratorio') from pts_hml.ordens where ordem_id = '${cod}'`);
 
 /** n rodadas ao mesmo tempo, cada uma em conexões próprias: a sessão comum do laboratório enfileira os pedidos e esconderia a corrida */
 async function rodada(l, n, x) { if (n === 1) return l.sup.minuto(l, x); const run = (s) => psqlAvulso(l.db, s), l2 = Object.assign(Object.create(l), { run, json: async (s) => JSON.parse(await run(s)), cru: (s) => run("set session_replication_role = replica; " + s) });
@@ -34,16 +34,18 @@ async function rodada(l, n, x) { if (n === 1) return l.sup.minuto(l, x); const r
 
 /** Uma cena: uma ordem por agente, os fatos no minuto marcado (contado da primeira saída) e a foto de cada minuto */
 export async function cena(l, c) {
-  const os = []; for (const ag of c.agentes) { const cod = await emitir(l, ag, T(ag === D1 ? 1 : 2), `lab-${ag}`, { min: c.validade ?? 600 }); await resposta(l, cod, 200); os.push({ cod, ag, tarefa: T(ag === D1 ? 1 : 2) }); }
+  await l.preparar?.(c.agentes); const os = []; for (const ag of c.agentes) { const cod = await emitir(l, ag, T(ag === D1 ? 1 : 2), `lab-${ag}`, { min: c.validade ?? 600 }); await resposta(l, cod, 200); os.push({ cod, ag, tarefa: T(ag === D1 ? 1 : 2) }); }
+  const jaHavia = new Set(await l.json("select jsonb_agg(ordem_id) from pts_hml.ordens"));
   l.aoDisparar = async (x) => { if (os.some((o) => o.cod === x)) await resposta(l, x, c.http ?? 200); };   // a nova tentativa da própria Central também é aceita
-  const r = { ordens: os, minutos: [], guardas0: await l.guardas(), ordens0: Number(await l.run("select count(*) from pts_hml.ordens")) }; l.cena = r; const base = (await ordem(l, os[0].cod)).min;
+  const r = { ordens: os, minutos: [], guardas0: await l.guardas(), ordens0: 0 }; l.cena = r; const base = (await ordem(l, os[0].cod)).min;
   for (let m = Math.ceil(base); m <= c.ate; m++) {
     for (const o of os) { const f = c.fatos?.[m]; if (f) await (typeof f === "function" ? f(l, o) : f === "conclusao" && (await ordem(l, o.cod)).saidas === 1 ? comprovar(l, o.cod, o.ag) : fase(l, o.cod, f)); }
     await l.correr(1);
     if (l.sup && !(c.fora && m >= c.fora[0] && m < c.fora[1])) await rodada(l, c.rodadas ?? 1, { m, ordens: os });
     const f = { m, ordens: {}, casos: await ler(l) }; for (const o of os) f.ordens[o.cod] = await ordem(l, o.cod); r.minutos.push(f); }
   if (process.env.FOTO) console.log("## FOTO", c.id, os.map((o) => o.ag).join("+"), JSON.stringify(Object.values(r.minutos.at(-1).ordens).map((o) => [o.estado, o.saidas])), "alertas", await l.run("select coalesce(string_agg(tipo || '@' || coalesce(agente, ''), ' ' order by id), 'nenhum') from pts_hml.alertas where tipo not like 'jd%' and tipo <> 'politica_alterada'"), "decisões", await l.run("select count(*) from pts_hml.decisoes where motivo = 'agente_parado'"));
-  r.guardas = await l.guardas(); r.fim = r.minutos.at(-1); r.todas = await l.json("select jsonb_agg(jsonb_build_object('cod', ordem_id, 'para', para, 'texto', texto, 'estado', estado) order by id) from pts_hml.ordens"); return r; }
+  if (process.env.FOTO) { const h = []; let u = ""; for (const x of r.minutos) for (const o of os) { const t = `${o.ag === D1 ? "D1" : "D3"} ${x.ordens[o.cod].estado}/${x.ordens[o.cod].saidas} ` + x.casos.filter((y) => y.ordem === o.cod).map((y) => `[${y.tipo} ${y.encerrado_em ? "encerrada" : "aberta"}${y.codigo ? " " + y.codigo : ""}${y.investigacao ? " investiga:" + y.investigacao.destino : ""}]`).join(""); if (t !== (u?.[o.ag])) { h.push(`${x.m}: ${t}`); u = { ...u, [o.ag]: t }; } } console.log("## LINHA", c.id, os.map((o) => o.ag).join("+"), h.join(" | ")); }
+  r.guardas = await l.guardas(); r.fim = r.minutos.at(-1); r.todas = await l.json("select jsonb_agg(jsonb_build_object('cod', ordem_id, 'para', para, 'texto', texto, 'estado', estado) order by id) from pts_hml.ordens"); const alheias = (await l.alheias?.()) ?? []; r.todas = r.todas.filter((x) => jaHavia.has(x.cod) || !alheias.includes(x.cod)); r.ordens0 = jaHavia.size; return r; }
 
 // ---- conferências sobre as fotos
 const dono = (o) => (x) => x.ordem === o.cod, k = (r, o, f) => r.minutos.find((x) => f(x, x.casos.filter(dono(o))))?.m ?? null;

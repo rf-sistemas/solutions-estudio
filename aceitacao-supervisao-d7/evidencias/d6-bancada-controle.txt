@@ -1,0 +1,25 @@
+D6 ce5a445; D2 desligado, como o HML; Central x HML (28/12): _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✔ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+✔ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+      motivo: TypeError: l.emitir is not a function
+✔ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+✖ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+      motivo: TypeError: l.emitir is not a function
+✖ SA-06 D1: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+      motivo: TypeError: l.emitir is not a function
+## FOTO SA-01 dev1-claude [["acionada",1]] alertas sem_recebida@dev1-claude decisões 0
+## FOTO SA-02 dev1-claude [["concluida",1]] alertas sem_recebida@dev1-claude decisões 0
+## FOTO SA-04 dev1-claude [["concluida",2]] alertas sem_recebida@dev1-claude sem_recebida@dev1-claude decisões 0
+## LINHA SA-01 dev1-claude 1: D1 acionada/1 | 7: D1 acionada/1 [recebimento_atrasado aberta]
+## LINHA SA-02 dev1-claude 1: D1 acionada/1 | 7: D1 acionada/1 [recebimento_atrasado aberta] | 14: D1 recebida/1 [recebimento_atrasado aberta] | 15: D1 recebida/1 [recebimento_atrasado encerrada] | 16: D1 em_execucao/1 [recebimento_atrasado encerrada] | 26: D1 concluida/1 [recebimento_atrasado encerrada]
+## LINHA SA-04 dev1-claude 1: D1 acionada/1 | 20: D1 acionada/2 | 22: D1 acionada/2 [sessao_nao_iniciada aberta] | 27: D1 recebida/2 [sessao_nao_iniciada aberta] | 28: D1 recebida/2 [sessao_nao_iniciada encerrada] | 29: D1 em_execucao/2 [sessao_nao_iniciada encerrada] | 40: D1 concluida/2 [sessao_nao_iniciada encerrada]
+MODO=gabarito D7_D2=0: 3 aprovados, 3 reprovados
+D6 ce5a445; D2 desligado, como o HML; Central x HML (28/12): _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+      motivo: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+      motivo: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✔ SA-07 D1: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-12 D1: ordem cancelada antes de atrasar: silêncio
+MODO=ausente D7_D2=0: 2 aprovados, 2 reprovados

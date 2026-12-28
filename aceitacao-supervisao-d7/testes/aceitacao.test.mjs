@@ -12,5 +12,5 @@ async function rodar(c, ags, roteiro) {
   } finally { await l.desligarBanco(); } }
 const lista = MODO === "defeitos" ? DEFEITOS.map(([id, ag, nome, f, re], i) => { const c = CASOS.find((x) => x.id === id); return [`DF-${String(i + 1).padStart(2, "0")} ${id} ${nomes[ag]}: ${nome}`, () => assert.rejects(rodar(c, c.juntos ?? [ag], (a) => f(c.gab(a))), (e) => { if (!(e instanceof assert.AssertionError) || !re.test(e.message)) throw new Error("reprovou por outro motivo: " + e.message); return true; })]; })
   : CASOS.flatMap((c) => (c.juntos ? [c.juntos] : c.cada.map((a) => [a])).map((ags) => [`${c.id} ${ags.map((a) => nomes[a]).join("+")}: ${c.nome}`, () => rodar(c, ags)]));
-const P = Number(process.env.PARTES ?? 1), p = Number(process.env.PARTE ?? 0);
-lista.forEach(([n, f], i) => { if (i % P === p && (!process.env.SO || n.includes(process.env.SO))) test(n, { timeout: 300_000 }, f); });
+let vez = 0; const P = Number(process.env.PARTES ?? 1), p = Number(process.env.PARTE ?? 0);
+lista.forEach(([n, f], i) => { if ((!process.env.SO || process.env.SO.split(",").some((s) => n.startsWith(s))) && vez++ % P === p) test(n, { timeout: 300_000 }, f); });
