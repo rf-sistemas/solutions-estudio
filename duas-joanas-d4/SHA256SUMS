@@ -1,5 +1,6 @@
-a1f2630574e5053e6fcc6e973fd57d0cd0b9190b359019128c62946fac1689ef  ./LEIA-ME.md
-5e831759111fa1bc3c1f8bef7571388b6e84b81e78fee916d38b42779fbcb1c8  ./evidencias/conjunta.txt
+924977256b2576d1c8ab43dcd609b97b7191da1fc768bb557b832a7a158e04f1  ./LEIA-ME.md
+5e831759111fa1bc3c1f8bef7571388b6e84b81e78fee916d38b42779fbcb1c8  ./evidencias/conjunta-196eed6.txt
+c3bd8f2da804057ccb5139d94a47bd9f8572622df576f7ebdc4318b11cded8d3  ./evidencias/conjunta.txt
 a0efa214c5c98f54b3692a35ba429c6f055fd3cc0f67ecf8689303bb718affa7  ./evidencias/defeitos.txt
 03e767d3378ba10c2e0ea0968279bef1fe5a04f27a6cfa5034cf3de843b1f5fa  ./evidencias/funcao-v30/atender.mjs
 cc6f71dc1410d9efe6d08de8d1812d06473af2f96a5772aa883d7989f3b43c8f  ./evidencias/funcao-v30/contexto.mjs
@@ -39,7 +40,7 @@ d0c9d12295abd5f2eaf429f25ab96f6cb72c3d2e8fa4c737d7044c32b239330d  ./sql/isolamen
 40ecea579ebb89b621187ac0e96441d5bb1f6131333a48aea61cf126f08f05f4  ./sql/vinculo.sql
 e92608cddd8362bfa766d9a15bb575270bca6310332f2d2734404578ec8f1375  ./sql/vinculo_volta.sql
 d364e296a41d7a33d5207837525235d7dd3db7fe3f0de63c2c943160e52e4abe  ./testes/base.sh
-40c45e830461437cca5f87f770cc5f9dfffbd7bf66b2122832ab56a0c91dfc01  ./testes/conjunta.sh
+7b0659268f916c9ed240243128ea9f4ebbb25620043c4509a199c5df0acc2c3f  ./testes/conjunta.sh
 b437837204b694dd0f69db4532ecc936ac0e702cad2ed7c4306ab0ccb3668c06  ./testes/conjunta.test.mjs
 69c8a64d0976bfdcfd9846f8aced7cac56c98622b5130919876437cff2f9b845  ./testes/defeitos.sh
 b967365b31c5e8fac36d98592ee8aa0eacc039bfc0cf2576e4ee6f6dd19eb0b4  ./testes/mcp.sh

@@ -37,7 +37,8 @@ A mensagem é ligada a um assunto pelo código, pelo título (2 palavras e 60% d
 ## Provas (`evidencias/`)
 | Prova | Resultado |
 |---|---|
-| **C1–C3 do D1 (196eed6) e vínculo juntos** (`conjunta.txt`) | 7 de 7 |
+| **C1–C3 do D1 (6064457, rev3.1) e vínculo juntos** (`conjunta.txt`) | 7 de 7 |
+| O mesmo com a anterior, 196eed6 (`conjunta-196eed6.txt`) | 7 de 7 |
 | Sondas do D3 sem alteração, com a v30 (`sondas-d3.txt`) | 11 de 12; a SV-11 é da C1–C3 (abaixo) |
 | Vínculo com a v21 e com a v30, a publicada no HML em 28/12 | 25 de 25 em cada uma |
 | MCP v32 inteiro no Deno, pelo código e pela entrada fixada | 4 de 4 em cada uma |
