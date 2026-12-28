@@ -7,7 +7,7 @@
  * O que faz:
  *  - lê a rota do D4 (só GET): os pedidos do projeto e os eventos de cada um, e desenha os de autor "solicitante";
  *  - nome: o "por" gravado pelo servidor no evento. A rota só entrega o pedido a quem o abriu; nada é deduzido de quem está lendo;
- *  - ordem: `seq` da cadeia do D4 (única para todos os protocolos). Só bolhas do histórico mudam de lugar; o envio desta tela, não;
+ *  - ordem: `seq` da cadeia do D4 (única para todos os protocolos). A bolha enviada nesta tela entra na ordem quando o servidor confirma o seq dela, com o recibo junto (JNA-001, 28/12);
  *  - a mensagem enviada nesta tela é reconhecida (protocolo e texto) e não aparece duas vezes;
  *  - "+ Nova": a conversa anterior não volta a ser desenhada até abrir o projeto de novo.
  * As mensagens antigas do Motor (public.mensagens) não têm autor gravado: continuam "Autor não identificado" (dependência do servidor).
@@ -16,7 +16,7 @@
 (function () {
   "use strict";
   if (window.EstudioJoanaHistorico) return;
-  const VERSAO = "1.1.0", LOTE = 6, ESPERAS = [2000, 6000, 15000];
+  const VERSAO = "1.1.1", LOTE = 6, ESPERAS = [2000, 6000, 15000];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const fio = () => document.getElementById("fio"), msgs = () => document.getElementById("msgs");
   const norm = (t) => String(t || "").trim().replace(/\s+/g, " ");
@@ -34,17 +34,25 @@
   let geracao = 0, dono = null;           // cada abertura da conversa é uma geração: leitura atrasada de outra não desenha nada
   const cadeias = new Map();              // protocolo → { seq, eventos: Map(seq → evento) }
   const tentados = new Set();             // respostas que já pediram a releitura do protocolo
+  const leituras = new Map();             // uma leitura em curso por conta/projeto/protocolo
+  const enviosEmLeitura = new WeakSet();  // não consulta repetidamente a cada mutação do DOM
 
   async function ler(prot) {
-    const de = dono;
+    const de = dono, chave = de + "|" + prot;
+    if (leituras.has(chave)) return leituras.get(chave);
     const c = cadeias.get(prot) || { seq: 0, eventos: new Map() };
-    const d = await get("/" + encodeURIComponent(prot) + "?desde=" + c.seq), novos = [];
-    for (const e of (d && d.eventos) || []) {
-      const s = Number(e.seq); if (!Number.isInteger(s) || c.eventos.has(s)) continue;
-      c.eventos.set(s, e); c.seq = Math.max(c.seq, s); novos.push(e);
-    }
-    if (de === dono) cadeias.set(prot, c);   // conversa de outra conta ou projeto não entra na leitura atual
-    return novos;
+    const tarefa = (async () => {
+      const d = await get("/" + encodeURIComponent(prot) + "?desde=" + c.seq), novos = [];
+      if (de !== dono) return novos;
+      for (const e of (d && d.eventos) || []) {
+        const s = Number(e.seq); if (!Number.isInteger(s) || c.eventos.has(s)) continue;
+        c.eventos.set(s, e); c.seq = Math.max(c.seq, s); novos.push(e);
+      }
+      cadeias.set(prot, c);
+      return novos;
+    })();
+    leituras.set(chave, tarefa);
+    try { return await tarefa; } finally { if (leituras.get(chave) === tarefa) leituras.delete(chave); }
   }
   const minhas = (prot, eventos) => [...eventos].filter((e) => e.autor === "solicitante" && (norm(e.texto) || (e.anexos || []).length)).map((e) => ({ prot, e }));
 
@@ -68,6 +76,28 @@
   async function completar(prot) {
     const ger = geracao, dela = () => ger === geracao && pessoa() + "|" + projeto() === dono; if (!dela()) return;   // só a conta e o projeto que foram lidos
     try { const novos = await ler(prot); if (dela()) desenhar(minhas(prot, novos)); } catch (_) { /* a próxima resposta ou abertura lê de novo */ }
+  }
+  /** Assim que o servidor confirma o envio, buscar o seq oficial, sem esperar a Joana responder.
+   *  A mesma bolha é reconciliada, não se reenvia a mensagem nem se dispara uma ordem. */
+  function conferirEnvios() {
+    const f = fio();
+    if (!f || !carregou || !ligado() || pessoa() + "|" + projeto() !== dono) return;
+    for (const b of f.querySelectorAll(":scope > .m.c[data-protocolo]:not([data-minha-id])")) {
+      if (b.textoEnviado == null || enviosEmLeitura.has(b) || (b.dataset.entrega && b.dataset.entrega !== "entregue")) continue;
+      const prot = b.dataset.protocolo, ger = geracao, conta = dono;
+      if (!prot) continue;
+      enviosEmLeitura.add(b);
+      const mesma = () => ger === geracao && conta === dono && pessoa() + "|" + projeto() === conta && b.isConnected;
+      const lerEnvio = async (tentativa = 0) => {
+        if (!mesma() || b.dataset.minhaId) return;
+        await completar(prot);
+        if (!mesma() || b.dataset.minhaId) return;
+        // Confirmação e projeção podem chegar em instantes diferentes. Não inventar seq.
+        if (tentativa < ESPERAS.length) setTimeout(() => lerEnvio(tentativa + 1), ESPERAS[tentativa]);
+        else avisarFalha(true);
+      };
+      lerEnvio();
+    }
   }
   /** esta mensagem chegou? Protocolo, null (não está no servidor) ou erro (não deu para saber). Só leitura; usada pelo estudio-envios.js */
   async function procurar(p, texto, desde, nomes = []) {
@@ -109,17 +139,22 @@
       ordenar();
     });
   }
-  const seqDe = (el) => { const id = el.dataset.minhaId || (el.classList.contains("joana") && el.dataset.joanaId) || "", s = Number(id.slice(id.indexOf("#") + 1)); return id && Number.isInteger(s) ? s : null; };
+  const seqDe = (el) => {
+    const id = el.dataset.minhaId || (el.classList.contains("joana") && el.dataset.joanaId) || "";
+    const m = /#([1-9][0-9]*)$/.exec(id), s = m ? Number(m[1]) : NaN;
+    return Number.isSafeInteger(s) ? s : null;
+  };
   const protDe = (el) => (el.dataset.minhaId || el.dataset.joanaId || "").split("#")[0];
   function ordenar() {
     const f = fio(); if (!f) return;
     const comSeq = () => [...f.children].filter((x) => seqDe(x) !== null);
     const proximo = (x) => { do x = x.nextElementSibling; while (x && seqDe(x) === null); return x; };
     const certa = comSeq().sort((a, b) => seqDe(a) - seqDe(b));
+    const recibo = (el) => el.nextElementSibling?.classList.contains("registro-joana") ? el.nextElementSibling : null;
     certa.forEach((el, i) => {
-      if (el.textoEnviado != null) return;   // enviada nesta tela: o registro e o estado dela vêm logo abaixo
-      if (!i) { const p = comSeq()[0]; if (p !== el) p.before(el); }
-      else if (proximo(certa[i - 1]) !== el) certa[i - 1].after(el);
+      const r = recibo(el);   // preservar o recibo, mesmo que a bolha enviada precise mudar de lugar
+      if (!i) { const p = comSeq()[0]; if (p !== el) { p.before(el); if (r) el.after(r); } }
+      else if (proximo(certa[i - 1]) !== el) { (recibo(certa[i - 1]) || certa[i - 1]).after(el); if (r) el.after(r); }
     });
     // estado do D5 ("Joana está digitando…", falha): logo abaixo da mensagem do mesmo protocolo
     for (const c of f.querySelectorAll(":scope > .ec-cartao[data-protocolo]")) {
@@ -130,9 +165,11 @@
     }
   }
   function aoMudar(muts) {
-    if (!muts.some((m) => m.target.id === "fio" && m.addedNodes.length) || !ligado()) return;
-    const f = fio(); if (!f) return;
-    ordenar(); verificar();
+    const f = fio();
+    if (!f || !ligado() || !muts.some((m) =>
+      (m.type === "childList" && m.target === f && m.addedNodes.length) ||
+      (m.type === "attributes" && m.target.parentElement === f))) return;
+    ordenar(); verificar(); conferirEnvios();
   }
   /** resposta na tela que a leitura ainda não conhece: lê o protocolo dela, uma vez */
   function verificar() {
@@ -144,7 +181,7 @@
     }
   }
   let carregou = false;
-  function abrir() { geracao++; const ger = geracao; carregou = false; carregar().finally(() => { if (ger === geracao) { carregou = true; verificar(); } }); }
+  function abrir() { geracao++; const ger = geracao; carregou = false; carregar().finally(() => { if (ger === geracao) { carregou = true; verificar(); conferirEnvios(); } }); }
 
   // desenharMsgs só existe depois do script principal: iniciar() chama ligar(); o DOMContentLoaded é a garantia
   let ligada = false;
@@ -155,7 +192,9 @@
     const st = document.createElement("style");
     st.textContent = ".ejh-falha{align-self:center;font-size:13px;color:var(--cinza);display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media (pointer:coarse){.ejh-falha .bt{min-height:44px}}";
     document.head.appendChild(st);
-    new MutationObserver(aoMudar).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(aoMudar).observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["data-protocolo", "data-entrega"]
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", embrulhar); else embrulhar();
 
