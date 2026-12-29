@@ -25,8 +25,8 @@ Bancada do próprio D6 (espelho do HML de 28/12), lida pelo SHA; nada do código
 
 ### O que ler com cuidado
 
-- **Com o D2 desligado, nenhum agente investiga.** A solução informa a Joana e avisa o titular, e a suíte aceita isso como encaminhamento desde a primeira versão.
-- **O D3 não é escolhido como investigador**, mesmo habilitado: sem o cadastro de D4 a D8 a regra do D6 exclui o auditor (RC-07). Também fica fora quem já trabalhou na tarefa. A decisão do D4 exclui só quem parou; confirmar se essas exclusões valem.
+- **Com o D2 desligado, nenhum agente investiga.** A solução informa a Joana e avisa o titular, e a suíte aceita isso como encaminhamento desde a primeira versão. Pela decisão do D4, enquanto o D2 e os D4 a D8 estiverem desligados, o contorno tenta de novo com o próprio D1 e o titular é avisado se não resolver. **A investigação automática só será provada em uso quando os agentes forem ligados.** O contorno não foi exercitado nesta suíte.
+- **O D3 não é escolhido como investigador**, mesmo habilitado: sem o cadastro de D4 a D8 a regra do D6 exclui o auditor (RC-07). Também fica fora quem já trabalhou na tarefa. **O D4 confirmou as duas exclusões**, para a investigação ser independente (decisão dele, não palavra do Renato).
 - No RC-07 só a escolha do agente novo é provada. Emitir para D4 a D8 depende de a delegação da Joana os incluir.
 - No SA-11 com o D2 habilitado, o D2 já estava com a investigação do D3; a do D1 foi à Joana no minuto 90, no limite do prazo de 10 min.
 - Com o conjunto do D4, o `d3_parada_ciclo` difere do HML porque o próprio conjunto o altera.
