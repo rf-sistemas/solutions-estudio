@@ -1,0 +1,44 @@
+node v22.24.0 · base 93d4e4a36cd754c8737ac5497b8be0472aa94da0
+✔ A-01 exemplo confere, e a lista nova começa vazia
+✔ A-02 adicionar arruma o nome e não altera a lista original
+✔ A-03 nascimento: só data que existe, com ou sem o ano
+✔ A-04 recusa dizendo todos os motivos de uma vez
+✔ A-05 repetido é o mesmo nome com o mesmo nascimento; homônimo com outra data pode
+✔ A-06 alterar: muda só o pedido, e a própria pessoa não conta como repetida
+✔ A-07 remover: sai só quem foi pedido e o id não é reaproveitado
+✔ A-08 lista do mês: por dia e, no mesmo dia, por nome sem ligar para acento nem maiúscula
+✔ A-09 próximos: hoje conta, vira o ano, a ordem é a da data e a idade é a que a pessoa faz
+✔ A-10 próximos: o limite de dias é inclusivo
+✔ A-11 nascido em 29/02: dia 29 no ano bissexto, dia 28 no ano comum
+✔ A-12 o dia do nascimento não é aniversário, e quem ainda não nasceu não aparece
+✔ A-13 conferir pega lista adulterada, e nenhuma função trabalha sobre ela
+✔ A-14 próximos bate com uma contagem dia a dia no calendário (nove anos de partida, 366 nascimentos)
+✔ A-15 linha de comando: resultado, código de saída e nenhum arquivo alterado
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ 29 de fevereiro some no ano comum: pego por A-11
+✔ a própria pessoa conta como repetida: pego por A-06
+✔ acento muda a ordem: pego por A-08
+✔ aniversário de hoje não aparece: pego por A-09
+✔ campo desconhecido passa calado: pego por A-04
+✔ comando devolve 0 na lista ruim: pego por A-15
+✔ conferir não vê repetido: pego por A-13
+✔ dia que não existe é aceito: pego por A-03
+✔ hoje sem ano é aceito: pego por A-10
+✔ homônimo com outra data é recusado: pego por A-05
+✔ id removido é reaproveitado: pego por A-07
+✔ idade um ano a menos: pego por A-09
+✔ limite de dias não é inclusivo: pego por A-10
+✔ lista adulterada é usada: pego por A-13
+✔ mudança altera a lista original: pego por A-07
+✔ não vira o ano: pego por A-09
+✔ o dia do nascimento conta como aniversário: pego por A-12
+✔ repetido é aceito: pego por A-05
+✔ todo ano divisível por 4 é bissexto: pego por A-11
+defeitos: 19 pegos, 0 não pegos
+RESULTADO: certo

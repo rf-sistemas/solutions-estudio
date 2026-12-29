@@ -1,0 +1,11 @@
+{
+ "versao": "aniversarios-exemplo/1",
+ "proximo": 7,
+ "pessoas": [
+  { "id": 1, "nome": "Zélia Exemplo", "nascimento": "1980-01-05" },
+  { "id": 2, "nome": "Álvaro Modelo", "nascimento": "1992-12-29" },
+  { "id": 3, "nome": "Bruna Teste", "nascimento": "2000-02-29" },
+  { "id": 4, "nome": "ana Amostra", "nascimento": "--01-05" },
+  { "id": 6, "nome": "Caio Fictício", "nascimento": "1975-07-20" }
+ ]
+}
