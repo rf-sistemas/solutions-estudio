@@ -8,14 +8,14 @@ export const delegada = () => ({}), T = (n) => `lab-${n}`, resposta = async () =
 const TODOS = COM_D2 ? [D1, D2, D3] : [D1, D3];
 
 export async function comCentral() {
-  const b = await L.banco({ on: COM_D2, molde: COM_D2 ? "d7_com" : "d7_sem" }), l = { db: b.db, b, jaAnda: ["pts_hml.acionamentos_central|concluido_em"] };
+  const b = await L.banco({ on: COM_D2, molde: process.env.D7_MOLDE }), l = { db: b.db, b, jaAnda: ["pts_hml.acionamentos_central|concluido_em"] };
   l.run = async (s) => sql(b, s); l.json = async (s) => js(b, s); l.cru = async (s) => sql(b, "set session_replication_role = replica; " + s); l.jj = b.jj; l.desligarBanco = async () => {};
   l.passar = async (m) => { Q.passar(b, m); await l.cru(`update joana_memoria.config set em = em - interval '${m} minutes'`); };
   let min = 0;
   /** o que roda sozinho hoje, sem supervisão: medição, janelas, ciclos da Central, agenda da nativa e entrega ao retorno */
   l.fundo = async () => { if (min++ % 5 === 0) await H.medida(b, TODOS); await H.rodada(b); await L.A.ciclo(b); await l.run("select pts_hml.d3_parada_ciclo(), pts_hml.d1_vencida_ciclo()"); await R.agenda(b); await drenar(b); };
   l.correr = async (n) => { for (let i = 0; i < n; i++) { await l.passar(1); await l.fundo(); } };
-  l.fase = (cod, f, det = "laboratório") => sql(b, `select pts_hml._fase(id, para, '${f}', $t$${det}$t$, '${N.SESSAO}', 'laboratorio') from pts_hml.ordens where ordem_id = '${cod}'`);
+  l.fase = (cod, f, det = "laboratório") => sql(b, `select pts_hml._fase(id, para, '${f}', $t$${det}$t$, '${N.SESSAO}', case when '${f}' = 'cancelada' then 'laboratorio' else (select c.emissor from pts_hml.canais c where c.agente = o.para) end) from pts_hml.ordens o where ordem_id = '${cod}'`);
   // ordens que o retorno nativo já emite sozinho (auditoria e correção) não são da supervisão
   l.alheias = async () => l.json("select coalesce(jsonb_agg(ordem_id), '[]') from joana_memoria.retorno_ordens");
   // a ordem do D3 só nasce da entrega do D1. Com os dois agentes na cena, a entrega é feita antes e a auditoria sai junto com a ordem nova do D1

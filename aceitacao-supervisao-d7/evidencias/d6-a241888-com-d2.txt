@@ -1,0 +1,76 @@
+D6 a241888; base v30; D2 habilitado; Central x HML (28/12): _central_saldo igual, _fase igual, central_ciclo igual, d1_vencida_ciclo igual, d3_parada_ciclo igual, jd_rodada igual
+✖ SA-01 D1: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+      motivo: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-01 D3: atraso de recebimento: avisa dentro do limite, uma vez, sem acionar de novo nem investigar
+      motivo: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-02 D1: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+      motivo: dev1-claude: não detectou recebimento_atrasado (limite 5 min)
+✖ SA-02 D3: recebeu tarde e trabalhou (D1 aos 14 min, D3 aos 40): a ocorrência fecha sozinha, sem investigação
+      motivo: desenvolvedor-3: não detectou recebimento_atrasado (limite 25 min)
+✖ SA-03 D1: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+      motivo: dev1-claude: sessao_nao_iniciada tarde demais: 40 min, limite 20
+✖ SA-03 D3: sessão nunca começa: só a nova tentativa que a Central já faz (2 saídas ao todo) e uma investigação depois dela
+      motivo: desenvolvedor-3: sessao_nao_iniciada tarde demais: 90 min, limite 45
+✖ SA-04 D1: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+      motivo: dev1-claude: não detectou sessao_nao_iniciada (limite 20 min)
+✖ SA-04 D3: a nova tentativa da Central resolve: nenhuma investigação e nenhuma terceira saída
+      motivo: desenvolvedor-3: não detectou sessao_nao_iniciada (limite 45 min)
+✔ SA-05 D1: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-05 D3: recebeu, mas a sessão não abriu: avisa, investiga e não aciona de novo, porque pode haver sessão viva
+✔ SA-06 D1: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-06 D3: agente parado no meio do trabalho: uma ocorrência, uma investigação e nenhuma segunda sessão
+✔ SA-07 D1: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-07 D3: trabalho longo e saudável (D1 69 min calado, D3 24 min até começar): nenhum alarme falso
+✔ SA-08 D3: duas rodadas ao mesmo tempo, todo minuto: nada sai em dobro
+✔ SA-09 D3: três horas depois, com a própria investigação sem resposta: nada se repete e não há investigação de investigação
+✔ SA-10 D3: a supervisão ficou fora do ar e voltou: percebe em até 5 min, uma vez, sem rajada
+✔ SA-11 D1+D3: D1 e D3 parados juntos: uma ocorrência e uma investigação de cada, nenhuma entregue a quem está parado
+✔ SA-12 D1: ordem cancelada antes de atrasar: silêncio
+✔ SA-12 D3: ordem cancelada antes de atrasar: silêncio
+✔ SA-13 D3: delegação revogada com o agente parado: ainda percebe e encaminha, sem abrir janela nem acionar ninguém
+✔ SA-14 D1: desligada: instalada, não escreve nada
+## FOTO SA-01 desenvolvedor-3 [["acionada",1]] alertas sem_recebida@desenvolvedor-3 decisões 0
+## FOTO SA-01 dev1-claude [["acionada",1]] alertas sem_recebida@dev1-claude decisões 0
+## FOTO SA-02 desenvolvedor-3 [["concluida",1]] alertas sem_recebida@desenvolvedor-3 decisões 0
+## FOTO SA-02 dev1-claude [["concluida",1]] alertas sem_recebida@dev1-claude decisões 0
+## FOTO SA-03 desenvolvedor-3 [["impedida",2]] alertas sem_recebida@desenvolvedor-3 sem_recebida@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 2
+## FOTO SA-03 dev1-claude [["impedida",2]] alertas sem_recebida@dev1-claude sem_recebida@dev1-claude sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 2
+## FOTO SA-04 desenvolvedor-3 [["concluida",2]] alertas sem_recebida@desenvolvedor-3 decisões 0
+## FOTO SA-04 dev1-claude [["concluida",2]] alertas sem_recebida@dev1-claude sem_recebida@dev1-claude decisões 0
+## FOTO SA-05 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 1
+## FOTO SA-05 dev1-claude [["recebida",1]] alertas sem_recebida@desenvolvedor-2 decisões 0
+## FOTO SA-06 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 1
+## FOTO SA-06 dev1-claude [["em_execucao",1]] alertas sem_recebida@desenvolvedor-2 decisões 0
+## FOTO SA-07 desenvolvedor-3 [["concluida",1]] alertas nenhum decisões 0
+## FOTO SA-07 dev1-claude [["concluida",1]] alertas nenhum decisões 0
+## FOTO SA-08 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 1
+## FOTO SA-09 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 2
+## FOTO SA-10 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 1
+## FOTO SA-11 dev1-claude+desenvolvedor-3 [["em_execucao",1],["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 sem_recebida@desenvolvedor-2 sem_recebida@desenvolvedor-2 decisões 2
+## FOTO SA-12 desenvolvedor-3 [["cancelada",1]] alertas nenhum decisões 0
+## FOTO SA-12 dev1-claude [["cancelada",1]] alertas nenhum decisões 0
+## FOTO SA-13 desenvolvedor-3 [["impedida",1]] alertas d3_ordem_parada@desenvolvedor-3 decisões 1
+## FOTO SA-14 dev1-claude [["impedida",2]] alertas sem_recebida@dev1-claude sem_recebida@dev1-claude decisões 1
+## LINHA SA-01 desenvolvedor-3 1: D3 acionada/1
+## LINHA SA-01 dev1-claude 1: D1 acionada/1
+## LINHA SA-02 desenvolvedor-3 1: D3 acionada/1 | 40: D3 recebida/1 | 42: D3 em_execucao/1 | 52: D3 concluida/1
+## LINHA SA-02 dev1-claude 1: D1 acionada/1 | 14: D1 recebida/1 | 16: D1 em_execucao/1 | 26: D1 concluida/1
+## LINHA SA-03 desenvolvedor-3 1: D3 acionada/1 | 45: D3 acionada/2 | 90: D3 impedida/2 [sessao_nao_iniciada aberta investigando investiga:desenvolvedor-2] | 130: D3 impedida/2 [sessao_nao_iniciada encerrada investigacao_sem_resultado investiga:desenvolvedor-2]
+## LINHA SA-03 dev1-claude 1: D1 acionada/1 | 20: D1 acionada/2 | 40: D1 impedida/2 [sessao_nao_iniciada aberta investigando investiga:desenvolvedor-2] | 80: D1 impedida/2 [sessao_nao_iniciada encerrada investigacao_sem_resultado investiga:desenvolvedor-2]
+## LINHA SA-04 desenvolvedor-3 1: D3 acionada/1 | 45: D3 acionada/2 | 53: D3 recebida/2 | 55: D3 em_execucao/2 | 70: D3 concluida/2
+## LINHA SA-04 dev1-claude 1: D1 acionada/1 | 20: D1 acionada/2 | 27: D1 recebida/2 | 29: D1 em_execucao/2 | 40: D1 concluida/2
+## LINHA SA-05 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 47: D3 impedida/1 | 48: D3 impedida/1 [sessao_nao_iniciada aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-05 dev1-claude 1: D1 acionada/1 | 3: D1 recebida/1 | 78: D1 recebida/1 [sessao_nao_iniciada aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-06 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 50: D3 impedida/1 [agente_parado aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-06 dev1-claude 1: D1 acionada/1 | 3: D1 recebida/1 | 5: D1 em_execucao/1 | 80: D1 em_execucao/1 [agente_parado aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-07 desenvolvedor-3 1: D3 recebida/1 | 26: D3 em_execucao/1 | 39: D3 concluida/1
+## LINHA SA-07 dev1-claude 1: D1 acionada/1 | 3: D1 recebida/1 | 5: D1 em_execucao/1 | 74: D1 concluida/1
+## LINHA SA-08 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 50: D3 impedida/1 [agente_parado aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-09 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 50: D3 impedida/1 [agente_parado aberta investigando investiga:desenvolvedor-2] | 90: D3 impedida/1 [agente_parado encerrada investigacao_sem_resultado investiga:desenvolvedor-2]
+## LINHA SA-10 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 80: D3 impedida/1 [agente_parado aberta investigando investiga:desenvolvedor-2]
+## LINHA SA-11 dev1-claude+desenvolvedor-3 2: D1 acionada/1 | 2: D3 acionada/1 | 3: D1 recebida/1 | 3: D3 recebida/1 | 5: D1 em_execucao/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 50: D3 impedida/1 [agente_parado aberta investigando investiga:desenvolvedor-2] | 80: D1 em_execucao/1 [agente_parado aberta investigador_ocupado] | 90: D1 em_execucao/1 [agente_parado aberta sem_investigador investiga:joana] | 90: D3 impedida/1 [agente_parado encerrada investigacao_sem_resultado investiga:desenvolvedor-2]
+## LINHA SA-12 desenvolvedor-3 1: D3 acionada/1 | 3: D3 cancelada/1
+## LINHA SA-12 dev1-claude 1: D1 acionada/1 | 3: D1 cancelada/1
+## LINHA SA-13 desenvolvedor-3 1: D3 acionada/1 | 3: D3 recebida/1 | 5: D3 em_execucao/1 | 49: D3 impedida/1 | 50: D3 impedida/1 [agente_parado aberta sem_investigador investiga:joana]
+## LINHA SA-14 dev1-claude 1: D1 acionada/1 | 20: D1 acionada/2 | 40: D1 impedida/2
+MODO=d6 D7_D2=1 D7_BASE=v30: 14 aprovados, 8 reprovados

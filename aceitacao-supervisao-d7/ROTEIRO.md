@@ -2,7 +2,44 @@
 
 Testes do D7 para a solução do D6. **Aqui não há supervisão nenhuma**: a suíte provoca a falha numa Central de laboratório, deixa a solução do D6 trabalhar e confere o resultado. Só laboratório: banco descartável, sem HML, sem rede, sem despesa e sem implantação.
 
-## Resultado em 28/12/2026: solução do D6 no commit `ce5a445`
+## Resultado vigente: solução do D6 sobre a função v30, commit `a241888`
+
+Bancada do próprio D6 (espelho do HML de 28/12), lida pelo SHA; nada do código ou do ramo dele foi alterado.
+
+| Configuração | Aprovadas | Pendentes conhecidas | Outras reprovações |
+|---|---|---|---|
+| D2 desligado, como o HML em 28/12 | 14 de 22 | 8 | 0 |
+| D2 habilitado | 14 de 22 | 8 | 0 |
+| D2 habilitado e o conjunto da autonomia do D4 instalado, com o contorno desligado | 14 de 22 | 8 | 0 |
+| Complementares RC-01 a RC-07, D2 habilitado | 7 de 7 | | 0 |
+
+### O que mudou nos testes, por decisão do D4 (28/12; não são palavras do Renato)
+
+| Ponto | Mudança |
+|---|---|
+| **SA-05 do D1** | O prazo passou de 20 para **75 min** de silêncio depois de receber. Esperado no minuto 78, com até 5 min de folga; a cena foi de 60 para 100 min |
+| SA-13 | Nada mudou no caso: já esperava o encaminhamento à Joana. O RC-05 confere também o aviso ao titular, um de cada |
+| Investigador sem nome fixo | RC-06 (o D2 se cala e o D1 investiga) e RC-07 (agente novo com cadastro válido entra na escolha) |
+| RC-03 | Passou de "um aviso aos 120 min" para "investigação entre 75 e 80 min, sem tocar na ordem" |
+| **SA-01 a SA-04** | **Pendentes conhecidas.** Os testes não mudaram e continuam reprovando: 8 das 22 provas |
+
+### O que ler com cuidado
+
+- **Com o D2 desligado, nenhum agente investiga.** A solução informa a Joana e avisa o titular, e a suíte aceita isso como encaminhamento desde a primeira versão.
+- **O D3 não é escolhido como investigador**, mesmo habilitado: sem o cadastro de D4 a D8 a regra do D6 exclui o auditor (RC-07). Também fica fora quem já trabalhou na tarefa. A decisão do D4 exclui só quem parou; confirmar se essas exclusões valem.
+- No RC-07 só a escolha do agente novo é provada. Emitir para D4 a D8 depende de a delegação da Joana os incluir.
+- No SA-11 com o D2 habilitado, o D2 já estava com a investigação do D3; a do D1 foi à Joana no minuto 90, no limite do prazo de 10 min.
+- Com o conjunto do D4, o `d3_parada_ciclo` difere do HML porque o próprio conjunto o altera.
+
+    SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh                                   # D2 desligado
+    D7_D2=1 SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh                           # D2 habilitado
+    D7_D2=1 D7_BASE=tudo SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh              # com o conjunto do D4
+    D7_D2=1 ARQUIVOS=complementar-d6 SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh  # complementares
+    D6_SHA=<commit novo> ...                                                                                  # próxima versão do D6
+
+O adaptador é `testes/adaptador-d6.mjs` (com a tabela de tradução); a bancada, `testes/bancada-d6.mjs`. `FOTO=1` mostra o minuto a minuto. Para repetir a `ce5a445`, usar o commit `f010491` desta pasta.
+
+## Histórico: solução do D6 no commit `ce5a445` (28/12)
 
 Mesmos 14 casos (22 provas), com a mesma regra de aprovação, na bancada do próprio D6. As seis funções da Central que decidem os casos estavam iguais às do HML. Nada do código ou do ramo do D6 foi alterado.
 
@@ -26,13 +63,6 @@ Em nenhuma cena houve saída, investigação ou ordem em dobro. Os complementare
 **Falha ou critério?** O D6 escreveu no LEIA-ME que sessão calada não é tocada e só gera aviso aos 120 min, e que a Central cuida do que ela já cobre. Os 75 min do D1, a folga de 5 min, os 10 min da investigação e o encaminhamento à Joana no SA-13 são propostas do D7, sem decisão do Renato. O pedido dele cita atraso de recebimento e agente parado, por isso os casos continuam reprovados até ele decidir ou o D6 corrigir.
 
 **Controle da bancada** (`evidencias/d6-bancada-controle.txt`): a resposta certa escrita à mão passa em SA-01, SA-02 e SA-04 do D1. Nos casos com investigação ela não roda ali, porque emite a ordem por uma porta que só existe no laboratório do D8 (3 erros `l.emitir`); esses casos são validados pelos que o D6 aprova com o D2.
-
-    SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh                                   # D2 desligado
-    D7_D2=1 SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh                           # D2 habilitado
-    D7_D2=1 ARQUIVOS=complementar-d6 SOLUTIONS_TESTS=<clone> bash aceitacao-supervisao-d7/testes/rodar-d6.sh  # complementares
-    D6_SHA=<commit novo> ...                                                                                  # próxima versão do D6
-
-O adaptador é `testes/adaptador-d6.mjs` (com a tabela de tradução); a bancada, `testes/bancada-d6.mjs`. `FOTO=1` mostra o minuto a minuto. A função testada é a v24; levar a solução à v30 é do D6 e pede nova rodada.
 
 ## A prova da própria suíte
 
@@ -61,7 +91,7 @@ Em todos os casos, política, intervalos e tetos dos canais, emissores e delega�
 
 | Agente | Recebimento | Sessão | Parado |
 |---|---|---|---|
-| D1 | 5 min | 20 min | **75 min, proposta do D7** |
+| D1 | 5 min | 20 min | **75 min, fixado pelo D4 em 28/12** |
 | D3 | 25 min | 45 min | 45 min |
 
 Os demais são os que a Central já usa. A Central não tem limite de parada para o D1; 75 fica acima do silêncio mais longo já visto num trabalho que terminou bem. A folga de 5 min e o prazo de 10 min da investigação também são propostas do D7. Se o Renato ou o D6 fixarem outros números, mudar o arquivo; os minutos dos casos e do gabarito precisam acompanhar.
