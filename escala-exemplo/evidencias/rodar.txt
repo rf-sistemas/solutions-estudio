@@ -1,0 +1,36 @@
+node v22.24.0 · base 93d4e4a36cd754c8737ac5497b8be0472aa94da0
+✔ E-01 exemplo: completo, sem regra quebrada e com as horas certas
+✔ E-02 mesma entrada, mesma saída, sem mexer na entrada
+✔ E-03 divide as horas: a diferença no exemplo é de no máximo um turno
+✔ E-04 descanso: exatamente no limite pode, uma hora a menos não
+✔ E-05 7 dias corridos: o 8º dia abre janela nova, e o limite exato pode
+✔ E-06 ausência vale também para a noite que entra no dia da ausência
+✔ E-07 falta gente: deixa a vaga aberta e avisa, nunca quebra regra
+✔ E-08 vira mês, ano e 29 de fevereiro
+✔ E-09 configuração errada é recusada com o motivo
+✔ E-10 conferir pega escala adulterada
+✔ E-11 troca: vale quando cabe; recusada não altera nada
+✔ E-12 400 configurações variadas: nunca quebra regra, e vaga aberta só quando ninguém cabia
+✔ E-13 linha de comando: resultado e código de saída
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ 29/02 inexistente é aceito: pego por E-09
+✔ ausência só no dia em que o turno começa: pego por E-06
+✔ comando esconde a vaga aberta: pego por E-13
+✔ conferir aceita descanso curto: pego por E-04
+✔ conferir aceita excesso em 7 dias: pego por E-05
+✔ conferir não refaz as horas: pego por E-10
+✔ gerar conta 6 dias em vez de 7: pego por E-05
+✔ gerar ignora o descanso: pego por E-04
+✔ limite exato de horas é recusado: pego por E-05
+✔ não divide as horas: pego por E-03
+✔ troca altera a escala original: pego por E-11
+✔ troca não é conferida: pego por E-11
+✔ vaga aberta não é avisada: pego por E-07
+defeitos: 13 pegos, 0 não pegos
+RESULTADO: certo
