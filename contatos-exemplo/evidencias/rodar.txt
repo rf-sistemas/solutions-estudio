@@ -1,0 +1,38 @@
+node v22.24.0 · base 93d4e4a36cd754c8737ac5497b8be0472aa94da0
+✔ C-01 exemplo confere, e a lista nova começa vazia
+✔ C-02 adicionar arruma os dados e não altera a lista original
+✔ C-03 telefone: aceita os formatos comuns e recusa o resto
+✔ C-04 email: formato básico
+✔ C-05 recusa dizendo todos os motivos de uma vez
+✔ C-06 telefone ou email repetido é recusado e diz de quem é; nome igual pode
+✔ C-07 alterar: muda só o pedido, null apaga e o próprio telefone não conta como repetido
+✔ C-08 remover: sai só quem foi pedido e o id não é reaproveitado
+✔ C-09 ordem de nome sem ligar para acento nem maiúscula; empate pelo id
+✔ C-10 busca: acento, partes do nome, empresa, email e telefone
+✔ C-11 conferir pega lista adulterada, e nenhuma função trabalha sobre ela
+✔ C-12 300 operações variadas: a lista confere sempre e bate com um modelo simples
+✔ C-13 linha de comando: resultado, código de saída e nenhum arquivo alterado
+✔ C-14 telefone na tela
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ DDD 55 é tratado como país: pego por C-03
+✔ aceita contato sem telefone nem email: pego por C-05
+✔ acento muda a ordem e a busca: pego por C-09
+✔ busca aceita qualquer palavra: pego por C-10
+✔ campo desconhecido passa calado: pego por C-05
+✔ comando devolve 0 na lista ruim: pego por C-13
+✔ conferir não vê repetido: pego por C-11
+✔ email guardado com maiúscula: pego por C-02
+✔ id removido é reaproveitado: pego por C-08
+✔ lista adulterada é usada: pego por C-11
+✔ mudança altera a lista original: pego por C-08
+✔ o próprio contato conta como repetido: pego por C-07
+✔ repetido é aceito: pego por C-06
+✔ telefone de outro país é aceito: pego por C-03
+defeitos: 14 pegos, 0 não pegos
+RESULTADO: certo

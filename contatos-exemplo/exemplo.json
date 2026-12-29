@@ -1,0 +1,10 @@
+{
+ "versao": "contatos-exemplo/1",
+ "proximo": 6,
+ "contatos": [
+  { "id": 1, "nome": "Zélia Exemplo", "telefone": "10900000001", "email": "zelia@example.com", "empresa": "Padaria Fictícia" },
+  { "id": 2, "nome": "Álvaro Modelo", "telefone": "10900000002" },
+  { "id": 3, "nome": "Bruna Teste", "email": "bruna@example.com", "empresa": "Oficina Fictícia" },
+  { "id": 5, "nome": "ana Amostra", "telefone": "1020000005", "email": "ana@example.com" }
+ ]
+}
