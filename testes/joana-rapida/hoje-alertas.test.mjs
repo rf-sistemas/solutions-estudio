@@ -48,3 +48,47 @@ test("HA-03 aviso que chega ou é fechado muda a faixa na hora; só alertas não
   await p.evaluate(() => { E.resumo.decisoes = []; return EstudioDia.atualizar(); }); assert.deepEqual(await ve(p), { botao: 0, faixa: "" });
   assert.deepEqual(erros, []); await c.close();
 });
+const topo = (p) => p.evaluate(() => { const n = document.getElementById("edHojeN"); return n && !n.hidden ? n.textContent : ""; }), REG = /\/pts-hml\/pts\/v1\/painel\/resumo/;
+const PED = [{ id: 1, projeto: "teste", titulo: "Versão de exemplo", versao: 7, etapa: 4, status: "aguardando" }];
+/** guarda tudo o que o botão chegou a mostrar desde a abertura da página */
+const vigiar = (c) => c.addInitScript(() => { window.__viu = []; const olha = () => { const n = document.getElementById("edHojeN"), t = n && !n.hidden ? n.textContent : ""; if (t && window.__viu.at(-1) !== t) window.__viu.push(t); requestAnimationFrame(olha); }; requestAnimationFrame(olha); });
+test("HA-04 o caso das 20h26: ao abrir, enquanto a lista da homologação não chega o botão mostra “…”, nunca um número menor; quando ela chega, conta na hora", async () => {
+  const { c } = await aparelho(); let solta; const espera = new Promise((ok) => (solta = ok)); await vigiar(c);
+  await c.route(REG, async (r) => { await espera; await r.fulfill({ json: { tarefas: [], agentes: [], decisoes: REAL } }); }); await c.route(/\/rest\/v1\/pedidos\?select=id,projeto,titulo,versao,etapa/, (r) => r.fulfill({ json: PED }));
+  const { p, erros } = await aba(c); await quieto(p, 12); await p.waitForTimeout(1200); assert.equal(await topo(p), "…"); assert.match(await p.innerText("#edFaixa"), /1 para aprovar · carregando o resto…/); await foto(p, "abrindo");
+  await p.evaluate(() => EstudioDia.abrir()); assert.match(await p.innerText("#edSub"), /^Carregando a lista completa… · 1 até agora/); assert.match(await p.innerText('#edResumo [data-k="aprovacoes"]'), /^…/); await p.evaluate(() => EstudioDia.fechar());
+  solta(); await p.waitForFunction(() => document.getElementById("edHojeN").textContent === "33", null, { timeout: 2500 }); assert.deepEqual(await ve(p), { botao: 33, faixa: "Hoje: 6 para aprovar · 27 alertas" });
+  assert.deepEqual(await p.evaluate(() => window.__viu), ["…", "33"]); assert.deepEqual(erros, []); await c.close();
+});
+test("HA-05 leitura que falha: o botão diz “1+” e a faixa avisa; tenta de novo e completa; quem não tem acesso ao registro não fica com aviso", async () => {
+  const { c } = await aparelho(); let ok = false; await c.route(REG, (r) => (ok ? r.fulfill({ json: { tarefas: [], agentes: [], decisoes: REAL } }) : r.fulfill({ status: 500, json: {} }))); await c.route(/\/rest\/v1\/pedidos\?select=id,projeto,titulo,versao,etapa/, (r) => r.fulfill({ json: PED }));
+  const { p } = await aba(c); await quieto(p, 12); await p.waitForTimeout(1000); await p.evaluate(() => EstudioDia.atualizar()); assert.equal(await topo(p), "1+"); assert.match(await p.innerText("#edFaixa"), /1 para aprovar · lista incompleta, tentando de novo/);
+  ok = true; await p.waitForTimeout(500); await p.evaluate(() => EstudioDia.atualizar()); await p.waitForFunction(() => document.getElementById("edHojeN").textContent === "33", null, { timeout: 4000 }); await c.close();
+  const b = await aparelho(); await b.c.route(REG, (r) => r.fulfill({ status: 403, json: {} })); const x = await aba(b.c); await quieto(x.p, 12); await x.p.waitForTimeout(1500); await x.p.evaluate(() => EstudioDia.atualizar()); assert.deepEqual(await ve(x.p), { botao: 0, faixa: "" }); await b.c.close();
+});
+test("HA-06 o caso das 20h21: a resposta chega, a pessoa vai a outro aplicativo e volta (com ou sem recarregar) sem tocar: a faixa avisa logo na volta; sem sair, avisa com 1 min", async () => {
+  const vis = (p, v) => p.evaluate((v) => { for (const [k, x] of [["visibilityState", v], ["hidden", v === "hidden"]]) Object.defineProperty(document, k, { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, v), avanca = (p, ms) => p.evaluate((ms) => { const r = Date.now; Date.now = () => r() + ms; }, ms);
+  for (const caso of ["volta", "recarrega", "antes", "fica"]) {
+    const { c } = await aparelho(), { p, erros } = await aba(c); await quieto(p, 12); await p.waitForTimeout(500); await p.fill("#txt", "que dia é hoje?"); await p.locator("#btEnv").tap(); if (caso === "antes") await vis(p, "hidden"); else await quieto(p, 14); await p.waitForTimeout(1500); await p.evaluate(() => EstudioJoana.buscar());
+    assert.equal(await p.locator("#edFaixa").count(), 0, "não pula na frente de quem conversa");
+    if (caso === "recarrega") { await c.addInitScript(() => { const r = Date.now; Date.now = () => r() + 240e3; }); await p.reload(); await pronta(p); }
+    else if (caso === "fica") { await p.evaluate(() => EstudioDia.atualizar()); await avanca(p, 58e3); await p.evaluate(() => EstudioDia.atualizar()); }
+    else { await vis(p, "hidden"); await avanca(p, 240e3); await vis(p, "visible"); }
+    await p.waitForFunction(() => /1 resposta nova da Joana/.test(document.getElementById("edFaixa")?.textContent || ""), null, { timeout: 5000 }).catch(() => assert.fail("sem aviso: " + caso)); if (caso === "volta") await foto(p, "volta");
+    await p.touchscreen.tap(700, 400); await p.waitForFunction(() => !document.getElementById("edFaixa"), null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
+  }
+});
+test("HA-07 menu, Painel geral e Aprovações usam o número do Hoje; os alertas têm lista própria, com os mesmos botões, e nada some", async () => {
+  const { c } = await aparelho(); await c.route(REG, (r) => r.fulfill({ json: { tarefas: [], agentes: [], decisoes: [...REAL, { id: 999, tarefa: "T", motivo: "agente_parado", titulo: "teste técnico" }] } })); await c.route(/\/rest\/v1\/aprovacoes_classe/, (r) => r.fulfill({ json: [{ id: 1, decisao: 999, classe: "teste_tecnico", motivo: "exemplo", por: "D3", em: "2026-12-30T12:00:00Z" }] })); await c.route(/\/rest\/v1\/pedidos\?select=id[^&]*(titulo|&etapa=eq\.4)/, (r) => r.fulfill({ json: PED }));
+  const { p, erros } = await aba(c); await quieto(p, 12); await p.waitForFunction(() => document.getElementById("edHojeN").textContent === "33"); assert.equal(await p.textContent('#menuGestao [data-v="aprovacoes"] .n'), "6");
+  await p.evaluate(() => ir("painel")); assert.equal(await p.textContent("#conteudo .kpi b"), "6"); assert.match(await p.innerText('#conteudo [data-ap="alertas"]'), /27 alertas dos trabalhos/); await foto(p, "painel");
+  await p.locator('#conteudo [data-ap="alertas"]').click(); await p.waitForSelector("#apf"); const abas = () => p.evaluate(() => [...document.querySelectorAll("#apf button")].map((b) => b.textContent + (b.classList.contains("at") ? "*" : "")));
+  assert.deepEqual(await abas(), ["Precisam de você (6)", "Alertas (27)*", "Testes técnicos (1)"]); assert.equal(await p.locator("#apc .apv").count(), 27); assert.deepEqual(await p.evaluate(() => [...document.querySelector("#apc .apv .acoes").children].map((b) => b.textContent)), ["Ver", "Liberar", "Cancelar", "É teste"]); await foto(p, "alertas");
+  await p.locator('#apf [data-f="minhas"]').click(); assert.equal(await p.locator("#apc .apv").count(), 5); assert.match(await p.innerText("#apc"), /Impedimento/); assert.equal(await p.locator("#apc [data-proj]").count(), 1); await p.locator('#apf [data-f="tec"]').click(); assert.equal(await p.locator("#apc .apv").count(), 1);
+  await p.evaluate(() => EstudioDia.abrir()); await p.locator("#edCorpo .ed-alerta [data-acao]").click(); await p.waitForFunction(() => document.querySelector("#apf .at")?.dataset.f === "alertas"); await p.evaluate(() => ir("aprovacoes")); assert.equal((await abas())[0], "Precisam de você (6)*"); assert.deepEqual(erros, []); await c.close();
+});
+test("HA-08 (R-03 do D8) a rede cai no envio: conta uma falha só, depois de 30 s; quando a mensagem chega, volta a zero sem tocar em Dispensar", async () => {
+  const { c, d4 } = await aparelho(), { p, erros } = await aba(c); await quieto(p, 12); d4.postFalha = true; await p.fill("#txt", "mensagem sem rede"); await p.locator("#btEnv").tap(); await p.waitForFunction(() => /Sem conexão agora/.test(document.getElementById("aviso").textContent)); await p.waitForTimeout(400);
+  await p.evaluate(() => EstudioDia.atualizar()); assert.equal((await ve(p)).botao, 0); await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 31e3; }); await p.evaluate(() => EstudioDia.atualizar()); assert.deepEqual(await ve(p), { botao: 1, faixa: "Hoje: 1 falha" });
+  d4.postFalha = false; await p.evaluate(() => SolCanalJoana.retomar({ projeto: "teste", token: sessao.access_token, func: FUNC, anon: CONFIG.anon })); await p.evaluate(() => EstudioDia.atualizar()); assert.equal((await ve(p)).botao, 0); assert.deepEqual(erros, []); await c.close();
+});
