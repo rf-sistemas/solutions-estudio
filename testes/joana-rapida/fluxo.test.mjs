@@ -25,10 +25,13 @@ function cenario() {
   };
 }
 async function abrir(tela = "tablet-paisagem", cen = cenario()) {
-  const { c, d4 } = await aparelho(tela); d4.ev = cen.ev; d4.seq = 100;
+  const { c, d4 } = await aparelho(tela); d4.ev = cen.ev; d4.seq = 100; const banco = { fluxo: cen.fluxo, zero: 0 };
+  // o banco soma `fluxo` à conversa só na leitura desde o começo (solutions-tests, fluxo-historico-20261230); undefined = peça não instalada
+  await c.route((u) => u.pathname.endsWith("/estudio/v1/pedidos/" + P), (r) => { const n = Number(new URL(r.request().url()).searchParams.get("desde") || 0); if (r.request().method() !== "GET" || banco.fluxo === undefined) return r.fallback();
+    if (!n) banco.zero++; return r.fulfill({ json: { situacao: "em_conversa", eventos: d4.ev.filter((e) => e.prot === P && e.seq > n).map(({ prot, ...e }) => e), fluxo: n ? null : banco.fluxo } }); });
   const central = { ordens: cen.ordens, status: 200, n: 0, metodos: new Set() };
   await c.route((u) => u.pathname === "/functions/v1/pts-hml/pts/v1/painel/central", (r) => { central.n++; central.metodos.add(r.request().method()); return r.fulfill({ status: central.status, json: central.status === 200 ? { ordens: central.ordens, canais: [] } : {} }); });
-  const { p, erros } = await aba(c); return { c, d4, central, p, erros };
+  const { p, erros } = await aba(c); return { c, d4, central, banco, p, erros };
 }
 const linhas = (p) => p.evaluate(() => [...document.querySelectorAll("#fio .ef-linha")].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.querySelector("span").textContent + " · " + x.querySelector("time").textContent));
 const espera = (p, n) => p.waitForFunction((n) => document.querySelectorAll("#fio .ef-linha").length === n, n, { timeout: 15000 });
@@ -87,4 +90,46 @@ test("FL-06 desligar tira tudo na hora; leituras: sem tarefa nova, a conversa n�
   p.on("request", (r) => { if (/estudio-joana\/estudio\/v1\/pedidos/.test(r.url())) g.push(r.url()); });
   await p.evaluate(async () => { await EstudioFluxo.atualizar(); await EstudioFluxo.atualizar(); }); assert.equal(g.filter((x) => /projeto=/.test(x)).length, 0);
   await p.evaluate(() => EstudioFluxo.desligar()); assert.equal(await p.locator(".ef-bloco").count(), 0); assert.deepEqual(erros, []); await c.close();
+});
+
+const abrirLinha = (p, i) => p.locator("#fio .ef-abrir").nth(i).click();
+const painel = (p) => p.evaluate(() => [...document.querySelectorAll("#fio .ef-det")].map((d) => ({ campos: [...d.querySelectorAll("dt")].map((t) => t.textContent), dados: [...d.querySelectorAll(":scope > dd")].slice(0, 3).map((x) => x.textContent),
+  horas: [...d.querySelectorAll("li")].map((l) => l.querySelector("span").textContent + " " + l.querySelector("time").textContent), este: d.querySelector("[aria-current]")?.textContent })));
+
+for (const tela of ["tablet-paisagem", "tablet-retrato"]) test("FL-10 " + tela + ": tocar na linha abre ordem, tarefa, situação e horários, sem o conteúdo; fica aberta quando a tela atualiza; tocar de novo fecha", async () => {
+  const { c, p, erros, central } = await abrir(tela); await espera(p, 6); await quieto(p, 4); assert.deepEqual(await painel(p), []); await abrirLinha(p, 1);
+  assert.deepEqual(await painel(p), [{ campos: ["Ordem", "Tarefa", "Situação", "Horários"], dados: ["ORD-1", "TSK-20261229-AAAAAA", "Concluída"], este: "Recebida29/12 às 19:36",
+    horas: ["Enviada 29/12 às 19:35", "Acionada 29/12 às 19:35", "Recebida 29/12 às 19:36", "Começou 29/12 às 19:37", "Em execução 29/12 às 19:37", "Concluída 29/12 às 19:40"] }]);
+  assert.equal(await p.locator("#fio .ef-abrir").nth(1).getAttribute("aria-expanded"), "true"); await foto(p, "detalhes-" + tela);
+  assert.equal(await p.evaluate(() => { const m = document.getElementById("msgs").getBoundingClientRect(), l = document.querySelector(".ef-det").parentElement.getBoundingClientRect(); return l.top >= m.top - 1 && l.bottom <= m.bottom + 1; }), true, "a linha tocada saiu da vista");
+  assert.equal(await p.evaluate(() => { const f = document.getElementById("msgs"); return f.scrollWidth <= f.clientWidth; }), true, "sobra na largura"); assert.ok(!(await p.content()).includes(SEGREDO), "o conteúdo foi parar nos detalhes");
+  central.ordens = [ordem("ORD-1", "dev1-claude", "TSK-20261229-AAAAAA", [...central.ordens[0].atividade, at("execucao", "dev1-claude", "22:41:00")], { estado: "em_execucao" }), ...central.ordens.slice(1)];
+  await p.evaluate(() => EstudioFluxo.atualizar()); await p.waitForFunction(() => /Em execução29\/12 às 19:41/.test(document.querySelector("#fio .ef-det")?.textContent)); const d = await painel(p); assert.equal(d.length, 1); assert.equal(d[0].dados[2], "Em execução"); assert.equal(d[0].horas.length, 7);
+  await p.locator("#fio .ef-abrir").nth(1).focus(); await p.keyboard.press("Enter"); assert.deepEqual(await painel(p), []); await p.keyboard.press("Enter"); assert.equal((await painel(p)).length, 1, "o teclado perdeu a linha"); assert.deepEqual(erros, []); await c.close();
+});
+
+test("FL-11 histórico: ordem que a Central não devolve mais vem pela conversa; a da Central vale quando há as duas; a que sai da lista dela não some da tela", async () => {
+  const cen = cenario(), sem = (o) => ({ codigo: o.codigo, para: o.para, tarefa: o.tarefa, tipo: o.tipo, emissor_ord: o.emissor_ord, estado: o.estado, criada_em: o.criada_em, atividade: o.atividade.map(({ fase, por, em }) => ({ fase, por, em })) });
+  const [um, dois, outra] = cen.ordens; cen.ordens = [dois, outra];   // ORD-1 já passou do limite de 200 da Central
+  cen.fluxo = [sem(um), { ...sem(dois), estado: "acionada", atividade: sem(dois).atividade.slice(0, 1) }]; cen.fluxo[0].atividade[5].recados = ["D3", "todos"];
+  const { c, p, erros, central, banco } = await abrir("tablet-paisagem", cen); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 8);
+  const certo = [...CERTO.slice(0, 3), "Recado enviado por D1 para D3 · 29/12 às 19:40", "Recado enviado por D1 para todos · 29/12 às 19:40", ...CERTO.slice(3)]; assert.deepEqual(await linhas(p), certo);
+  central.ordens = []; await p.evaluate(() => EstudioFluxo.atualizar()); await p.waitForTimeout(300); assert.deepEqual(await linhas(p), certo);
+  await p.waitForTimeout(1500); const z = banco.zero; for (let i = 0; i < 3; i++) await p.evaluate(() => EstudioFluxo.atualizar()); assert.equal(banco.zero, z, "o histórico é lido de novo a cada atualização"); assert.deepEqual(erros, []); await c.close();
+});
+
+test("FL-12 histórico que o banco não conseguiu montar: a tela diz, usa a Central e completa sozinha quando ele volta", async () => {
+  const cen = cenario(), [um, ...resto] = cen.ordens; cen.ordens = resto; cen.fluxo = null;
+  const { c, p, erros, banco } = await abrir("notebook-1366", cen); await espera(p, 3); for (let i = 0; i < 2; i++) await p.evaluate(() => EstudioFluxo.atualizar()); await p.waitForSelector(".ef-falha");
+  banco.fluxo = [um]; await p.evaluate(() => EstudioFluxo.atualizar()); await espera(p, 6); assert.deepEqual(await linhas(p), CERTO); assert.equal(await p.locator(".ef-falha").count(), 0); assert.deepEqual(erros, []); await c.close();
+});
+
+test("FL-13 só evento real: sem registro não há linha, cada linha é um registro, e nada é gravado nem digitado pela tela", async () => {
+  const cen = cenario(), cheias = cen.ordens; cen.ordens = []; cen.fluxo = []; const { c, p, erros, central } = await abrir("tablet-paisagem", cen); const outros = []; p.on("request", (r) => { if (r.method() !== "GET") outros.push(r.method() + " " + r.url()); });
+  await quieto(p, 4); await p.evaluate(() => EstudioFluxo.atualizar()); assert.deepEqual(await linhas(p), [], "a conversa fala de encaminhamento, mas não há registro");
+  central.ordens = cheias; await p.evaluate(() => EstudioFluxo.atualizar()); await espera(p, 6); await abrirLinha(p, 0); await abrirLinha(p, 0);
+  const reais = new Set(cheias.flatMap((o) => o.atividade.map((a, i) => o.codigo + "#" + i + "|" + a.em)));
+  for (const x of await p.evaluate(() => [...document.querySelectorAll("#fio .ef-linha")].map((l) => l.dataset.efId + "|" + l.querySelector("time").dateTime))) assert.ok(reais.has(x), "linha sem registro: " + x);
+  assert.deepEqual(outros, []); assert.equal(await p.locator(".ef-bloco input, .ef-bloco textarea, .ef-bloco [contenteditable]").count(), 0);
+  assert.ok(!/method:|localStorage|sessionStorage|\bPOST\b/.test(fs.readFileSync(RAIZ + "paineis/estudio-fluxo.js", "utf8")), "o módulo ganhou um caminho de gravação"); assert.deepEqual(erros, []); await c.close();
 });

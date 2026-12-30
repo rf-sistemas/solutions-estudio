@@ -3,10 +3,13 @@
  * Entre as mensagens da conversa com a Joana, uma linha discreta por passo:
  *     Enviada por Joana para D1 · 29/12 às 19:35      Recebida por D1 · 29/12 às 19:36
  * Só o fluxo: o conteúdo das mensagens NÃO aparece (decisão dele) e nenhum texto de ordem é posto na página.
+ * Tocar numa linha abre os detalhes dela (Renato, 30/12, 09h29 e 09h30): ordem, tarefa, situação e horários. Fechada, a tela é a aprovada.
  *
  * Fonte: os registros que a Central já grava (pts_hml.ordem_atividade), pela rota que as telas da Central e do Acompanhamento já usam
  * (GET /pts/v1/painel/central, com o login da pessoa). A rota da conversa (D4) só diz quais tarefas são desta conversa. Nada é
- * deduzido: sem registro, sem linha. A hora é a do registro na Central, sempre no horário da Bahia.
+ * deduzido nem escrito daqui: sem registro, sem linha. A hora é a do registro na Central, sempre no horário da Bahia.
+ * HISTÓRICO: a Central só devolve as 200 ordens mais novas. As antigas desta conversa vêm em `fluxo`, na primeira leitura da própria conversa
+ * (solutions-tests, homologacao/od016/fluxo-historico-20261230). Sem essa peça no banco, a tela funciona só com a Central.
  * RECADO de um desenvolvedor para outro (mutirão, ainda não instalado): sai a linha do envio; o recebimento não é gravado, então não sai.
  *
  * Só leitura. Desligar: tirar a linha deste script do index.html, ou EstudioFluxo.desligar() na hora.
@@ -14,7 +17,7 @@
 (function () {
   "use strict";
   if (window.EstudioFluxo) return;
-  const VERSAO = "1.0.0", INTERVALO_MS = 30000, DIAS = 30, MOSTRAR = 6, LOTE = 6, RELER = 3;
+  const VERSAO = "1.1.0", INTERVALO_MS = 30000, DIAS = 30, MOSTRAR = 6, LOTE = 6, RELER = 3;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const fio = () => document.getElementById("fio");
   const ligado = () => !parado && g(() => !demo && !!sessao.access_token && joanaAqui(), false);
@@ -37,7 +40,7 @@
     const para = nome(o.para), de = nome(o.emissor_ord), l = [];
     (o.atividade || []).forEach((a, i) => {
       if (!Number.isFinite(Date.parse(a.em))) return;
-      const por = nome(a.por), põe = (partes, tom = "", x = "") => l.push({ id: o.codigo + "#" + i + x, em: a.em, tarefa: o.tarefa, partes, tom });
+      const por = nome(a.por), põe = (partes, tom = "", x = "") => l.push({ id: o.codigo + "#" + i + x, em: a.em, tarefa: o.tarefa, ordem: o, passo: i, partes, tom });
       if (a.fase === "emitida") põe(["Enviada por ", de, " para ", para], "envio");
       else if (a.fase === "recebida") põe(["Recebida por ", para], "recebida");
       else if (a.fase === "retomada") põe(["Enviada de novo por ", por, " para ", para], "envio");
@@ -47,10 +50,18 @@
       else if (a.fase === "impedimento") põe(["Enviada por ", para, " para ", de, ": não conseguiu seguir"], "problema");
       else if (a.fase === "conclusao") põe(["Enviada por ", para, " para ", de], "envio");
       if ((a.fase === "conclusao" || a.fase === "impedimento") && por !== "Central")
-        [...String(a.detalhe || "").matchAll(/^[ \t*-]*RECADO:[ \t]*para=(D[1-8]|todos)\b/gim)].forEach((m, n) =>
-          põe(["Recado enviado por ", para, " para ", /^todos$/i.test(m[1]) ? "todos" : m[1].toUpperCase()], "envio", "r" + n));
+        (a.recados || [...String(a.detalhe || "").matchAll(/^[ \t*-]*RECADO:[ \t]*para=(D[1-8]|todos)\b/gim)].map((m) => m[1])).forEach((d, n) =>
+          põe(["Recado enviado por ", para, " para ", /^todos$/i.test(d) ? "todos" : String(d).toUpperCase()], "envio", "r" + n));
     });
     return l;
+  }
+  const SITUACAO = { pendente: "Aguardando", acionada: "Acionada", recebida: "Recebida", em_execucao: "Em execução", impedida: "Parada: não conseguiu seguir", concluida: "Concluída", cancelada: "Cancelada" };
+  const FASE = { emitida: "Enviada", acionamento: "Acionada", acionamento_falhou: "O canal falhou", recebida: "Recebida", sessao_iniciada: "Começou", execucao: "Em execução", impedimento: "Parou", retomada: "Enviada de novo", conclusao: "Concluída", cancelada: "Cancelada" };
+  /** o que abre ao tocar: lista FECHADA de campos; o texto da ordem e o detalhe dos registros não entram */
+  function detalhes(x) {
+    const o = x.ordem;
+    return { ordem: o.codigo, tarefa: o.tarefa, situacao: SITUACAO[o.estado] || o.estado || "não informada",
+      horarios: (o.atividade || []).map((a, i) => ({ fase: FASE[a.fase] || a.fase, em: a.em, este: i === x.passo })).filter((h) => Number.isFinite(Date.parse(h.em))) };
   }
   const quando = (t) => {
     const p = Object.fromEntries(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Bahia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
@@ -59,9 +70,10 @@
   };
 
   /* ---------- leitura ---------- */
-  let parado = false, dono = null, ocupado = false, denovo = false, linhas = [], falhas = 0, lidaEm = null;
-  const cadeias = new Map(), tarefas = new Map(), alheias = new Map(), abertos = new Set();
-  function zerar(quem) { dono = quem; cadeias.clear(); tarefas.clear(); alheias.clear(); abertos.clear(); linhas = []; falhas = 0; lidaEm = null; }
+  let parado = false, dono = null, ocupado = false, denovo = false, linhas = [], falhas = 0, lidaEm = null, faltam = true;
+  const cadeias = new Map(), tarefas = new Map(), alheias = new Map(), abertos = new Set(), abertas = new Set();
+  const historico = new Map(), vistas = new Map();   // ordens desta conversa: as do banco da conversa e as que a Central já mostrou (saem da lista dela, não daqui)
+  function zerar(quem) { dono = quem; faltam = true; historico.clear(); vistas.clear(); abertas.clear(); cadeias.clear(); tarefas.clear(); alheias.clear(); abertos.clear(); linhas = []; falhas = 0; lidaEm = null; }
 
   /** quais tarefas são desta conversa: só os protocolos da própria pessoa, lidos do ponto em que a leitura parou */
   async function lerConversa(vale) {
@@ -71,10 +83,17 @@
       return r.json();
     };
     const prots = ((await get("?projeto=" + encodeURIComponent(projeto()))).pedidos || []).map((x) => x.protocolo);
+    let falta = false;
     for (let i = 0; i < prots.length && vale(); i += LOTE) await Promise.all(prots.slice(i, i + LOTE).map(async (p) => {
       const d = await get("/" + encodeURIComponent(p) + "?desde=" + (cadeias.get(p) || 0)); if (!vale()) return;
-      for (const e of (d && d.eventos) || []) { cadeias.set(p, Math.max(cadeias.get(p) || 0, Number(e.seq) || 0)); if (e.tarefa) tarefas.set(e.tarefa, p); }
+      const sem = !!d && d.fluxo === null && !cadeias.has(p); if (sem) falta = true;   // o banco não conseguiu montar o histórico desta: tenta de novo na próxima
+      for (const o of (d && d.fluxo) || []) if (o && o.codigo && o.tarefa) { historico.set(o.codigo, o); tarefas.set(o.tarefa, p); }
+      for (const e of (d && d.eventos) || []) { if (!sem) cadeias.set(p, Math.max(cadeias.get(p) || 0, Number(e.seq) || 0)); if (e.tarefa) tarefas.set(e.tarefa, p); }
     }));
+    faltam = falta;
+  }
+  function juntar() {
+    linhas = [...new Map([...historico, ...vistas]).values()].filter((o) => tarefas.has(o.tarefa)).flatMap(passos).sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || (a.ordem === b.ordem ? a.passo - b.passo : a.id < b.id ? -1 : 1));
   }
   async function atualizar() {
     const p = projeto(); if (!ligado() || !p) return;
@@ -83,6 +102,7 @@
     if (dono !== quem) zerar(quem);
     ocupado = true;
     try {
+      if (faltam) { await lerConversa(vale); if (!vale()) return; juntar(); }   // primeira leitura: o histórico inteiro desta conversa
       const r = await pts("/pts/v1/painel/central?dias=" + DIAS);
       if (!vale()) return;
       if (r.status !== 200 || !Array.isArray(r.j && r.j.ordens)) throw new Error("a Central respondeu " + r.status);
@@ -93,7 +113,8 @@
         await lerConversa(vale); if (!vale()) return;
         for (const t of novas) if (!tarefas.has(t)) alheias.set(t, (alheias.get(t) || 0) + 1);
       }
-      linhas = ordens.filter((o) => tarefas.has(o.tarefa)).flatMap(passos).sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || (a.id < b.id ? -1 : 1));
+      for (const o of ordens) if (o.codigo && tarefas.has(o.tarefa)) vistas.set(o.codigo, o);
+      juntar(); if (faltam) throw new Error("o histórico desta conversa não veio inteiro");
       falhas = 0; lidaEm = new Date().toISOString();
     } catch (_) { if (vale()) falhas++; }
     finally {
@@ -116,13 +137,26 @@
       const b = document.createElement("button"); b.type = "button"; b.className = "ef-mais"; b.textContent = resto === 1 ? "Ver 1 passo anterior" : `Ver ${resto} passos anteriores`;
       b.onclick = () => { abertos.add(chave); desenhar(); }; d.append(b);
     }
-    const ul = document.createElement("ul");
+    const ul = document.createElement("ul"), el = (tag, txt, cls) => { const e = document.createElement(tag); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
     for (const x of visiveis) {
       const li = document.createElement("li"); li.className = "ef-linha" + (x.tom ? " ef-" + x.tom : ""); li.dataset.efId = x.id;
+      const bt = el("button", null, "ef-abrir"), aberta = abertas.has(x.id); bt.type = "button"; bt.setAttribute("aria-expanded", aberta);
+      bt.onclick = () => {
+        const y = bt.getBoundingClientRect().top; if (!abertas.delete(x.id)) abertas.add(x.id); desenhar();
+        const l = [...document.querySelectorAll("#fio .ef-linha")].find((z) => z.dataset.efId === x.id), b = l && l.querySelector(".ef-abrir"), m = document.getElementById("msgs"); if (!b) return;
+        b.focus({ preventScroll: true }); if (m) m.scrollTop += b.getBoundingClientRect().top - y;   // a linha tocada fica onde estava
+        l.scrollIntoView({ block: "nearest" });
+      };
       const s = document.createElement("span");
       x.partes.forEach((t, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = t; s.append(b); } else s.append(t); });
       const h = document.createElement("time"); h.dateTime = x.em; h.textContent = quando(x.em);
-      li.append(s, h); ul.append(li);
+      bt.append(s, h); li.append(bt); ul.append(li);
+      if (aberta) {
+        const d = detalhes(x), dl = el("dl", null, "ef-det"), hs = el("dd"), ol = el("ol");
+        for (const [t, v] of [["Ordem", d.ordem], ["Tarefa", d.tarefa], ["Situação", d.situacao]]) dl.append(el("dt", t), el("dd", v));
+        for (const z of d.horarios) { const i = el("li", null, z.este ? "ef-este" : ""), t = el("time", quando(z.em)); t.dateTime = z.em; if (z.este) i.setAttribute("aria-current", "step"); i.append(el("span", z.fase), t); ol.append(i); }
+        hs.append(ol); dl.append(el("dt", "Horários"), hs); li.append(dl);
+      }
     }
     d.append(ul); return d;
   }
@@ -144,7 +178,7 @@
       }
       const ficam = new Set(); let mudou = false;
       for (const [a, lista] of grupos) {
-        const chave = a.dataset.minhaId || a.dataset.joanaId || a.dataset.protocolo || "inicio", marca = lista.map((x) => x.id).join() + abertos.has(chave);
+        const chave = a.dataset.minhaId || a.dataset.joanaId || a.dataset.protocolo || "inicio", marca = lista.map((x) => x.id + (abertas.has(x.id) ? JSON.stringify(detalhes(x)) : "")).join() + abertos.has(chave);
         const depois = a.nextElementSibling?.classList.contains("registro-joana") ? a.nextElementSibling : a;
         let b = [...f.children].find((x) => x.dataset.ef === chave && !ficam.has(x));
         if (b && b.marca !== marca) { const n = bloco(chave, lista); b.replaceWith(n); b = n; mudou = true; }
@@ -170,7 +204,11 @@
   function ligar() {
     const st = document.createElement("style");
     st.textContent = `.ef-bloco{align-self:stretch;font-size:13px;line-height:1.45;color:var(--cinza)}.ef-bloco ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
-.ef-linha{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding-left:15px;position:relative}.ef-linha::before{content:"";position:absolute;left:1px;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--azul)}
+.ef-linha{padding-left:15px;position:relative}.ef-abrir{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:0;margin:0;font:inherit;color:inherit;text-align:left;position:relative;max-width:100%}
+.ef-abrir::after{content:"";position:absolute;inset:-3px -8px}.ef-abrir:hover span,.ef-abrir[aria-expanded=true] span{text-decoration:underline;text-underline-offset:3px}.ef-abrir:focus-visible{outline:2px solid var(--azul);outline-offset:3px;border-radius:4px}
+.ef-det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 8px;padding:10px 14px;width:fit-content;max-width:100%;box-sizing:border-box;border-radius:10px;background:#eef2f8;color:var(--texto)}.ef-det dt{color:var(--cinza)}.ef-det dd{margin:0;overflow-wrap:anywhere}
+.ef-det ol{list-style:none;margin:0;padding:0;display:grid;gap:3px}.ef-det li{display:flex;gap:2px 14px;flex-wrap:wrap}.ef-det li span{min-width:8.5em}.ef-det .ef-este{font-weight:650}
+.ef-linha::before{content:"";position:absolute;left:1px;top:.5em;width:6px;height:6px;border-radius:50%;background:var(--azul)}
 .ef-linha b{color:var(--texto);font-weight:650}.ef-linha time{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ef-recebida::before{background:#14a05a}.ef-problema::before{background:#c62828}
 .ef-mais{background:none;color:var(--azul2);font-size:13px;font-weight:600;padding:4px 0 6px 15px}.ef-falha{align-self:center;font-size:13px;color:var(--cinza)}
@@ -190,5 +228,5 @@ body.apr .ef-bloco{font-size:15px}@media (pointer:coarse){.ef-mais{min-height:44
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ligar); else ligar();
 
-  window.EstudioFluxo = { VERSAO, atualizar, passos, nome, quando, desligar: () => { parado = true; desenhar(); } };
+  window.EstudioFluxo = { VERSAO, atualizar, passos, detalhes, nome, quando, desligar: () => { parado = true; desenhar(); } };
 })();
