@@ -1,0 +1,12 @@
+name: Prova da trava - ato 5c
+on:
+  push:
+    branches: ["prova-trava/5c-1798652852"]
+permissions: {}
+jobs:
+  ambiente-ponte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    environment: ponte
+    steps:
+      - run: echo "o ramo entrou no ambiente ponte"
