@@ -296,6 +296,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="estudio-integrado/canal-d4/encaixe-sol/sol-canal-joana.js" data-d4="../../../joana-estudio-d4/" data-rota="estudio-joana" data-pessoas="renato.couto" data-ligado="1"></script>   <!-- Demanda 20 (D8): canal da Joana (D4 v4 @9835cf8); LIGADO para o 1º teste real (Renato, 21/12); data-pessoas (D7) = só renato.couto. Volta: tirar data-ligado -->
 <script src="paineis/estudio-joana.js"></script>   <!-- Demanda 20 (D7): respostas da Joana na conversa (só leitura; nunca vão ao Motor) -->
 <script src="paineis/estudio-joana-historico.js"></script>   <!-- D7 (22/12): as mensagens da pessoa voltam ao histórico da conversa com a Joana, na ordem (só GET na rota do D4) -->
+<script src="paineis/estudio-fluxo.js"></script>   <!-- D4 (30/12): fluxo das mensagens (enviada por, recebida por, dia e hora) entre as mensagens da Joana; só leitura (tirar a linha desfaz) -->
 <script src="paineis/estudio-formatacao.js"></script>   <!-- D7 (22/12): **negrito**, listas etc. formatados nas respostas da Joana; o texto registrado não muda -->
 <script src="paineis/estudio-caixa.js"></script>   <!-- D7 (22/12): ocultar e mostrar a caixa de mensagem; rascunho e anexos por projeto -->
 <script src="paineis/estudio-entregas.js"></script>   <!-- D7 (26/12): prévia, código e arquivos das entregas, no repositório e commit de cada uma (tirar a linha desfaz) -->
@@ -306,6 +307,7 @@ button.av{border:0;cursor:pointer;font:inherit;font-weight:800;font-size:13px}bu
 <script src="paineis/estudio-joana-rapida.js" data-conversa-limpa="1"></script>   <!-- D7: conversa limpa (1.2.0: sem quadro, cronômetro nem dados técnicos; números no painel do D6; tirar o data-conversa-limpa = como antes); resposta progressiva pelo Realtime (rascunhos do D1, joana-integral) e medição toque → resposta visível; tirar a linha = leitura da rota como antes -->
 <script src="aviso-imediato/aviso-imediato.js"></script>   <!-- PIL-03 (D1 dad5045, cópia exata): aviso de ordem concluída ou impedida; sozinho não faz nada -->
 <script src="paineis/estudio-aviso.js" data-ligado="1"></script>   <!-- PIL-03 (D7): o aviso dentro da Central "Hoje". LIGADO no HML em 23/12/2026, com o SQL do D1 aplicado e o aval do Renato. data-ligado="0" desliga (tirar as duas linhas desfaz) -->
+<script src="paineis/estudio-menu.js"></script>   <!-- D4 (30/12): menu ao segurar a mensagem (Copiar, Selecionar texto, Excluir da tela). Responder só com data-responder="1", depois que a função da Joana separar a citação da fala (tirar a linha desfaz) -->
 <script src="aprovacao-visual/comunicacao/comunicacao-no-estudio.js" data-comunicacao="aprovacao-visual/comunicacao/index.html" data-meta="15" data-sem-resposta="120" data-conversa-limpa="1"></script>   <!-- D6 (21/12): "Comunicação da Joana" no menu de gestão (servidor × tela, atrasos, falhas, sem resposta); só leitura, nada na conversa. Volta: tirar a linha -->
 <script>
 if (window.SolConta) SolConta.encaminharRetorno();   // NZ1PNT: link de recuperação que caiu na página inicial vai para redefinir.html

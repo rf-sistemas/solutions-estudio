@@ -35,11 +35,15 @@
  *  - P19-2: rolagem só acompanha quem está no fim da conversa. Quem está lendo mais acima não é puxado: aparece "Nova resposta da
  *    Joana ↓". No fim, a tela segue colada mesmo quando algo cresce depois (linha de medição do D7, cartão).
  *  - P19-3: depois da resposta, a leitura segue rápida por mais 30 s (a Joana costuma mandar a 2ª mensagem logo) e então para.
+ *
+ * 1.0.3 (D4, 30/12 — E-1 do D8, D8-40): ao trocar de projeto, a leitura da conversa anterior ainda valia por até 1 s (até o relógio
+ *  notar a troca) e desenhava a resposta dela no projeto novo; a lista de um projeto que demorava também chegava depois da troca.
+ *  Agora nada é desenhado enquanto a troca não foi tratada, e a lista atrasada do outro projeto é descartada.
  */
 (function () {
   "use strict";
   if (window.EstudioConversa) return;
-  const VERSAO = "1.0.2", CONTINUA_MS = 30000, META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
+  const VERSAO = "1.0.3", CONTINUA_MS = 30000, META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -163,8 +167,10 @@
     if (r.ancora && r.ancora.isConnected) r.ancora.after(c); else fio.appendChild(c);
     r.card = c; return c;
   }
+  /** a tela ainda é a do projeto acompanhado? Se não, o relógio (tique) refaz o acompanhamento, mesmo que a pessoa já tenha voltado */
+  function mesmoProjeto(p = projAtual) { if (F.projeto() === p && projAtual === p) return true; if (projAtual === p) projAtual = NaN; return false; }
   function desenhar(prot) {
-    const r = rastros.get(prot); if (!r || !ligado) return;
+    const r = rastros.get(prot); if (!r || !ligado || !mesmoProjeto()) return;
     const c = cartao(prot); if (!c) return;
     const st = estadoDe(r.eventos), agora = Date.now();
     const vivo = r.erro ? "falha" : r.recuperadaEm && agora - r.recuperadaEm < 5000 ? "recuperada" : st.estado;
@@ -289,7 +295,7 @@
     for (const [prot, r] of rastros) { clearTimeout(r.t); r.parar && r.parar(); r.card && r.card.remove(); r.bolhas && r.bolhas.forEach((b) => b.classList.contains("ec-bolha") && b.remove()); r.bolhaTrecho && r.bolhaTrecho.remove(); r.bolha && r.bolha.remove(); rastros.delete(prot); }
     if (!p || !F.ligado()) return;
     desenharPendentes();
-    try { const lista = (await F.lista(p)).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 3); for (const x of lista.reverse()) acompanhar(x.protocolo); } catch (_) { /* o cartão aparece no próximo envio */ }
+    try { const lista = (await F.lista(p)).sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 3); if (!ligado || !mesmoProjeto(p)) return; for (const x of lista.reverse()) acompanhar(x.protocolo); } catch (_) { /* o cartão aparece no próximo envio */ }
   }
   function tique() {   // relógio de 1 s: tempo de espera e contagem da nova tentativa, sem ler a rede
     if (!ligado) return;
