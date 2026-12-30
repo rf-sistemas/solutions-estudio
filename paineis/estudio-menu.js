@@ -161,7 +161,7 @@
     document.addEventListener("click", (e) => { if (engolir && e.detail && Date.now() - engolir < 5000) { e.preventDefault(); e.stopPropagation(); } engolir = 0; }, true);
     document.addEventListener("contextmenu", (e) => {
       const m = alvo(e); if (!m) return; const dedo = matchMedia("(pointer:coarse)").matches || e.pointerType === "touch";
-      if (!dedo && String(getSelection() || "").trim()) return;   // no notebook, com um trecho já selecionado, vale o menu do navegador
+      if (!dedo && (String(getSelection() || "").trim() || e.target.closest("a[href]"))) return;   // no notebook, com um trecho já selecionado ou sobre um link, vale o menu do navegador
       e.preventDefault(); if (dedo) { if (toque) { largar(); engolir = Date.now(); } } abrirMenu(m, e.clientX, e.clientY);
     });
   }

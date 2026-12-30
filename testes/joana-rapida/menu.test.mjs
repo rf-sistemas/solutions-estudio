@@ -126,3 +126,9 @@ test("MN-09 como está no index.html: sem Responder, e o envio não muda", async
   await p.fill("#txt", "certo, obrigado"); await p.click("#btEnv"); await quieto(p, 6); assert.equal(d4.posts[0].texto, "certo, obrigado");
   const LIN = `[Em resposta a Joana, ${P}#20: “x”]\n\nsim`; await p.evaluate((t) => EstudioCaixa.devolver(t), LIN); assert.equal(await p.inputValue("#txt"), LIN, "desligado, o menu mexeu na caixa"); assert.equal(await p.locator(".mn-barra").count(), 0); assert.deepEqual(erros, []); await c.close();
 });
+
+test("MN-12 notebook: o botão direito sobre um link da mensagem deixa o menu do navegador; ao lado do link, abre este", async () => {
+  const { c, p, erros } = await abrir("notebook-1366"), m = msg(p, "Nada foi publicado"); await m.evaluate((x) => { const a = document.createElement("a"); a.href = "https://exemplo.invalid/"; a.innerHTML = "<b>link de exemplo</b>"; x.append(a); window.__p = []; window.addEventListener("contextmenu", (e) => __p.push(e.defaultPrevented)); });
+  await m.locator("a b").click({ button: "right" }); assert.equal(await p.locator(".mn-menu").count(), 0); await p.keyboard.press("Escape");
+  await m.locator(".q").click({ button: "right" }); assert.equal(await p.locator(".mn-menu").count(), 1); assert.deepEqual(await p.evaluate(() => __p), [false, true]); assert.deepEqual(erros, []); await c.close();
+});
