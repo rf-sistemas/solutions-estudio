@@ -10,14 +10,15 @@
  * deduzido nem escrito daqui: sem registro, sem linha. A hora é a do registro na Central, sempre no horário da Bahia.
  * HISTÓRICO: a Central só devolve as 200 ordens mais novas. As antigas desta conversa vêm em `fluxo`, na primeira leitura da própria conversa
  * (solutions-tests, homologacao/od016/fluxo-historico-20261230). Sem essa peça no banco, a tela funciona só com a Central.
- * RECADO de um desenvolvedor para outro (mutirão, ainda não instalado): sai a linha do envio; o recebimento não é gravado, então não sai.
+ * RECADO de um desenvolvedor para outro (equipe, ainda não instalada): com a lista 'recados' na rota da conversa, sai o envio e quem recebeu;
+ * "recebido" = abriu a ordem que leva o recado, não prova que leu. Sem a lista, sai só o envio, lido do registro da Central.
  *
  * Só leitura. Desligar: tirar a linha deste script do index.html, ou EstudioFluxo.desligar() na hora.
  */
 (function () {
   "use strict";
   if (window.EstudioFluxo) return;
-  const VERSAO = "1.1.0", INTERVALO_MS = 30000, DIAS = 30, MOSTRAR = 6, LOTE = 6, RELER = 3;
+  const VERSAO = "1.2.0", INTERVALO_MS = 30000, DIAS = 30, MOSTRAR = 6, LOTE = 6, RELER = 3;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const fio = () => document.getElementById("fio");
   const ligado = () => !parado && g(() => !demo && !!sessao.access_token && joanaAqui(), false);
@@ -35,7 +36,7 @@
     return s === "central" ? "Central" : s || "não informado";
   }
   /** cada passo: { id, em, partes: [texto, nome, texto, nome…], tom } */
-  function passos(o) {
+  function passos(o, semRecado) {
     if (!o || o.tipo === "controle") return [];   // reabrir e cancelar já aparecem como passo da ordem a que se referem
     const para = nome(o.para), de = nome(o.emissor_ord), l = [];
     (o.atividade || []).forEach((a, i) => {
@@ -49,10 +50,21 @@
       else if (a.fase === "impedimento" && por === "Central") põe(["Parada na ", "Central", " (era para ", para, ")"], "problema");
       else if (a.fase === "impedimento") põe(["Enviada por ", para, " para ", de, ": não conseguiu seguir"], "problema");
       else if (a.fase === "conclusao") põe(["Enviada por ", para, " para ", de], "envio");
-      if ((a.fase === "conclusao" || a.fase === "impedimento") && por !== "Central")
+      if (!semRecado && (a.fase === "conclusao" || a.fase === "impedimento") && por !== "Central")
         (a.recados || [...String(a.detalhe || "").matchAll(/^[ \t*-]*RECADO:[ \t]*para=(D[1-8]|todos)\b/gim)].map((m) => m[1])).forEach((d, n) =>
           põe(["Recado enviado por ", para, " para ", /^todos$/i.test(d) ? "todos" : String(d).toUpperCase()], "envio", "r" + n));
     });
+    return l;
+  }
+  /** a lista da rota: envio e recebimentos de cada recado; sem recebimento, sem linha */
+  function passosDoRecado(x, prot, acha) {
+    const id = x.ordem + "#rec" + x.atividade + "." + x.linha, para = /^todos$/i.test(x.para) ? "todos" : nome(x.para), l = [];
+    const põe = (em, partes, tom, y, cod) => {   // os detalhes são os da ordem em que o recado saiu, ou em que chegou
+      const o = acha(cod) || { codigo: cod || "não informada", tarefa: "não informada" }, t = Date.parse(em); if (!Number.isFinite(t)) return;
+      l.push({ id: id + y, em, prot, partes, tom, ordem: o, passo: (o.atividade || []).findIndex((a) => Date.parse(a.em) === t) });
+    };
+    põe(x.enviado_em, ["Recado enviado por ", nome(x.de), " para ", para], "envio", "", x.ordem);
+    (x.recebimentos || []).forEach((q, i) => põe(q.em, q.destinatario === false ? ["Recado de ", nome(x.de), " recebido por ", nome(q.por), ", só para juntar as partes"] : ["Recado de ", nome(x.de), " recebido por ", nome(q.por)], "recebida", "r" + i, q.ordem));
     return l;
   }
   const SITUACAO = { pendente: "Aguardando", acionada: "Acionada", recebida: "Recebida", em_execucao: "Em execução", impedida: "Parada: não conseguiu seguir", concluida: "Concluída", cancelada: "Cancelada" };
@@ -72,28 +84,33 @@
   /* ---------- leitura ---------- */
   let parado = false, dono = null, ocupado = false, denovo = false, linhas = [], falhas = 0, lidaEm = null, faltam = true;
   const cadeias = new Map(), tarefas = new Map(), alheias = new Map(), abertos = new Set(), abertas = new Set();
+  const recados = new Map(); let vistos = "";   // protocolo → lista da rota (só existe com a equipe instalada); passos da Central na última leitura
   const historico = new Map(), vistas = new Map();   // ordens desta conversa: as do banco da conversa e as que a Central já mostrou (saem da lista dela, não daqui)
-  function zerar(quem) { dono = quem; faltam = true; historico.clear(); vistas.clear(); abertas.clear(); cadeias.clear(); tarefas.clear(); alheias.clear(); abertos.clear(); linhas = []; falhas = 0; lidaEm = null; }
+  function zerar(quem) { dono = quem; faltam = true; recados.clear(); vistos = ""; historico.clear(); vistas.clear(); abertas.clear(); cadeias.clear(); tarefas.clear(); alheias.clear(); abertos.clear(); linhas = []; falhas = 0; lidaEm = null; }
 
   /** quais tarefas são desta conversa: só os protocolos da própria pessoa, lidos do ponto em que a leitura parou */
-  async function lerConversa(vale) {
+  async function lerConversa(vale, so) {
     const get = async (c) => {
       const r = await fetch(rota() + c, { headers: { apikey: CONFIG.anon, Authorization: "Bearer " + sessao.access_token } });
       if (!r.ok) throw new Error("a rota da Joana respondeu " + r.status);
       return r.json();
     };
-    const prots = ((await get("?projeto=" + encodeURIComponent(projeto()))).pedidos || []).map((x) => x.protocolo);
+    const prots = so || ((await get("?projeto=" + encodeURIComponent(projeto()))).pedidos || []).map((x) => x.protocolo);
     let falta = false;
     for (let i = 0; i < prots.length && vale(); i += LOTE) await Promise.all(prots.slice(i, i + LOTE).map(async (p) => {
-      const d = await get("/" + encodeURIComponent(p) + "?desde=" + (cadeias.get(p) || 0)); if (!vale()) return;
+      const d = await get("/" + encodeURIComponent(p) + "?desde=" + (so ? 0 : cadeias.get(p) || 0)); if (!vale()) return;   // `so`: reler os recados, que só vêm na leitura desde o começo
+      if (Array.isArray(d && d.recados)) recados.set(p, d.recados);
       const sem = !!d && d.fluxo === null && !cadeias.has(p); if (sem) falta = true;   // o banco não conseguiu montar o histórico desta: tenta de novo na próxima
       for (const o of (d && d.fluxo) || []) if (o && o.codigo && o.tarefa) { historico.set(o.codigo, o); tarefas.set(o.tarefa, p); }
       for (const e of (d && d.eventos) || []) { if (!sem) cadeias.set(p, Math.max(cadeias.get(p) || 0, Number(e.seq) || 0)); if (e.tarefa) tarefas.set(e.tarefa, p); }
     }));
-    faltam = falta;
+    if (!so) faltam = falta;
   }
   function juntar() {
-    linhas = [...new Map([...historico, ...vistas]).values()].filter((o) => tarefas.has(o.tarefa)).flatMap(passos).sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || (a.ordem === b.ordem ? a.passo - b.passo : a.id < b.id ? -1 : 1));
+    const ordens = [...new Map([...historico, ...vistas]).values()].filter((o) => tarefas.has(o.tarefa));
+    const daLista = new Set([...recados.values()].flat().map((x) => x.ordem)), acha = (c) => ordens.find((o) => o.codigo === c);   // ordem fora da lista: o envio segue lido do registro da Central
+    linhas = [...ordens.flatMap((o) => passos(o, daLista.has(o.codigo))), ...[...recados].flatMap(([p, l]) => l.flatMap((x) => passosDoRecado(x, p, acha)))]
+      .sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || (a.ordem && a.ordem === b.ordem ? a.passo - b.passo : a.id < b.id ? -1 : 1));
   }
   async function atualizar() {
     const p = projeto(); if (!ligado() || !p) return;
@@ -114,6 +131,10 @@
         for (const t of novas) if (!tarefas.has(t)) alheias.set(t, (alheias.get(t) || 0) + 1);
       }
       for (const o of ordens) if (o.codigo && tarefas.has(o.tarefa)) vistas.set(o.codigo, o);
+      // o recebimento de um recado nasce junto com um passo novo na Central: só então as conversas com recados são relidas
+      const agora = [...vistas.values()].map((o) => o.codigo + (o.atividade || []).length).join();
+      if (agora !== vistos && recados.size) { juntar(); await lerConversa(vale, [...recados.keys()]); if (!vale()) return; }
+      vistos = agora;
       juntar(); if (faltam) throw new Error("o histórico desta conversa não veio inteiro");
       falhas = 0; lidaEm = new Date().toISOString();
     } catch (_) { if (vale()) falhas++; }
@@ -170,7 +191,7 @@
       const fechadas = g(() => fechadasJoana, new Set());   // "+ Nova": a conversa deixada para trás leva o fluxo dela junto
       const ms = mensagens(f), grupos = new Map();
       if (ligado() && dono === pessoa() + "|" + projeto()) for (const x of linhas) {
-        if (fechadas.has(tarefas.get(x.tarefa))) continue;
+        if (fechadas.has(x.prot || tarefas.get(x.tarefa))) continue;
         let a = null; const t = Date.parse(x.em); for (const [el, em] of ms) if (em <= t) a = el;
         if (!a) continue;   // a conversa ainda não foi desenhada (ou é anterior a tudo que está na tela)
         if (!grupos.has(a)) grupos.set(a, []);

@@ -133,3 +133,40 @@ test("FL-13 só evento real: sem registro não há linha, cada linha é um regis
   assert.deepEqual(outros, []); assert.equal(await p.locator(".ef-bloco input, .ef-bloco textarea, .ef-bloco [contenteditable]").count(), 0);
   assert.ok(!/method:|localStorage|sessionStorage|\bPOST\b/.test(fs.readFileSync(RAIZ + "paineis/estudio-fluxo.js", "utf8")), "o módulo ganhou um caminho de gravação"); assert.deepEqual(erros, []); await c.close();
 });
+
+// ---- 2ª etapa: recebimento dos recados (rota da conversa com a lista 'recados'; só com a equipe instalada) ----
+const REC = (x = {}) => ({ atividade: 17, linha: 0, ordem: "ORD-1", de: "D1", para: "D3", enviado_em: DIA + "22:40:53Z", recebimentos: [], ...x });
+async function comRecados(recados) {
+  const cen = cenario(); cen.ordens[0].atividade.at(-1).detalhe = "pronto\nRECADO: para=D3 tipo=duvida texto=" + SEGREDO;
+  const a = await aparelho("tablet-paisagem"); a.d4.ev = cen.ev; a.d4.seq = 100; const est = { recados, ordens: cen.ordens, conversa: 0 };
+  await a.c.route((u) => u.pathname.endsWith("/pts/v1/painel/central"), (r) => r.fulfill({ json: { ordens: est.ordens, canais: [] } }));
+  await a.c.route((u) => u.pathname.endsWith("/pedidos/" + P), (r) => { est.conversa++; const d = Number(new URL(r.request().url()).searchParams.get("desde") || 0);
+    return r.fulfill({ json: { situacao: "em_conversa", recados: d ? null : est.recados, eventos: a.d4.ev.filter((e) => e.seq > d).map(({ prot, ...e }) => e) } }); });
+  return { ...a, est, ...(await aba(a.c)) };
+}
+const soRecado = async (p) => (await linhas(p)).filter((x) => /^Recado/.test(x));
+
+test("FL-07 recado: o envio sai uma vez; o recebimento só aparece quando existe, com dia e hora, na releitura seguinte ao passo novo", async () => {
+  const { c, p, est, erros } = await comRecados([REC()]); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 7); assert.deepEqual(await soRecado(p), ["Recado enviado por D1 para D3 · 29/12 às 19:40"]);
+  est.recados = [REC({ recebimentos: [{ por: "D3", em: DIA + "22:47:00Z", destinatario: true, ordem: "ORD-3" }] })];
+  est.ordens = [...est.ordens, ordem("ORD-3", "desenvolvedor-3", "TSK-20261229-AAAAAA", [at("emitida", "joana", "22:46:50"), at("recebida", "d3-hml", "22:47:00")])];
+  await p.evaluate(() => EstudioFluxo.atualizar()); await p.waitForFunction(() => /recebido/.test(document.getElementById("fio").innerText)); assert.deepEqual(await soRecado(p), ["Recado enviado por D1 para D3 · 29/12 às 19:40", "Recado de D1 recebido por D3 · 29/12 às 19:47"]);
+  if (await p.locator(".ef-mais").count()) await p.locator(".ef-mais").first().click(); const abre = async (t) => { await p.locator(".ef-abrir", { hasText: t }).click(); const d = await painel(p); await p.locator(".ef-abrir", { hasText: t }).click(); return [d[0].dados[0], d[0].este]; };
+  assert.deepEqual([await abre("Recado enviado por"), await abre("recebido por")], [["ORD-1", "Concluída29/12 às 19:40"], ["ORD-3", "Recebida29/12 às 19:47"]]);
+  assert.ok(!(await p.content()).includes(SEGREDO)); assert.deepEqual(erros, []); await c.close();
+});
+test("FL-08 recado para todos e o de quem junta as partes; “+ Nova” leva os recados junto", async () => {
+  const { c, p, est, erros } = await comRecados([REC({ para: "TODOS", recebimentos: [{ por: "D3", em: DIA + "22:41:10Z", destinatario: true }, { por: "D5", em: DIA + "22:41:20Z", destinatario: true }] }), REC({ linha: 1, recebimentos: [{ por: "D1", em: DIA + "22:41:30Z", destinatario: false }] })]);
+  await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 11);
+  assert.deepEqual((await soRecado(p)).map((x) => x.split(" · ")[0]), ["Recado enviado por D1 para todos", "Recado enviado por D1 para D3", "Recado de D1 recebido por D3", "Recado de D1 recebido por D5", "Recado de D1 recebido por D1, só para juntar as partes"]);
+  await p.evaluate(() => novaConversa()); await p.waitForTimeout(600); await p.fill("#txt", "Assunto novo"); await p.click("#btEnv"); await quieto(p, 2);
+  const depois = new Date(Date.now() + 60e3).toISOString();   // recebimento do trabalho antigo que chega com a conversa nova na tela
+  est.recados = [REC({ recebimentos: [{ por: "D3", em: depois, destinatario: true, ordem: "ORD-3" }] })]; est.ordens = [...est.ordens, ordem("ORD-3", "desenvolvedor-3", "TSK-20261229-AAAAAA", [{ fase: "recebida", por: "d3-hml", em: depois }])];
+  const lidas = est.conversa; await p.evaluate(() => EstudioFluxo.atualizar()); await p.waitForTimeout(500); assert.ok(est.conversa > lidas); assert.deepEqual(await linhas(p), []); assert.deepEqual(erros, []); await c.close();
+});
+test("FL-09 equipe não instalada (recados nulo): fica como na 1ª etapa, só o envio lido da Central", async () => {
+  const { c, p, erros } = await comRecados(null); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 7); assert.deepEqual(await soRecado(p), ["Recado enviado por D1 para D3 · 29/12 às 19:40"]); assert.deepEqual(erros, []); await c.close();
+});
+test("FL-14 recado de ordem que não está na lista (fora de missão): o envio não some", async () => {
+  const { c, p, erros } = await comRecados([]); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 7); assert.deepEqual(await soRecado(p), ["Recado enviado por D1 para D3 · 29/12 às 19:40"]); assert.deepEqual(erros, []); await c.close();
+});
