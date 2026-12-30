@@ -23,18 +23,25 @@
  *     oferece "Atualizar agora"; o subtítulo mostra "lido às HH:MM".
  *  2.5.0 (D7, 23/12, PIL-03): anexar(seção) põe na Central um bloco de outro componente, com o nó dele (que sobrevive ao redesenho de 30 s) e a
  *     contagem dele no número do "Hoje". Fica DEPOIS de "Precisa de você": o que chega nunca empurra um botão de aprovação.
+ *  2.6.1 (D8 792d5be): o histórico avisa resposta por resposta; a leitura é uma só, 250 ms depois da última (eram 733 com 200 respostas).
+ *  2.6.0 (D4, 30/12, testes do Renato no tablet): o número do "Hoje" conta só o que pede ação dele (aprovação, decisão, entrega, falha, envio
+ *     parado). Antes, toda resposta da Joana não aberta PELO painel naquela aba contava: aba nova = histórico inteiro (até 200, o limite da
+ *     lista do estudio-joana.js). Resposta nova agora é aviso à parte: some quando a pessoa toca, rola ou digita na conversa dela, e a marca fica neste aparelho
+ *     (localStorage, só pessoa, projeto e hora). O que já existia na 1ª abertura não é "novo". Nenhum registro é apagado.
+ *     "Dados antigos" só quando a leitura falhou: "a Joana respondeu…" (canal no ar) era lido como erro e travava o "lido às".
+ *     Resposta que chega e abrir a Central leem os registros na hora, sem usar a leitura guardada de até 25 s.
  *  4. Alvos de toque de 44 px no Galaxy Tab/celular (ponteiro grosso). Atalho Alt+H abre/fecha a Central; Esc fecha.
  *
  * Só leitura: usa rest() (SELECT com a sessão do operador), E, ir(), joanaAqui(), guarda — todos do script do Estúdio —
  * e as APIs públicas do D7 (EstudioJoana) e do D8 (SolCanalJoana). Não grava no banco, não chama o Motor, não fala pela Joana.
- * Memória: sessionStorage "sol_dia_vistas_v1" (quais respostas da Joana já foram vistas), apagada ao fechar a aba.
+ * Memória: localStorage "sol_dia_lidas_v1:<pessoa>" (até que hora as respostas da Joana foram vistas, por projeto).
  * Reversão na hora: EstudioDia.desligar() devolve a tela como era (teste U-12).
  * Prévia: EstudioDia.iniciar({ fontes }) aceita fontes de demonstração (ver ferramentas/gerar-previas.mjs). Sem fontes, usa as reais.
  */
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.5.0", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.6.1", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", LIDAS = "sol_dia_lidas_v1:", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -181,7 +188,40 @@
   let lidoEm = 0, falhaLeitura = "";
   const horaCurta = (t) => g(() => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), "");
   let F = REAIS, obsAviso = null, ligado = false, aberta = false, timer = null, obs = null, pedidosCache = [], ultimo = null;
-  const vistas = { ler: () => g(() => JSON.parse(sessionStorage.getItem(VISTAS) || "{}"), {}), pôr: (m) => g(() => sessionStorage.setItem(VISTAS, JSON.stringify(m))) };
+  /* até que hora as respostas da Joana de cada projeto foram vistas, por pessoa, neste aparelho */
+  const chaveLidas = () => LIDAS + (g(() => sessao.user.id || sessao.user.email, "") || "sessao");
+  let lidasMem = {};   // sem localStorage (bloqueado ou cheio), vale enquanto a página estiver aberta
+  const lidas = { ler: () => ({ ...(lidasMem[chaveLidas()] || {}), ...g(() => JSON.parse(localStorage.getItem(chaveLidas()) || "{}"), {}) }),
+    pôr: (m) => { lidasMem[chaveLidas()] = m; g(() => localStorage.setItem(chaveLidas(), JSON.stringify(m))); } };
+  const instante = (t) => { const n = Date.parse(t); return Number.isFinite(n) ? n : 0; };
+  /** a conversa deste projeto está à vista agora? (com "Nova resposta da Joana ↓" na tela, a pessoa ainda não viu) */
+  const naTela = (id) => !aberta && document.visibilityState === "visible" && g(() => E.vista === "conversa" && E.projeto.id === id, false) && !document.querySelector("#msgs .ec-nova");
+  /* 2.6.1 (D8, P-08): conversa aberta não prova que alguém leu (tablet ligado na mesa). Só é vista a resposta que já estava aqui quando a pessoa
+   *  tocou, rolou ou digitou na conversa, ou veio de outra tela ou projeto para abri-la. */
+  const GESTO = "#msgs,.compor", AVISAR_MS = 60e3, chegadas = new Map(); let gesto = 0, telaAntes, lendoGesto = false;   // chegadas: id → quando apareceu nesta página
+  function aoGesto(e) {
+    if (!(e.target.closest && e.target.closest(GESTO))) return; gesto = Date.now();
+    // grava na hora o que está desenhado na conversa: a lista de respostas pode demorar até 20 s, e a pessoa pode recarregar ou sair antes
+    const id = g(() => E.projeto.id, null); if (!id || !naTela(id)) return;
+    const l = lidas.ler(), ult = Math.max(0, ...[...document.querySelectorAll("#fio > .m.joana[data-em]")].map((b) => instante(b.dataset.em)));
+    if (id in l && ult > l[id]) { l[id] = ult; lidas.pôr(l); }
+    if (!lendoGesto && ultimo && ultimo.joana.some((m) => naTela(m.projeto))) { lendoGesto = true; atualizar().finally(() => { lendoGesto = false; }); }   // rolar ou digitar são muitos gestos: uma leitura por vez
+  }
+  const GESTOS = ["pointerdown", "wheel", "keydown"];
+  /** respostas novas da Joana: as que chegaram depois da última vista. 1ª vez neste aparelho: o que já existe é histórico. */
+  function novasDaJoana(projs) {
+    const l = lidas.ler(), novas = [], tela = g(() => (E.vista === "conversa" ? E.projeto.id : E.vista), null); let mudou = false;
+    if (telaAntes !== undefined && tela !== telaAntes) gesto = Date.now(); telaAntes = tela;   // abriu a conversa agora: foi a pessoa
+    for (const p of projs) {
+      const ms = F.mensagensJoana(p.id) || [], ultima = (l) => Math.max(0, ...l.map((m) => instante(m.em)));
+      for (const m of ms) if (!chegadas.has(m.id)) chegadas.set(m.id, Date.now());
+      if (!(p.id in l)) { l[p.id] = Math.max(ultima(ms), Date.now()); mudou = true; }
+      else if (naTela(p.id)) { const ult = ultima(ms.filter((m) => chegadas.get(m.id) <= gesto)); if (ult > l[p.id]) { l[p.id] = ult; mudou = true; } }
+      for (const m of ms) if (instante(m.em) > l[p.id]) novas.push({ ...m, projeto: p.id, nome: p.nome });
+    }
+    if (mudou) lidas.pôr(l);
+    return novas.sort((a, b) => String(b.em).localeCompare(String(a.em)));
+  }
 
   /* ---------- dados da Central ---------- */
   async function coletar() {
@@ -191,9 +231,7 @@
     const aprovar = peds.filter((p) => p.etapa === 4 && p.status !== "publicado").map((p) => ({ ...p, nome: nome(p.projeto), codigo: cod(p.projeto) }));
     const andamento = peds.filter((p) => [1, 2, 3].includes(p.etapa)).map((p) => ({ ...p, nome: nome(p.projeto) }));
     const recentes = peds.filter((p) => p.etapa === 5 || p.status === "publicado").slice(0, 3).map((p) => ({ ...p, nome: nome(p.projeto), codigo: cod(p.projeto) }));
-    const vis = vistas.ler(), joana = [];
-    for (const p of projs) for (const m of F.mensagensJoana(p.id) || []) if (!vis[m.id]) joana.push({ ...m, projeto: p.id, nome: p.nome });
-    joana.sort((a, b) => String(b.em).localeCompare(String(a.em)));
+    const joana = novasDaJoana(projs);
     const envios = (F.envios() || []).map((x) => ({ ...x, nome: nome(x.projeto) }));
     const decisoes = F.decisoes() || [];
     let canal; try { canal = (await F.canal()) || classificar({ disponivel: false }); } catch (_) { canal = classificar({ disponivel: false, motivo: "estado do canal ilegível" }); }
@@ -205,7 +243,7 @@
     const falhasCanal = canal.pedidos.filter((x) => x.falha).map((x) => ({ ...x, falha_em: x.falha.em })).sort(maisAntigo("falha_em"));
     const maior = [...aguardando.map((x) => x.aguardando_desde), ...entregas.map((x) => x.aprovacao_desde), ...falhasCanal.map((x) => x.falha_em)]
       .map((t) => espera(t, agora)).filter(Boolean).sort((a, b) => b.ms - a.ms)[0] || null;
-    const total = aprovar.length + decisoes.length + entregas.length + joana.length + envios.length + falhas.length + falhasCanal.length;
+    const total = aprovar.length + decisoes.length + entregas.length + envios.length + falhas.length + falhasCanal.length;
     return (ultimo = { aprovar, decisoes, entregas, joana, envios, falhas: falhas.slice(), falhasCanal, aguardando, maior, agora, andamento, recentes, total, canal });
   }
 
@@ -216,7 +254,7 @@
     g(() => { E.projeto = p; guarda.pôr("projeto", p.id); E.conversaAtual = null; if (previa) { E.aba = "previa"; guarda.pôr("semdev", false); } });
     g(() => ir("conversa"));
   }
-  function marcarVistas(lista) { const v = vistas.ler(); lista.forEach((m) => (v[m.id] = 1)); vistas.pôr(v); }
+  function marcarVistas(lista) { const l = lidas.ler(); lista.forEach((m) => (l[m.projeto] = Math.max(l[m.projeto] || 0, instante(m.em)))); lidas.pôr(l); }
   async function reenviar(projeto, botao) {
     botao.disabled = true; botao.textContent = "Reenviando…";
     try {
@@ -261,8 +299,8 @@
   }
   function subtitulo(d) {
     const el = $("edSub"); if (!el) return;
-    const extra = secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
-    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
+    const nj = d.joana.length, extra = (nj ? ` · ${nj} ${nj === 1 ? "resposta nova" : "respostas novas"} da Joana` : "") + secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
+    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : nj ? "Leia a conversa" : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
   }
 
   /* ---------- desenho ---------- */
@@ -362,7 +400,9 @@
     const fio = $("msgs"); if (!fio) return;
     let f = $("edFaixa");
     const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
-    const partes = [nAp && `${nAp} para aprovar`, d.joana.length && `${d.joana.length} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, nFa && `${nFa} falha(s)`].filter(Boolean);
+    // na conversa aberta, a faixa só avisa depois de 1 min sem gesto: quem está conversando não vê aviso a cada resposta
+    const nJ = d.joana.filter((m) => !naTela(m.projeto) || Date.now() - (chegadas.get(m.id) || 0) >= AVISAR_MS).length;
+    const partes = [nAp && `${nAp} para aprovar`, nJ && `${nJ} ${nJ === 1 ? "resposta nova" : "respostas novas"} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, nFa && `${nFa} falha(s)`].filter(Boolean);
     if (!partes.length) { f?.remove(); return; }
     if (!f) { f = document.createElement("button"); f.id = "edFaixa"; f.type = "button"; f.className = "ed-faixa"; f.onclick = abrirCentral; fio.parentNode.insertBefore(f, fio); }
     f.classList.toggle("alerta", !!(nFa || (d.maior && d.maior.nivel === "atraso")));
@@ -410,19 +450,21 @@
     let d;
     try { d = await coletar(); } catch (e) { falhaLeitura = String((e && e.message) || e).slice(0, 80); if (ultimo && aberta) desenharCentral(ultimo); return ultimo; }
     // leitura completa = o canal respondeu (ou está desligado de propósito); rota fora do ar mantém o horário antigo e avisa
-    if (d.canal && /respondeu|sem conexão|ilegível/.test(d.canal.motivo || "")) falhaLeitura = d.canal.motivo; else { falhaLeitura = ""; lidoEm = Date.now(); }
+    if (d.canal && d.canal.estado === "indisponivel" && /respondeu|sem conexão|ilegível/.test(d.canal.motivo || "")) falhaLeitura = d.canal.motivo; else { falhaLeitura = ""; lidoEm = Date.now(); }
     contar();
     faixa(d); ajustarComposer();
     if (aberta) desenharCentral(d);
     return d;
   }
-  function abrirCentral() { if (!ligado) return; garantirCentral(); aberta = true; $("edCentral").hidden = false; document.body.classList.add("ed-aberta"); $("edHoje")?.setAttribute("aria-expanded", "true"); if (ultimo) desenharCentral(ultimo); atualizar(); setTimeout(() => $("edCentral")?.querySelector(".ed-x")?.focus(), 0); }
+  function abrirCentral() { if (!ligado) return; garantirCentral(); aberta = true; $("edCentral").hidden = false; document.body.classList.add("ed-aberta"); $("edHoje")?.setAttribute("aria-expanded", "true"); if (ultimo) desenharCentral(ultimo); canalCache = null; atualizar(); setTimeout(() => $("edCentral")?.querySelector(".ed-x")?.focus(), 0); }
   function fecharCentral() { aberta = false; const c = $("edCentral"); if (c) c.hidden = true; document.body.classList.remove("ed-aberta"); $("edHoje")?.setAttribute("aria-expanded", "false"); }
   function tecla(e) {
     if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "h" || e.key === "H")) { e.preventDefault(); aberta ? fecharCentral() : abrirCentral(); }
     else if (e.key === "Escape" && aberta) { e.preventDefault(); e.stopImmediatePropagation(); fecharCentral(); }
   }
-  const aoJoana = () => atualizar();
+  // o histórico chega como uma rajada de avisos (um por resposta, até 200): uma leitura só, depois do último
+  let esperaJoana = null;
+  const aoJoana = (e) => { const id = e && e.detail && e.detail.id; if (id && !chegadas.has(id)) chegadas.set(id, Date.now()); clearTimeout(esperaJoana); esperaJoana = setTimeout(() => { canalCache = null; atualizar(); }, 250); };
   const aoVisivel = () => { if (document.visibilityState === "visible") atualizar(); };
 
   function iniciar(opts = {}) {
@@ -431,7 +473,7 @@
     document.body.classList.add("ed-ativo");
     garantirTopo(); garantirBarraCelular();
     let pendente = false;
-    obs = new MutationObserver(() => { if (pendente) return; pendente = true; requestAnimationFrame(() => { pendente = false; if (!ligado) return; ajustarComposer(); if (ultimo) faixa(ultimo); }); });
+    obs = new MutationObserver(() => { if (pendente) return; pendente = true; requestAnimationFrame(() => { pendente = false; if (!ligado) return; ajustarComposer(); if (ultimo) faixa(ultimo); if (ultimo && ultimo.joana.some((m) => naTela(m.projeto))) atualizar(); }); });
     const alvo = $("conteudo"); if (alvo) obs.observe(alvo, { childList: true, subtree: false });
     obsAviso = new MutationObserver(() => { const t = ($("aviso")?.textContent || "").trim(); if (!t || !RE_FALHA.test(t) || falhas[0]?.texto === t) return;
       falhas.unshift({ texto: t.slice(0, 200), em: new Date().toISOString(), onde: g(() => (E.vista === "conversa" ? E.projeto?.nome : E.vista), "") || "Estúdio" }); falhas = falhas.slice(0, 10); atualizar(); });
@@ -440,7 +482,7 @@
     document.addEventListener("change", aoSelect, true);
     document.addEventListener("keydown", tecla, true);
     document.addEventListener("estudio:joana-mensagem", aoJoana);
-    document.addEventListener("visibilitychange", aoVisivel);
+    document.addEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.addEventListener(t, aoGesto, { capture: true, passive: true }));
     timer = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, opts.intervalo || INTERVALO_MS);
     atualizar();
     return api;
@@ -450,7 +492,7 @@
     secoes.slice().forEach((s) => g(() => s.aoDesligar && s.aoDesligar())); secoes = [];
     ligado = false; fecharCentral(); clearInterval(timer); obs && obs.disconnect(); obsAviso && obsAviso.disconnect(); falhas = []; lidoEm = 0; falhaLeitura = "";
     document.removeEventListener("change", aoSelect, true); document.removeEventListener("keydown", tecla, true);
-    document.removeEventListener("estudio:joana-mensagem", aoJoana); document.removeEventListener("visibilitychange", aoVisivel);
+    document.removeEventListener("estudio:joana-mensagem", aoJoana); clearTimeout(esperaJoana); document.removeEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.removeEventListener(t, aoGesto, true)); chegadas.clear(); gesto = 0; telaAntes = undefined;
     ["edHoje", "edCentral", "edBarra", "edFaixa", "edDestino"].forEach((id) => $(id)?.remove());
     document.body.classList.remove("ed-ativo", "ed-aberta");
     const env = $("btEnv")?.querySelector("span"); if (env) env.textContent = "Enviar";
@@ -461,7 +503,7 @@
     F = REAIS; ultimo = null;
   }
   /** Sair do Estúdio: apaga o que o componente guardou na aba (respostas vistas e escolha de destino) */
-  function limpar() { g(() => { sessionStorage.removeItem(VISTAS); sessionStorage.removeItem(ESCOLHA); }); }
+  function limpar() { lidasMem = {}; g(() => { sessionStorage.removeItem(VISTAS); sessionStorage.removeItem(ESCOLHA); }); }
   const api = { VERSAO, ROTULO, ATUAL_MS, ANTIGO_MS, parcial, lido: () => ({ em: lidoEm, falha: falhaLeitura }), classificar, resumirPedido, espera, rotinaAtual, limpar, anexar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
   window.EstudioDia = api;
 })();

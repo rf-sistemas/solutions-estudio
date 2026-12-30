@@ -61,3 +61,29 @@ test("T08 reversão: com a função antiga ou sem a linha do módulo, o Estúdio
 test("T09 trocar de aba e de projeto depressa não mistura telas", async () => {
   const p = await estudio(); for (const a of ["codigo", "arquivos", "previa", "codigo"]) await aba(p, a); await p.waitForSelector("#cod"); assert.equal(await p.locator("#pvArea").count(), 0); await aba(p, "previa"); await p.locator('[data-p="sol"]').click(); await p.locator('[data-p="mr"]').click(); await p.waitForTimeout(1500);
   assert.equal(await p.locator("#entBar").count(), 0); assert.match(await p.textContent("#devc"), /quando o Motor/); assert.deepEqual(p.erros, []); });
+/* D4 (30/12): página com CSS, JavaScript e imagem à parte (prévia do editor de vídeo) */
+const EDITOR = "ORD-20261230-L34WSDND", EDC = "1174e3f035f86504033b50c55d5d1a56f78475a7";
+/** uma entrega a mais na lista; `arquivos` = conteúdo fictício, ou lido do commit de verdade */
+async function comEntrega(p, codigo, arquivos, previas) {
+  const lido = []; await p.route((u) => u.pathname.endsWith("/estudio-painel"), async (r) => { const q = r.request(); if (q.method() !== "POST") return r.fallback(); const c = JSON.parse(q.postData()), ok = (json, status = 200) => r.fulfill({ status, json, headers: { "access-control-allow-origin": "*" } });
+    const e = { ordem: codigo, tarefa: "TSK-FICT", titulo: "Página com arquivos à parte", agente: "dev1-claude", em: "2026-12-30T14:00:00Z", repo: EST, ramo: "entrega/" + codigo.toLowerCase(), commit: EDC };
+    if (c.acao === "entregas") return ok({ entregas: [e] }); if (c.ordem !== codigo) return r.fallback();
+    if (c.acao === "entrega") return ok({ ...e, entrega: e, situacao_ramo: "igual", previas, arquivos: Object.keys(arquivos).map((caminho) => ({ caminho, situacao: "added" })) });
+    lido.push(c.caminho); const a = arquivos[c.caminho]; return a === undefined ? ok({ erro: "este arquivo não faz parte da entrega" }, 404) : ok(Buffer.isBuffer(a) ? { mime: "image/png", base64: a.toString("base64") } : { conteudo: a }); });
+  await p.reload(); await p.waitForSelector("#pvArea iframe", { timeout: 15000 }); const f = await (await p.$("#pvArea iframe")).contentFrame(); await f.waitForLoadState(); return { f, lido };
+}
+test("T10 editor de vídeo entregue: a prévia abre com o CSS e o JavaScript dele, sem aviso de arquivo que falta, e continua isolada", async () => {
+  const { execFileSync } = await import("node:child_process"), git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { maxBuffer: 1e8 }), arqs = {};
+  for (const f of ["index.html", "editor.css", "editor-core.js", "editor.js"]) arqs["editor-video/" + f] = git("show", `${EDC}:editor-video/${f}`).toString();
+  for (const tela of ["notebook", "tablet"]) { const p = await estudio({ tela }), logs = []; p.on("console", (m) => m.type() === "error" && logs.push(m.text())); const { f, lido } = await comEntrega(p, EDITOR, arqs, ["editor-video/index.html"]);
+    assert.equal(await p.locator("#entNota .ent-aviso").count(), 0); assert.deepEqual(lido.sort(), Object.keys(arqs).sort()); assert.equal(await p.getAttribute("#pvArea iframe", "sandbox"), "allow-scripts");
+    assert.deepEqual(await f.evaluate(() => [document.querySelectorAll("script[src],link[rel=stylesheet]").length, [...document.styleSheets].some((s) => s.cssRules.length > 10), typeof document.querySelector("header") === "object"]), [0, true, true]);
+    assert.deepEqual(logs.filter((t) => /Content Security|Refused|Uncaught/i.test(t)), []); assert.deepEqual(p.erros, []); await foto(p, "6-editor-" + tela); } });
+test("T11 o que entra, o que não entra e a regra de segurança da página", async () => {
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"), p = await estudio();
+  const { f, lido } = await comEntrega(p, "ORD-20261230-FICTICIA", {
+    "a/b/index.html": `<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'"><script defer src="tarde.js"></script><script src="../comum/cedo.js?v=2"></script><link rel="stylesheet" href="e.css"></head><body><img id="i" src="p.png"><p id="t">x</p><script>window.solto = 1</script><script src="modulo.js" type="module"></script><script src="nao-e-da-entrega.js"></script><script src="../../../fora.js"></script><script src="https://exemplo.invalid/x.js"></script></body></html>`,
+    "a/b/tarde.js": "window.ordem.push('tarde', !!document.getElementById('t'));", "a/comum/cedo.js": "window.ordem = ['cedo', '</script><b>', '<!--'];\r\n", "a/b/e.css": "#t{color:rgb(1,2,3)}", "a/b/p.png": png, "a/b/modulo.js": "import { x } from './y.js'; window.mod = 1;" }, ["a/b/index.html"]);
+  assert.deepEqual(await f.evaluate(() => window.ordem), ["cedo", "</script><b>", "<!--", "tarde", true]); assert.equal(await f.evaluate(() => getComputedStyle(document.getElementById("t")).color), "rgb(1, 2, 3)"); assert.equal(await f.evaluate(() => document.getElementById("i").naturalWidth), 1);
+  assert.deepEqual(await f.evaluate(() => [typeof window.solto, typeof window.mod]), ["undefined", "undefined"], "a regra da página continua valendo para o que ela já bloqueava");
+  assert.match(await p.textContent("#entNota"), /^3 arquivo\(s\) desta página não carregam aqui \(modulo\.js, nao-e-da-entrega\.js, \.\.\/\.\.\/\.\.\/fora\.js\)/); assert.equal(lido.some((x) => /fora|nao-e/.test(x)), false); assert.deepEqual(p.erros, []); });

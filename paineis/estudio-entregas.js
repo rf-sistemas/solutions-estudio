@@ -2,6 +2,10 @@
    Antes: as abas liam sempre projetos.repo/index.html. O projeto "teste" aponta para o solutions-tests, que não tem index.html, e as
    entregas dele ficam no solutions-estudio: daí o "GitHub 404". Agora cada entrega é aberta no repositório, ramo e commit que o agente
    registrou na conclusão da ordem. Quem resolve é a função estudio-painel (entrega.ts); esta tela só manda projeto e ordem.
+   1.0.1 (D4, 30/12, testes do Renato: prévia do editor de vídeo): a página é aberta num quadro isolado, que não tem de onde buscar os arquivos dela.
+   Agora o CSS, o JavaScript e as imagens que fazem parte da MESMA entrega (mesmo commit, pela mesma leitura "entrega_arquivo") entram dentro
+   da página. O quadro continua isolado (só allow-scripts). Se a página tem regra de segurança (CSP) própria, ela é mantida e recebe só a soma
+   SHA-256 de cada arquivo embutido. Endereço de fora não é buscado, e o que não é da entrega é avisado na tela.
    Só leitura: não aprova, não publica, não grava nada. Sem este arquivo (ou com a função antiga) o Estúdio fica como era. */
 (function () {
   "use strict";
@@ -80,6 +84,56 @@
     return true;
   }
 
+  /* ---------- página com arquivos à parte (1.0.1) ---------- */
+  const MAX_JUNTOS = 40, SOLTOS = "script[src],link[rel~=stylesheet][href],img[src]", local = (u) => !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u);
+  const enderecoDe = (q) => (q.getAttribute(q.localName === "link" ? "href" : "src") || "").trim();
+  /** "editor/index.html" + "../a/b.js?v=2" → "a/b.js"; nulo se sair do repositório ou não der para ler */
+  function caminhoDe(pagina, u) {
+    try {
+      const partes = u.startsWith("/") ? [] : pagina.split("/").slice(0, -1);
+      for (const s of decodeURIComponent(u.replace(/[?#].*$/, "")).split("/")) { if (s === "..") { if (!partes.length) return null; partes.pop(); } else if (s && s !== ".") partes.push(s); }
+      return partes.join("/") || null;
+    } catch (_) { return null; }
+  }
+  async function soma(texto) { const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto))); return "'sha256-" + btoa(String.fromCharCode(...b)) + "'"; }
+  /** acrescenta uma fonte à regra da própria página; diretiva ausente herda default-src; sem nenhuma das duas, a página já permite */
+  function permitir(regra, diretiva, fonte) {
+    const ds = regra.split(";").map((s) => s.trim().split(/\s+/)).filter((s) => s[0]), acha = (n) => ds.find((s) => s[0].toLowerCase() === n);
+    let a = acha(diretiva + "-elem") || acha(diretiva); const base = acha("default-src");
+    if (!a) { if (!base) return regra; a = [diretiva, ...base.slice(1)]; ds.push(a); }
+    const tem = (re) => a.slice(1).some((s) => re.test(s));
+    // 'unsafe-inline' já permite; acrescentar uma soma o anularia para o resto da página. Só vale se não houver soma nem nonce, que já o anulam
+    if (a.includes(fonte) || (/^'sha256-/.test(fonte) && tem(/^'unsafe-inline'$/i) && !tem(/^'(nonce-|sha\d+-)/i))) return regra;
+    const novas = a.slice(1).filter((s) => !/^'none'$/i.test(s)).concat(fonte); a.length = 1; a.push(...novas);
+    return ds.map((s) => s.join(" ")).join("; ");
+  }
+  /** devolve { html, faltam }: o que é da entrega entra na página; o resto fica como está e é avisado */
+  async function montar(p, x, r, pagina, html) {
+    const doc = new DOMParser().parseFromString(html, "text/html"), soltos = [...doc.querySelectorAll(SOLTOS)].filter((q) => local(enderecoDe(q)));
+    if (!soltos.length) return { html, faltam: [] };
+    const daEntrega = new Set(r.arquivos.filter((a) => a.situacao !== "removed").map((a) => a.caminho)), lidos = new Map(), faltam = [], regras = [...doc.querySelectorAll('meta[http-equiv="Content-Security-Policy" i]')];
+    // D3: aqui a página é lida sem JavaScript; um <noscript> com imagem no cabeçalho empurra a regra para o corpo, onde o navegador a ignora. Ela volta para o começo do cabeçalho
+    regras.filter((m) => !doc.head.contains(m)).reverse().forEach((m) => doc.head.prepend(m));
+    const liberar = (dir, fonte) => regras.forEach((m) => m.setAttribute("content", permitir(m.getAttribute("content") || "", dir, fonte)));
+    const temBase = !!doc.querySelector("base[href]");
+    for (const q of soltos) { const c = temBase ? null : caminhoDe(pagina, enderecoDe(q)); if (c && daEntrega.has(c) && lidos.size < MAX_JUNTOS) lidos.set(c, null); }
+    await Promise.all([...lidos.keys()].map(async (c) => { try { lidos.set(c, await ler(p.id, x.ordem, c)); } catch (_) { /* fica como falta */ } }));
+    const adiados = [];
+    for (const q of soltos) {
+      const u = enderecoDe(q), a = temBase ? null : lidos.get(caminhoDe(pagina, u)), txt = a && typeof a.conteudo === "string" ? a.conteudo.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") : null;
+      if (q.localName === "img" && a && a.base64) { q.setAttribute("src", `data:${a.mime};base64,${a.base64}`); q.removeAttribute("srcset"); liberar("img-src", "data:"); continue; }
+      // módulo com import de outro arquivo não funciona embutido: fica avisado, em vez de falhar calado
+      if (txt === null || q.localName === "img" || (q.localName === "script" && /^module$/i.test(q.type) && /(^|[\s;}])(import|export)\b(?:[^\n]*|[\w$*{},\s]*\bfrom\s*)["']\.{0,2}\//.test(txt))) { faltam.push(u); continue; }
+      const n = doc.createElement(q.localName === "script" ? "script" : "style");
+      for (const at of [...q.attributes]) if (!/^(src|href|rel|defer|async|integrity|crossorigin|as|referrerpolicy)$/i.test(at.name) && !(n.localName === "style" && /^type$/i.test(at.name))) n.setAttribute(at.name, at.value);
+      n.textContent = n.localName === "script" ? txt.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "\\x3c!--") : txt.replace(/<\/(style)/gi, "<\\/$1");
+      liberar(n.localName + "-src", await soma(n.textContent));
+      if (q.localName === "script" && q.hasAttribute("defer") && !/^module$/i.test(q.type)) { q.remove(); adiados.push(n); } else q.replaceWith(n);
+    }
+    adiados.forEach((n) => doc.body.appendChild(n));   // defer = depois de a página ser lida, na ordem
+    return { html: (doc.doctype ? "<!doctype html>\n" : "") + doc.documentElement.outerHTML, faltam };
+  }
+
   async function previa(d, p, x, r, aqui) {
     if (!r.previas.length) { d.innerHTML = origem(x) + avisos(r) + `<div class="vazio">Esta entrega não tem página HTML. Veja as abas Código e Arquivos.</div>`; return; }
     const k = p.id + " " + x.ordem, c = r.previas.includes(pagina.get(k)) ? pagina.get(k) : r.previas[0];
@@ -89,12 +143,11 @@
     if (el("entPag")) el("entPag").onchange = (ev) => { pagina.set(k, ev.target.value); desenharAba(); };
     try {
       const a = await ler(p.id, x.ordem, c); if (!aqui()) return;
+      const { html, faltam } = await montar(p, x, r, c, a.conteudo); if (!aqui()) return;
       const f = document.createElement("iframe"); f.title = "Prévia da entrega " + x.ordem;
       f.setAttribute("sandbox", "allow-scripts");   // sem allow-same-origin: a página da entrega não alcança a sessão nem os dados do Estúdio
-      f.srcdoc = a.conteudo; el("pvArea").replaceChildren(f);
-      const soltos = [...new DOMParser().parseFromString(a.conteudo, "text/html").querySelectorAll("script[src],link[rel~=stylesheet][href],img[src]")]
-        .map((q) => q.getAttribute("src") || q.getAttribute("href")).filter((u) => !/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u));
-      if (soltos.length) el("entNota").innerHTML = `<div class="ent-aviso">Esta página usa ${soltos.length} arquivo(s) à parte (${esc(soltos.slice(0, 3).join(", "))}${soltos.length > 3 ? "…" : ""}), que não carregam aqui. Ela pode aparecer incompleta.</div>`;
+      f.srcdoc = html; el("pvArea").replaceChildren(f);
+      if (faltam.length) el("entNota").innerHTML = `<div class="ent-aviso">${faltam.length} arquivo(s) desta página não carregam aqui (${esc(faltam.slice(0, 3).join(", "))}${faltam.length > 3 ? "…" : ""}). Ela pode aparecer incompleta.</div>`;
     } catch (e) { if (aqui()) el("pvArea").innerHTML = falha(e); }
   }
 
@@ -136,5 +189,5 @@
     }));
   }
 
-  window.EstudioEntregas = { versao: "1.0.0", desenhar, arquivos };
+  window.EstudioEntregas = { versao: "1.0.1", desenhar, arquivos };
 })();

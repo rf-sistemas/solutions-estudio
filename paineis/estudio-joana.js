@@ -33,7 +33,7 @@
     const fio = document.getElementById("fio");
     if (!fio || fio.querySelector(`[data-joana-id="${CSS.escape(m.id)}"]`)) return null;
     const d = bolha("joana", m.texto, { cls: "joana", rota: m.protocolo });   // bolha() do Estúdio: o texto passa por esc()
-    d.dataset.joanaId = m.id; d.dataset.origem = "joana";
+    d.dataset.joanaId = m.id; d.dataset.origem = "joana"; if (m.em) d.dataset.em = m.em;
     return d;
   }
   /** lê as novidades do projeto aberto (só o que a Joana/Maestro escreveram) e desenha as que faltam */
