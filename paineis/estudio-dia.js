@@ -70,7 +70,7 @@
     return { ms, texto, nivel: ms >= DIA_MS ? "atraso" : ms >= ATENCAO_MS ? "atencao" : "normal" };
   }
   /* tipos de evento do D4 (estudio_joana.eventos): o que é falha, o que é progresso e o que fecha uma entrega */
-  const APROVA = ["aprovacao", "publicacao"];   // motivos do registro de homologação que são aprovação; os outros são alertas
+  const APROVA = ["aprovacao", "publicacao", "impedimento"];   // motivos do registro que esperam uma resposta dele; os outros são alertas. "impedimento" só nasce quando a Joana pede uma decisão ao Renato (pts_hml_joana: "Joana pede: …")
   const EV_FALHA = ["impedimento", "motor_recusado", "vinculo_recusado"];
   const EV_PROGRESSO = ["encaminhado", "andamento", "entrega", "resposta_joana", "revisao", "aprovado", "aprovacao_visual", "motor_autorizado", "motor_uso"];
   const EV_FECHA_ENTREGA = ["aprovado", "aprovacao_visual", "correcao_solicitada", "revisao"];
@@ -235,8 +235,8 @@
     const recentes = peds.filter((p) => p.etapa === 5 || p.status === "publicado").slice(0, 3).map((p) => ({ ...p, nome: nome(p.projeto), codigo: cod(p.projeto) }));
     const joana = novasDaJoana(projs);
     // a mensagem que acabou de sair fica guardada até o servidor confirmar: isso é envio no caminho, não falha. Parado = 30 s sem confirmação, ou falta anexar de novo
-    const envios = (F.envios() || []).filter((x) => x.precisa_anexar || !(Date.now() - Date.parse(x.em) < ENVIO_PARADO_MS)).map((x) => ({ ...x, nome: nome(x.projeto) }));
-    // 2.7.0 (Renato, tablet, 30/12): no registro de homologação, "Agente parado", limites e impedimentos são alertas, não aprovações
+    const envios = (F.envios() || []).filter((x) => x.precisa_anexar || !(Math.abs(Date.now() - Date.parse(x.em)) < ENVIO_PARADO_MS)).map((x) => ({ ...x, nome: nome(x.projeto) }));
+    // 2.7.0 (Renato, tablet, 30/12): no registro de homologação, "Agente parado" e limites são alertas, não aprovações
     const registro = F.decisoes() || [], decisoes = registro.filter((d) => APROVA.includes(d.motivo)), alertas = registro.filter((d) => !APROVA.includes(d.motivo));
     let canal; try { canal = (await F.canal()) || classificar({ disponivel: false }); } catch (_) { canal = classificar({ disponivel: false, motivo: "estado do canal ilegível" }); }
     const agora = Date.now(), ms = (t) => (espera(t, agora) || { ms: -1 }).ms, maisAntigo = (k) => (a, b) => ms(b[k]) - ms(a[k]);
@@ -362,8 +362,8 @@
       + `<span class="ed-r ${d.maior ? "ed-" + d.maior.nivel : ""}" data-k="espera">${d.maior ? `Maior espera <b>${esc(d.maior.texto)}</b>` : "Sem espera registrada"}</span></div>`;
     const ap = d.entregas.map((x) => item({ titulo: `${esc(x.nome)} · ${esc(x.protocolo)}`, sub: `Entrega registrada pela equipe, aguardando sua aprovação ${pilula(x.aprovacao_desde, "esperando")}`, acao: "joana:" + x.projeto, rotulo: "Abrir conversa", cls: "ed-entrega" })).join("")
       + d.aprovar.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: esc(p.titulo), acao: "previa:" + p.projeto, rotulo: "Ver prévia e aprovar", estilo: "v" })).join("")
-      + (d.decisoes.length ? item({ titulo: `${plural(d.decisoes.length, "entrega", "entregas")} no registro de homologação`, sub: d.decisoes.slice(0, 2).map((x) => esc(x.titulo)).join(" · "), acao: "ir:aprovacoes", rotulo: "Abrir Aprovações" }) : "");
-    const al = d.alertas.length ? item({ titulo: porMotivo(d.alertas), sub: "Trabalhos que pararam ou bateram num limite. Não são aprovações. Mais recentes: " + d.alertas.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 2).map((x) => esc(x.titulo || x.tarefa)).join(" · "), acao: "ir:aprovacoes", rotulo: "Ver a lista", cls: "ed-alerta" }) : "";
+      + (d.decisoes.length ? item({ titulo: `${plural(d.decisoes.length, "item", "itens")} no registro de homologação`, sub: d.decisoes.slice(0, 2).map((x) => esc(x.titulo)).join(" · "), acao: "ir:aprovacoes", rotulo: "Abrir Aprovações" }) : "");
+    const al = d.alertas.length ? item({ titulo: porMotivo(d.alertas), sub: "Trabalhos que pararam ou bateram num limite. Não são aprovações; alguns esperam você liberar ou cancelar. Mais recentes: " + d.alertas.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 2).map((x) => esc(x.titulo || x.tarefa)).join(" · "), acao: "ir:aprovacoes", rotulo: "Ver a lista", cls: "ed-alerta" }) : "";
     const jo = d.joana.slice(0, 6).map((m) => item({ titulo: `${esc(m.nome)}${m.protocolo ? ` · ${esc(m.protocolo)}` : ""}`, sub: esc(String(m.texto).slice(0, 140)) + (String(m.texto).length > 140 ? "…" : "") + (m.em ? ` <i>${esc(quando(m.em))}</i>` : ""), acao: "joana:" + m.projeto, rotulo: "Abrir conversa" })).join("");
     const disp = F.joanaDisponivel(), cn = d.canal;
     const passo = (ok, txt) => `<span class="ed-passo ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${txt}</span>`;

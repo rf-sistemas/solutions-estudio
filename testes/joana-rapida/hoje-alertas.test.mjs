@@ -8,7 +8,7 @@ fs.writeFileSync(arq, orig.slice(0, fim).replace(raizTxt, JSON.stringify(RAIZ)) 
 const { aparelho, aba, quieto, projeto, pronta, foto } = await import(pathToFileURL(arq).href); fs.rmSync(tmp, { recursive: true });
 const P = "DEM-20261229-HOJE0001", ev = (seq, tipo, autor, texto, em, prot = P) => ({ prot, seq, tipo, autor, por: autor === "joana" ? "joana" : "Renato", texto, em });
 const dec = (n, motivo, de = 100) => Array.from({ length: n }, (_, i) => ({ id: de + i, tarefa: "TSK-20261230-FICT" + (de + i), motivo, titulo: `Trabalho de exemplo ${de + i}` }));
-/** o caso real das 20h16: 1 pedido e 4 entregas para aprovar, 26 + 1 + 1 alertas, 2 avisos dos desenvolvedores */
+/** o caso real das 20h16: 1 pedido e 4 entregas para aprovar, 26 + 1 alertas e 1 pedido da Joana, 2 avisos dos desenvolvedores */
 const REAL = [...dec(4, "aprovacao", 10), ...dec(26, "agente_parado", 100), ...dec(1, "impedimento", 200), ...dec(1, "limite_tentativas", 210)];
 async function preparar(p, { decisoes = [], avisos = 0, pedidos = 0 } = {}) {
   await p.evaluate(({ decisoes, avisos, pedidos }) => {
@@ -20,13 +20,13 @@ async function preparar(p, { decisoes = [], avisos = 0, pedidos = 0 } = {}) {
 const ve = (p) => p.evaluate(() => { const n = document.getElementById("edHojeN"); return { botao: n.hidden ? 0 : Number(n.textContent), faixa: (document.getElementById("edFaixa")?.textContent || "").replace(/\s*Ver$/, "").trim() }; });
 const soma = (faixa) => faixa.replace("Hoje:", "").split(" · ").filter((x) => /aprovar|alerta|falha|aviso/.test(x)).reduce((n, x) => n + Number(x.trim().match(/^\d+/)[0]), 0);
 
-for (const tela of ["tablet-paisagem", "tablet-retrato", "notebook-1366"]) test(`HA-01 ${tela}: o caso das 20h16 separa 5 aprovações, 28 alertas e 2 avisos; a faixa soma o mesmo que o botão`, async () => {
+for (const tela of ["tablet-paisagem", "tablet-retrato", "notebook-1366"]) test(`HA-01 ${tela}: o caso das 20h16 separa 6 pedidos a ele, 27 alertas e 2 avisos; a faixa soma o mesmo que o botão`, async () => {
   const { c } = await aparelho(tela), { p, erros } = await aba(c); await quieto(p, 12); await preparar(p, { decisoes: [...REAL, { id: 999, tarefa: "T", motivo: "agente_parado", titulo: "teste técnico" }], avisos: 2, pedidos: 1 });
-  const v = await ve(p); assert.deepEqual(v, { botao: 35, faixa: "Hoje: 5 para aprovar · 28 alertas · 2 avisos" }); assert.equal(soma(v.faixa), v.botao); await foto(p, "faixa-" + tela);
-  await p.evaluate(() => EstudioDia.abrir()); await p.waitForTimeout(400); assert.match(await p.innerText("#edSub"), /^5 itens precisam de você · 28 alertas · 2 avisos/);
+  const v = await ve(p); assert.deepEqual(v, { botao: 35, faixa: "Hoje: 6 para aprovar · 27 alertas · 2 avisos" }); assert.equal(soma(v.faixa), v.botao); await foto(p, "faixa-" + tela);
+  await p.evaluate(() => EstudioDia.abrir()); await p.waitForTimeout(400); assert.match(await p.innerText("#edSub"), /^6 itens precisam de você · 27 alertas · 2 avisos/);
   const blocos = await p.evaluate(() => [...document.querySelectorAll("#edCorpo .ed-bloco")].map((b) => [b.querySelector("h3").firstChild.textContent.trim(), b.querySelector("h3 .ed-q")?.textContent || "", b.innerText]));
-  assert.deepEqual(blocos.slice(0, 2).map((b) => b.slice(0, 2)), [["Precisa de você", "5"], ["Alertas dos trabalhos", "28"]]); assert.equal(blocos.find((b) => b[0] === "Avisos de exemplo")[1], "2");
-  assert.match(blocos[1][2], /26 agente parado · 1 impedimento · 1 limite de tentativas/i); assert.match(blocos[1][2], /Não são aprovações/); assert.match(blocos[0][2], /4 entregas no registro de homologação/);
+  assert.deepEqual(blocos.slice(0, 2).map((b) => b.slice(0, 2)), [["Precisa de você", "6"], ["Alertas dos trabalhos", "27"]]); assert.equal(blocos.find((b) => b[0] === "Avisos de exemplo")[1], "2");
+  assert.match(blocos[1][2], /26 agente parado · 1 limite de tentativas/i); assert.match(blocos[1][2], /Não são aprovações/); assert.match(blocos[0][2], /5 itens no registro de homologação/);
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#edResumo .ed-r")].map((x) => [x.dataset.k, x.scrollWidth <= x.clientWidth])), [["aguardando", true], ["falhas", true], ["aprovacoes", true], ["alertas", true], ["espera", true]]);
   await foto(p, "hoje-" + tela); await p.locator('#edCorpo .ed-alerta [data-acao="ir:aprovacoes"]').click(); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => E.vista), "aprovacoes");
   assert.deepEqual(erros, []); await c.close();
