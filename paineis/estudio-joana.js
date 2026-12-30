@@ -28,12 +28,19 @@
   const pessoa = () => g(() => (sessao.user && sessao.user.id) || sub(sessao.access_token), null);   // o mesmo critério do encaixe do D8
   const chave = (p) => (pessoa() || "sessao") + "|" + p;
   let ocupado = false;
+  /* D4 (30/12): aviso da rotina, em português, para a pessoa ler. "espera": algo está esperando e pode depender dela; "parado": precisa da decisão dela.
+   * O título e a cor são só do CSS: o texto registrado, o copiar e o histórico não mudam. */
+  const AVISOS = ["espera", "parado"];
+  const estilo = document.createElement("style");
+  estilo.textContent = `#fio>.m.joana[data-aviso]{background:#fff8e6;border-color:#e0a100;border-left-width:4px}#fio>.m.joana[data-aviso=parado]{background:#fdeeee;border-color:#c62828}
+#fio>.m.joana[data-aviso]>.corpo::before{content:"Trabalho esperando";display:block;font-weight:700;margin-bottom:4px;color:#7a5200}#fio>.m.joana[data-aviso=parado]>.corpo::before{content:"Trabalho parado: precisa da sua decisão";color:#b01c1c}`;
+  document.head.appendChild(estilo);
 
   function desenhar(m) {
     const fio = document.getElementById("fio");
     if (!fio || fio.querySelector(`[data-joana-id="${CSS.escape(m.id)}"]`)) return null;
     const d = bolha("joana", m.texto, { cls: "joana", rota: m.protocolo });   // bolha() do Estúdio: o texto passa por esc()
-    d.dataset.joanaId = m.id; d.dataset.origem = "joana"; if (m.em) d.dataset.em = m.em;
+    d.dataset.joanaId = m.id; d.dataset.origem = "joana"; if (m.em) d.dataset.em = m.em; if (AVISOS.includes(m.aviso)) d.dataset.aviso = m.aviso;
     return d;
   }
   /** lê as novidades do projeto aberto (só o que a Joana/Maestro escreveram) e desenha as que faltam */
@@ -51,7 +58,7 @@
         // CJ-4 (D5): trecho da resposta e confirmação de recebimento não são resposta: a conversa do D5 mostra como estado, não como bolha
         const natureza = String(m.natureza || (m.dados && m.dados.natureza) || "");
         if (natureza === "trecho" || natureza === "recebimento" || m.tipo === "recebimento_confirmado") continue;
-        const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || "") };
+        const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || ""), ...(AVISOS.includes(m.aviso) ? { aviso: m.aviso } : {}) };
         ja.lista.push(x); ids.add(x.id); entraram.push(x);
         if (!ja.ate || Date.parse(x.em) > Date.parse(ja.ate)) ja.ate = x.em;
       }

@@ -255,9 +255,12 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
         // v5.5 · item 1: mensagem automática (confirmação técnica, de banco antigo) nunca vira mensagem na conversa
         if (e.tipo === "recebimento_confirmado") continue;
         if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
-        const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
+        // D4 (30/12): "aviso" (espera | parado) = texto escrito para a pessoa ler; vai inteiro e sem o rótulo. Sem o campo, como sempre
+        const aviso = e.tipo === "andamento" && (e.aviso === "espera" || e.aviso === "parado") ? e.aviso : null;
+        const texto = e.tipo === "resposta_joana" || aviso ? e.texto || "" : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
         out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
           ...(e.responde_a != null ? { responde_a: Number(e.responde_a) } : {}),   // RC2 · A-5: a qual mensagem a Joana respondeu
+          ...(aviso ? { aviso } : {}),
           natureza: e.tipo === "resposta_joana" ? "resposta_definitiva" : "retorno_do_fluxo", definitiva: e.tipo === "resposta_joana" });
       }
     }
