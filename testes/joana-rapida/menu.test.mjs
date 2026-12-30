@@ -140,3 +140,36 @@ test("MN-13 mostrar excluídas: só aparece quando há alguma nesta conversa; tr
   await item(p, "Mostrar as 2"); await quieto(p, 4); assert.deepEqual(await p.evaluate(() => EstudioMenu.ocultas()), ["DEM-20261229-OUTRA001#9"], "mexeu na de outra conversa");
   await segurar(p, msg(p, "Nada foi publicado")); assert.equal((await itens(p)).length, 3); assert.deepEqual(erros, []); await c.close();
 });
+
+/** o que recebeu evento fora do menu e das janelas dele durante o toque */
+const vigiar = (p) => p.evaluate(() => { window.__v = []; for (const t of ["mousedown", "mouseup", "click", "focusin"]) window.addEventListener(t, (e) => { if (e.isTrusted && !e.target.closest?.("#mnFundo,#mnCaixa,#mnDesfazer")) __v.push(t + " " + (e.target.id || e.target.className || e.target.tagName)); }, true); });
+const vistos = (p) => p.evaluate(() => __v.splice(0));
+const tocar = async (p, loc) => { const b = await loc.boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(350); };
+
+test("MN-14 tocar fora fecha e não aciona o que está embaixo: Enviar com rascunho, outro projeto, botão na conversa e caixa de texto (achado do D8)", async () => {
+  const { c, p, d4, erros } = await abrir(), m = msg(p, "aniversários de exemplo"); await p.fill("#txt", "rascunho que não pode sair"); await p.evaluate(() => { document.activeElement.blur(); const b = document.createElement("button"); b.id = "bConversa"; b.textContent = "linha"; b.onclick = () => (window.__linha = 1); document.getElementById("fio").append(b); });
+  await vigiar(p); for (const [nome, alvo] of [["Enviar", "#btEnv"], ["outro projeto", '#listaProj [data-p="outro"]'], ["botão na conversa", "#bConversa"], ["caixa de texto", "#txt"]]) {
+    await segurar(p, m); assert.equal(await p.locator(".mn-menu").count(), 1, nome); await vistos(p); await tocar(p, p.locator(alvo));
+    assert.equal(await p.locator(".mn-menu").count(), 0, nome + ": não fechou"); assert.deepEqual(await vistos(p), [], nome + ": o toque passou para o que está embaixo");
+  }
+  assert.equal(d4.posts.length, 0); assert.equal(await p.inputValue("#txt"), "rascunho que não pode sair"); assert.equal(await p.evaluate(() => E.projeto.id), "teste"); assert.equal(await p.evaluate(() => window.__linha), undefined);
+  await tocar(p, p.locator("#bConversa")); assert.equal(await p.evaluate(() => window.__linha), 1, "o toque seguinte tem de valer"); assert.deepEqual(erros, []); await c.close();
+});
+
+test("MN-15 janelas e opções: tocar fora, Cancelar, Fechar, Excluir e Mostrar também não acionam o que está embaixo", async () => {
+  const { c, p, d4, erros } = await abrir("tablet-paisagem", { responder: false }), m = msg(p, "aniversários de exemplo"); await p.fill("#txt", "rascunho"); await p.evaluate(() => document.activeElement.blur()); await vigiar(p);
+  const limpo = async (nome) => { assert.deepEqual((await vistos(p)).filter((x) => !x.startsWith("focusin")), [], nome); assert.equal(await p.locator("#mnCaixa,#mnFundo").count(), 0, nome + ": não fechou"); };
+  const opcao = async (t) => { await segurar(p, m); await vistos(p); await tocar(p, p.locator(".mn-item", { hasText: t })); };
+  for (const t of ["Selecionar texto", "Excluir mensagem"]) { await opcao(t); assert.equal(await p.locator("#mnCaixa").count(), 1); await tocar(p, p.locator("#btEnv")); await limpo(t + ", fora"); }
+  await opcao("Selecionar texto"); await tocar(p, p.locator(".mn-janela button", { hasText: "Fechar" })); await limpo("Fechar"); await opcao("Excluir mensagem"); await tocar(p, p.locator(".mn-janela button", { hasText: "Cancelar" })); await limpo("Cancelar");
+  await segurar(p, msg(p, "me avise por aqui")); await vistos(p); await tocar(p, p.locator(".mn-excluir")); await tocar(p, p.locator(".mn-perigo")); await limpo("Excluir"); await quieto(p, 3); await opcao("Mostrar a excluída"); await limpo("Mostrar"); await quieto(p, 4);
+  assert.equal(d4.posts.length, 0); assert.deepEqual(erros, []); await c.close();
+});
+
+test("MN-16 notebook: clicar fora e botão direito fora fecham sem acionar; arrastar a seleção para fora não fecha a janela do texto", async () => {
+  const { c, p, d4, erros } = await abrir("notebook-1366"), m = msg(p, "Nada foi publicado"), centro = async (s) => { const b = await p.locator(s).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  await p.fill("#txt", "rascunho"); for (const button of ["left", "right"]) { await m.click({ button: "right" }); await p.mouse.click(...(await centro("#btEnv")), { button }); assert.equal(await p.locator(".mn-menu").count(), 0, button); }
+  await m.click({ button: "right" }); await item(p, "Selecionar texto"); const b = await p.locator(".mn-texto").boundingBox(); await p.mouse.move(b.x + 20, b.y + 25); await p.mouse.down(); await p.mouse.move(b.x + b.width + 120, b.y + 25, { steps: 6 }); await p.mouse.up();
+  assert.equal(await p.locator(".mn-texto").count(), 1, "arrastar a seleção para fora fechou a janela"); assert.ok((await p.evaluate(() => getSelection().toString())).length > 10);
+  await p.mouse.click(...(await centro("#btEnv"))); assert.equal(await p.locator("#mnCaixa").count(), 0); assert.equal(d4.posts.length, 0); assert.deepEqual(erros, []); await c.close();
+});

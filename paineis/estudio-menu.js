@@ -119,7 +119,7 @@
       if (e.key === "Escape") { e.stopPropagation(); fechar(); }
       if (e.key === "Tab") { const l = [...cx.querySelectorAll("button,[tabindex]")], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
     };
-    f.onclick = (e) => { if (e.target === f) fechar(); }; document.addEventListener("keydown", tecla, true);
+    let fora = false; f.onpointerdown = (e) => { fora = e.target === f; }; f.onclick = (e) => { if (e.target === f && fora) fechar(); };   // arrastar a seleção do texto até fora não fecha document.addEventListener("keydown", tecla, true);
     cx.append(el("h3", "", titulo)); const foco = montar(cx, fechar); f.append(cx); document.body.append(f); foco?.focus();
   }
   function selecionar(m) {
@@ -145,7 +145,9 @@
     aberto = { m, fundo, antes: document.activeElement }; m.classList.add("mn-alvo"); fundo.append(menu); document.body.append(fundo);
     const r = menu.getBoundingClientRect(), limite = (v, tam, max) => Math.max(8, Math.min(v, max - tam - 8));
     menu.style.left = limite(x, r.width, innerWidth) + "px"; menu.style.top = limite(y + 8 + r.height > innerHeight ? y - r.height - 8 : y + 8, r.height, innerHeight) + "px";
-    fundo.onpointerdown = (e) => { if (e.target === fundo) { e.preventDefault(); fecharMenu(true); } }; fundo.oncontextmenu = (e) => e.preventDefault();
+    // fecha no clique, o último evento do toque: fechando no pointerdown, o clique do mesmo toque caía no que estava embaixo (D8, 30/12)
+    fundo.onclick = (e) => { if (e.target === fundo) fecharMenu(true); };
+    fundo.oncontextmenu = (e) => { e.preventDefault(); if (e.target === fundo && e.pointerType === "mouse") fecharMenu(true); };
     menu.onkeydown = (e) => {
       const l = [...menu.children], i = l.indexOf(document.activeElement), vai = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1 }[e.key];
       if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); fecharMenu(true); } else if (vai !== undefined) { e.preventDefault(); l.at(vai % l.length).focus(); }
