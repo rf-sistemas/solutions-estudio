@@ -7,7 +7,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url)), RAIZ = resolve(AQUI, "..")
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".webm": "video/webm" };
 let nav, srv, srv2, base, fora, tmp;
 const servir = (cors) => new Promise((ok) => { const s = createServer(async (q, r) => {
-  const u = new URL(q.url, "http://x"), c = resolve(RAIZ, "." + decodeURIComponent(u.pathname)); if (!c.startsWith(RAIZ)) return r.writeHead(400).end();
+  const u = new URL(q.url, "http://x"), c = resolve(RAIZ, "." + (/%(?:25)?\.webm$/.test(u.pathname) ? "/testes/cores.webm" : decodeURIComponent(u.pathname))); if (!c.startsWith(RAIZ)) return r.writeHead(400).end();
   try { const b = await readFile(c), h = { "content-type": TIPOS[extname(c)] || "application/octet-stream", "accept-ranges": "bytes", ...(cors || u.searchParams.has("cors") ? { "access-control-allow-origin": "*" } : {}) }, m = /bytes=(\d+)-(\d*)/.exec(q.headers.range || "");
     if (m) { const i = +m[1], f = m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; r.writeHead(206, { ...h, "content-range": `bytes ${i}-${f}/${b.length}`, "content-length": f - i + 1 }); r.end(b.subarray(i, f + 1)); } else { r.writeHead(200, h); r.end(b); } } catch { r.writeHead(404).end(); } });
   s.listen(0, "127.0.0.1", () => ok(s)); });
@@ -90,6 +90,11 @@ test("T-08 link direto: com permissão do site exporta; sem permissão toca, mas
   await usar(fora + "/testes/cores.webm?cors=1"); assert.equal(await p.isEnabled("#btExportar"), true); await selecao(p, 0, 1); await acao(p, "manter"); const x = await exportar(p); assert.equal(nomeCor((await examinar(p, x.c, [0.5])).cores[0]), "R");
   await usar(fora + "/testes/cores.webm"); assert.equal(await p.isDisabled("#btExportar"), true); assert.equal(await p.isDisabled("#btImagem"), true); assert.match(await p.textContent("#motivo"), /baixe o vídeo/); await acao(p, "tocar"); await p.waitForFunction(() => EditorVideo.agora() > 0.3); await acao(p, "tocar");
   await p.fill("#link", "https://vimeo.com/123"); await p.press("#link", "Enter"); assert.match(await p.textContent("#aviso"), /Vimeo/); await p.fill("#link", fora + "/nada.mp4"); await p.press("#link", "Enter"); await p.waitForFunction(() => /não abriu como vídeo/.test(document.getElementById("aviso").textContent)); await fim(p);
+});
+test("T-16 link com % no nome (solto ou codificado) abre, sai do 'Abrindo o link…' e exporta com nome válido", async () => {
+  const p = await abrir({ arquivo: null }); for (const [arq, nome] of [["100%.webm", "100%.webm"], ["100%25.webm", "100%.webm"], ["promo%C3%A7%C3%A3o%20100%.webm", "promo%C3%A7%C3%A3o%20100%.webm"]]) {
+    const u = `${fora}/${arq}?cors`; await p.fill("#link", u); await p.press("#link", "Enter"); await p.waitForFunction((u) => EditorVideo.S.fonte && EditorVideo.S.fonte.url === u, u); assert.equal(await p.evaluate(() => EditorVideo.S.fonte.nome), nome); assert.doesNotMatch(await p.textContent("#aviso"), /Abrindo/); }
+  await selecao(p, 1, 5.5); await acao(p, "retirar"); const x = await exportar(p); assert.match(x.nome, /^[a-z0-9-]+-editado-\d{8}-\d{4}\.(webm|mp4)$/); await fim(p);
 });
 test("T-09 YouTube (player SIMULADO com o mesmo protocolo): toca, anda, corta, congela e marca; exportar fica bloqueado", async () => {
   const p = await abrir({ arquivo: null }); await p.route("https://www.youtube-nocookie.com/**", (r) => r.fulfill({ contentType: "text/html", body: `<body style="background:#234"><script>let t=0,s=-1,a=0;const at=()=>s===1?t+(performance.now()-a)/1000:t,m=(i)=>parent.postMessage(JSON.stringify({event:"infoDelivery",info:i}),"*");onmessage=(e)=>{const d=JSON.parse(e.data);if(d.event==="listening")m({duration:20,currentTime:0,playerState:5});if(d.func==="playVideo"){a=performance.now();s=1;m({playerState:1})}if(d.func==="pauseVideo"){t=at();s=2;m({playerState:2,currentTime:t})}if(d.func==="seekTo"){t=d.args[0];a=performance.now();m({currentTime:t})}};setInterval(()=>s===1&&m({currentTime:at()}),250)</script>` }));

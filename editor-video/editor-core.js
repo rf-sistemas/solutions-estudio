@@ -167,6 +167,8 @@
     const p = String(s).trim().replace(",", ".").split(":"); if (!p.length || p.length > 3 || p.some((x, i) => !(i === p.length - 1 ? /^\d+(\.\d+)?$/ : /^\d+$/).test(x))) return null;
     return p.reduce((a, x) => a * 60 + Number(x), 0);
   }
+  // nome do arquivo no fim do link; "%" solto (100%.webm) não é código válido: fica o nome como veio, sem travar a abertura
+  const nomeDoLink = (url) => { let n = ""; try { n = new URL(url).pathname.split("/").pop(); n = decodeURIComponent(n); } catch { /* mantém o nome sem decodificar */ } return (n || "video").slice(0, 200); };
   const nomeArquivo = (s) => (String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60)) || "video";
 
   // ---- WebM do navegador sai sem a duração no cabeçalho (o player mostra tempo infinito): escreve a duração ----
@@ -194,7 +196,7 @@
     return r;
   }
 
-  const API = { EPS, MIN, TIPOS, LIMITES, lim, novoId, vazio, unir, mantidos, retirar, manterSo, corteEm, roteiro, duracaoRoteiro, avaliar, ativa, desenhar, desenharMarca, caixa, acertou, acharMarca, mover, interpretarLink, limpar, lerProjeto, gravarProjeto, relogio, lerTempo, nomeArquivo, duracaoWebm };
+  const API = { EPS, MIN, TIPOS, LIMITES, lim, novoId, vazio, unir, mantidos, retirar, manterSo, corteEm, roteiro, duracaoRoteiro, avaliar, ativa, desenhar, desenharMarca, caixa, acertou, acharMarca, mover, interpretarLink, limpar, lerProjeto, gravarProjeto, relogio, lerTempo, nomeDoLink, nomeArquivo, duracaoWebm };
   raiz.EditorVideoCore = API;
   if (typeof module === "object" && module.exports) module.exports = API;
 })(typeof window === "object" ? window : globalThis);

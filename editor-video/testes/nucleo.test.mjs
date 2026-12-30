@@ -72,3 +72,6 @@ test("N-11 duração no WebM: insere quando falta, preenche quando é zero, não
   const z = C.duracaoWebm(seg([...info, 0x44, 0x89, 0x84, 0, 0, 0, 0]), 1500); assert.equal(new DataView(z.buffer).getFloat32(Buffer.from(z).indexOf(Buffer.from([0x44, 0x89])) + 3), 1500);
   const mp4 = Uint8Array.from([0, 0, 0, 24, 102, 116, 121, 112]); assert.equal(C.duracaoWebm(mp4, 1), mp4);
 });
+test("N-12 nome do arquivo no link: % solto, codificado, vazio e longo", () => {
+  const n = (x) => C.nomeDoLink("https://a.com/" + x); assert.equal(n("100%.webm"), "100%.webm"); assert.equal(n("100%25.webm"), "100%.webm"); assert.equal(n("a%20b%C3%A7.mp4"), "a bç.mp4"); assert.equal(n("%E0%A4%A.mp4"), "%E0%A4%A.mp4"); assert.equal(n("50%/v.mp4"), "v.mp4"); assert.equal(n(""), "video"); assert.equal(n("x".repeat(300)).length, 200);
+});

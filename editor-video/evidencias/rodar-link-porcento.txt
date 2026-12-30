@@ -1,0 +1,46 @@
+em dia
+✔ N-01 cortes sobrepostos ou encostados viram um só e respeitam o tamanho do vídeo (1.320212ms)
+✔ N-02 retirar e manter só a seleção (0.458217ms)
+✔ N-03 roteiro: cortes, congelados e trecho; congelado dentro do corte não entra; na borda entra uma vez só (0.343459ms)
+✔ N-04 prévia: segue, pula o corte, congela uma vez e termina quando o fim foi cortado (0.18851ms)
+✔ N-05 marca aparece só no seu tempo; a do congelado (início = fim) aparece naquele instante (0.160433ms)
+✔ N-06 acertar a marca: borda do retângulo e da elipse, traço, seta e texto; a de cima ganha (0.583661ms)
+✔ N-07 mover não deixa a marca sair do quadro nem muda a forma (0.168904ms)
+✔ N-08 links: YouTube em todos os formatos, vídeo direto, e recusas explicadas (1.035827ms)
+✔ N-09 projeto: vai e volta igual; arquivo estranho é recusado; campo inválido é descartado (1.220251ms)
+✔ N-10 tempo e nome de arquivo (0.599223ms)
+✔ N-11 duração no WebM: insere quando falta, preenche quando é zero, não toca no que não conhece (0.73296ms)
+✔ N-12 nome do arquivo no link: % solto, codificado, vazio e longo (0.161888ms)
+▶ tela
+  ✔ T-01 abre o arquivo, toca, pausa, anda 5 s e um quadro; nada sai do aparelho (1494.24349ms)
+  ✔ T-02 a prévia pula o corte e para na imagem congelada; sem 'Com a edição' toca o original (6722.558266ms)
+  ✔ T-03 as 7 ferramentas desenham; mover, alça, cor, tempo, apagar, desfazer e refazer (2448.438899ms)
+  ✔ T-04 exporta o vídeo com corte, congelado e marcas: ordem das cores, duração, som e desenho conferidos no arquivo (7266.943531ms)
+  ✔ T-05 salva um trecho com nome e exporta só ele; toca só o trecho (4924.233529ms)
+  ✔ T-06 cancelar a exportação não gera arquivo e a tela volta (1571.760892ms)
+  ✔ T-07 salva a imagem do quadro com a marca no tamanho do vídeo (489.389956ms)
+  ✔ T-08 link direto: com permissão do site exporta; sem permissão toca, mas explica e bloqueia a exportação (2292.633748ms)
+  ✔ T-16 link com % no nome (solto ou codificado) abre, sai do 'Abrindo o link…' e exporta com nome válido (2369.339559ms)
+  ✔ T-09 YouTube (player SIMULADO com o mesmo protocolo): toca, anda, corta, congela e marca; exportar fica bloqueado (2997.969821ms)
+  ✔ T-10 a edição volta ao reabrir o mesmo vídeo; o projeto salvo abre em outro navegador; projeto ruim é recusado (1320.852ms)
+  ✔ T-11 linha do tempo: arrastar as alças seleciona, tocar na faixa anda, tocar no corte traz de volta (471.331879ms)
+  ✔ T-12 telas: Dell, Galaxy Tab deitado e em pé e celular, sem rolagem lateral e com o vídeo à vista; toque desenha (875.113655ms)
+  ✔ T-13 arquivo único aberto do disco (file://): abre, marca e exporta (1818.398558ms)
+  ✔ T-15 imagem do quadro: 12 saltos seguidos e salva na hora; sempre a cor do instante pedido (2968.81005ms)
+  ✔ T-14 arquivo que não é vídeo é recusado com explicação e o vídeo aberto continua (213.753152ms)
+✔ tela (14803.125882ms)
+ℹ tests 28
+ℹ suites 1
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14997.862627
+Código antigo (1174e3f) com o teste novo T-16:
+    # Subtest: T-16 link com % no nome (solto ou codificado) abre, sai do 'Abrindo o link…' e exporta com nome válido
+    not ok 1 - T-16 link com % no nome (solto ou codificado) abre, sai do 'Abrindo o link…' e exporta com nome válido
+      error: 'page.waitForFunction: Timeout 12000ms exceeded.'
+      name: 'TimeoutError'
+# pass 0
+# fail 1

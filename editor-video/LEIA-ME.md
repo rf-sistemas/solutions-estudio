@@ -37,3 +37,6 @@ Atalhos: espaço, ← →, Shift+← →, Home, I / O (início e fim), F (congel
 - **MP4 (H.264), na entrada e na saída:** o Chromium de teste não traz esse codec; tudo foi provado com WebM. Conferir no Chrome/Edge com um MP4 real.
 - **Galaxy Tab, S Pen e Safari reais:** só tamanhos de tela e toque simulados. Segundo plano durante a exportação também não foi testado.
 - A mensagem anterior do titular, com a lista completa de requisitos, não veio na ordem. A entrega segue o objetivo e o plano escritos na ordem e na tarefa.
+
+## Correção do link com "%" (D4, 30/12/2026)
+Link direto com `%` solto no nome (`…/100%.webm`) deixava "Abrindo o link…" preso (achado do D3 na ORD-20261230-S8CT74A1). O nome agora sai de `nomeDoLink`, em `editor-core.js`: se não der para decodificar, fica como veio. Testes N-12 e T-16; prova em `evidencias/rodar-link-porcento.txt`, com o código antigo falhando no T-16. Nada mais mudou no editor.

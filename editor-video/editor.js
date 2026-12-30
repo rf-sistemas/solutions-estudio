@@ -68,7 +68,7 @@
     let v = null, pixels = true;
     try { v = await carregarVideo(l.url, true); } catch { pixels = false; try { v = await carregarVideo(l.url, false); } catch { /* sem vídeo */ } }
     if (g !== S.geracao) return; if (!v) return avisar("O link não abriu como vídeo. Ele precisa apontar direto para o arquivo (.mp4 ou .webm). Se não der, baixe o vídeo e use \"Abrir arquivo\".", true);
-    usar(fonteVideo(v, { tipo: "link", nome: decodeURIComponent(new URL(l.url).pathname.split("/").pop() || "video").slice(0, 200), url: l.url, src: l.url, pixels, chave: "link:" + l.url }));
+    usar(fonteVideo(v, { tipo: "link", nome: C.nomeDoLink(l.url), url: l.url, src: l.url, pixels, chave: "link:" + l.url }));
   }
   function usar(f) {
     if (S.fonte) S.fonte.fechar();
