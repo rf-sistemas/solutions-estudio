@@ -119,7 +119,8 @@
       if (e.key === "Escape") { e.stopPropagation(); fechar(); }
       if (e.key === "Tab") { const l = [...cx.querySelectorAll("button,[tabindex]")], i = l.indexOf(document.activeElement); e.preventDefault(); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length].focus(); }
     };
-    let fora = false; f.onpointerdown = (e) => { fora = e.target === f; }; f.onclick = (e) => { if (e.target === f && fora) fechar(); };   // arrastar a seleção do texto até fora não fecha document.addEventListener("keydown", tecla, true);
+    let fora = false; f.onpointerdown = (e) => { fora = e.target === f; }; f.onclick = (e) => { if (e.target === f && fora) fechar(); };   // arrastar a seleção do texto até fora não fecha
+    document.addEventListener("keydown", tecla, true);
     cx.append(el("h3", "", titulo)); const foco = montar(cx, fechar); f.append(cx); document.body.append(f); foco?.focus();
   }
   function selecionar(m) {

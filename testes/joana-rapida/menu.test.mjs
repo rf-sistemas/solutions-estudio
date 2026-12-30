@@ -173,3 +173,13 @@ test("MN-16 notebook: clicar fora e botão direito fora fecham sem acionar; arra
   assert.equal(await p.locator(".mn-texto").count(), 1, "arrastar a seleção para fora fechou a janela"); assert.ok((await p.evaluate(() => getSelection().toString())).length > 10);
   await p.mouse.click(...(await centro("#btEnv"))); assert.equal(await p.locator("#mnCaixa").count(), 0); assert.equal(d4.posts.length, 0); assert.deepEqual(erros, []); await c.close();
 });
+
+test("MN-17 janelas pelo teclado: Tab não sai para os botões de trás e Esc fecha (sonda T-13 do D3)", async () => {
+  const { c, p, d4, erros } = await abrir("notebook-1366", { responder: false }), fora = []; await p.fill("#txt", "rascunho");
+  for (const [op, bt] of [["Excluir mensagem", 2], ["Selecionar texto", 4]]) {
+    await msg(p, "Nada foi publicado").click({ button: "right" }); await item(p, op); assert.equal(await p.locator("#mnCaixa").count(), 1);
+    for (const tecla of ["Tab", "Shift+Tab"]) for (let i = 0; i < bt + 3; i++) { await p.keyboard.press(tecla); const x = await p.evaluate(() => document.activeElement.closest("#mnCaixa") ? null : document.activeElement.id || document.activeElement.className || document.activeElement.tagName); if (x) fora.push(op + " -> " + x); }
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100); if (await p.locator("#mnCaixa").count()) { fora.push(op + ": Esc não fechou"); await p.evaluate(() => document.getElementById("mnCaixa").remove()); }
+  }
+  assert.deepEqual(fora, []); assert.equal(await p.inputValue("#txt"), "rascunho"); assert.equal(d4.posts.length, 0); assert.deepEqual(erros, []); await c.close();
+});
