@@ -201,6 +201,10 @@
   const GESTO = "#msgs,.compor", AVISAR_MS = 60e3, chegadas = new Map(); let gesto = 0, telaAntes;   // chegadas: id → quando apareceu nesta página
   function aoGesto(e) {
     if (!(e.target.closest && e.target.closest(GESTO))) return; gesto = Date.now();
+    // grava na hora o que está desenhado na conversa: a lista de respostas pode demorar até 20 s, e a pessoa pode recarregar ou sair antes
+    const id = g(() => E.projeto.id, null); if (!id || !naTela(id)) return;
+    const l = lidas.ler(), ult = Math.max(0, ...[...document.querySelectorAll("#fio > .m.joana[data-em]")].map((b) => instante(b.dataset.em)));
+    if (id in l && ult > l[id]) { l[id] = ult; lidas.pôr(l); }
     if (ultimo && ultimo.joana.some((m) => naTela(m.projeto))) atualizar();
   }
   const GESTOS = ["pointerdown", "wheel", "keydown"];

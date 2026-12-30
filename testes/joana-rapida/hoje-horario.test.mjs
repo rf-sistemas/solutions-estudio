@@ -81,3 +81,10 @@ test("HH-08 (R-1 do D8) aba nova com 200 respostas no histórico: o Hoje lê uma
   d4.ev = Array.from({ length: 6 }, (_, k) => [ev(1 + k, "pedido", "solicitante", "Pedido", new Date(t0).toISOString(), "DEM-20261229-RAJADA0" + k), ...Array.from({ length: 34 }, (_, i) => ev(10 + k * 40 + i, "resposta_joana", "joana", "R" + k + "-" + i, new Date(t0 + (k * 40 + i + 1) * 1000).toISOString(), "DEM-20261229-RAJADA0" + k))]).flat();
   const { p, erros } = await aba(c); await p.waitForFunction(() => EstudioJoana.mensagens("teste").length === 200, null, { timeout: 15000 }); await p.waitForTimeout(6000); assert.ok(n < 90, "leituras: " + n); assert.deepEqual(erros, []); await c.close();
 });
+
+test("HH-09 (P-09 do D8) resposta lida com um toque logo depois de chegar: recarregar em seguida não a mostra como nova; sem o toque, mostra", async () => {
+  for (const toca of [true, false]) {
+    const { c } = await aparelho("tablet-paisagem"), { p, erros } = await aba(c); await quieto(p, 12); await p.fill("#txt", "nova do roteiro"); await p.locator("#btEnv").tap(); await quieto(p, 14); await p.waitForTimeout(1200);
+    if (toca) await p.touchscreen.tap(700, 400); await p.reload(); await pronta(p); await quieto(p, 14); await p.waitForTimeout(1000); assert.deepEqual(await hoje(p), { total: 0, novas: toca ? 0 : 1, numero: 0 }); assert.deepEqual(erros, []); await c.close();
+  }
+});
