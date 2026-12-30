@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4m0550biE3/mrv0EgSOc3QXzilEiZ81sl0Z7hnitfnE=' 'sha256-1Rro7V7JARoGGkW0cBKOEQ6hXIEYAW2S315cEPh8WyU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: https: http:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+<title>Editor de vídeo · Laboratório · Solutions Estúdio</title>
+<style>
+/* Editor de vídeo (laboratório) · cores do Solutions Estúdio */
+:root{--azul:#2f6bff;--azul2:#0d4bd1;--marinho:#0a2a6b;--noite:#061433;--fundo:#eef2f8;--texto:#0f1b33;--cinza:#5a6b8c;--borda:#dbe3f2;--claro:#f4f7fd;--ambar:#b26b00;--verm:#c62828}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:14px "Segoe UI",Inter,Arial,sans-serif;background:var(--fundo);color:var(--texto);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--borda);background:#fff;border-radius:8px;padding:0 12px;min-height:36px;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--azul)}button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--azul2);border-color:var(--azul2);color:#fff}button.perigo{color:var(--verm)}
+:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+input:not([type=range]):not([type=checkbox]),select,textarea{border:1px solid var(--borda);border-radius:8px;padding:6px 8px;background:#fff;min-height:36px}
+input.t{width:76px;font-variant-numeric:tabular-nums}textarea{width:100%;display:block}
+h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 8px}.fraco{color:var(--cinza);font-size:13px;margin:6px 0 0}.vao{flex:1}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--marinho);color:#fff}
+header button,header input{color:var(--texto)}header .pri{color:#fff;background:var(--azul);border-color:var(--azul)}header b{font-size:16px}
+.selo{font-size:12px;border:1px solid #ffffff66;border-radius:6px;padding:2px 8px}
+#fLink{display:flex;gap:6px;flex:0 1 440px}#fLink input{flex:1;min-width:120px}
+#aviso{display:flex;gap:12px;align-items:center;background:#fff3dd;color:#6b4100;padding:6px 12px}#aviso span{flex:1}#aviso button{min-height:30px;background:none;border:0}
+main{flex:1;min-height:0;display:grid;grid-template-columns:76px minmax(0,1fr) 290px}
+#ferramentas{background:#fff;border-right:1px solid var(--borda);padding:6px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+#ferramentas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0;min-height:48px;border-color:transparent;flex:none}
+#ferramentas i{font-style:normal;font-size:11px}#ferramentas svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#ferramentas .on{background:#e4ecff;border-color:var(--azul);color:var(--azul2)}
+#centro{display:flex;flex-direction:column;min-width:0;min-height:0}
+#palco{flex:1;min-height:0;background:var(--noite);display:grid;place-items:center;overflow:hidden;position:relative}
+#palco.solta{box-shadow:inset 0 0 0 4px var(--azul)}
+#vazio{color:#fff;text-align:center;padding:16px}#vazio .fraco{color:#b9c6e4}
+#quadro{position:relative;background:#000}#fonte,#fonte video,#fonte iframe,#tinta{position:absolute;inset:0;width:100%;height:100%;border:0}#fonte video{object-fit:fill}
+#tinta{touch-action:none}#selo{position:absolute;left:8px;top:8px;background:#000a;color:#fff;border-radius:6px;padding:3px 8px;pointer-events:none}
+#controles,#acoes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:#fff;border-top:1px solid var(--borda)}
+#controles{justify-content:center}#controles label,#acoes label{display:flex;gap:6px;align-items:center}#vol,#zoom{width:80px}#btTocar{min-width:104px}
+output{font-variant-numeric:tabular-nums;min-width:130px;text-align:center}
+aside{background:#fff;border-left:1px solid var(--borda);overflow:auto}aside section{padding:12px;border-bottom:1px solid var(--borda)}aside label{display:block;margin-bottom:8px}aside select{width:100%}
+.linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.linha label{margin:0}
+#cores{display:flex;gap:4px}#cores button{width:30px;min-height:30px;padding:0;border-radius:50%;border:2px solid var(--borda)}#cores .on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--azul)}
+aside ul{list-style:none;margin:0;padding:0}aside li{display:flex;gap:4px;align-items:center;margin-bottom:6px}aside li input:first-child{flex:1;min-width:0}aside li span{flex:1}aside li small{color:var(--cinza);font-variant-numeric:tabular-nums}aside li button{padding:0 8px}
+footer{background:#fff;border-top:1px solid var(--borda)}#acoes{border-top:0}
+#rolo{overflow-x:auto;overflow-y:hidden;padding:0 12px 8px}#tl{position:relative;min-width:100%;user-select:none;-webkit-user-select:none;touch-action:pan-x}
+#regua{height:18px;position:relative;font-size:11px;color:var(--cinza);cursor:pointer;touch-action:none}#regua span{position:absolute;border-left:1px solid var(--borda);padding-left:3px;height:100%}
+#faixa{height:52px;position:relative;background:#dfe7f6;border-radius:6px;overflow:hidden;cursor:pointer;touch-action:none}#minis{position:absolute;inset:0;display:flex}#minis canvas{flex:1;min-width:0;height:100%}
+#cortes button{position:absolute;top:0;height:100%;min-height:0;border:0;border-radius:0;padding:0;background:repeating-linear-gradient(135deg,#0a2a6be0 0 6px,#33518fe0 6px 12px);color:#fff;font-size:11px;overflow:hidden}
+#sel{position:absolute;top:0;height:100%;background:#2f6bff3d;border:2px solid var(--azul);pointer-events:none;border-radius:4px}#sel b{position:absolute;top:0;height:100%;width:16px;background:var(--azul);pointer-events:auto;cursor:ew-resize;touch-action:none}#sel b[data-h=ini]{left:-2px}#sel b[data-h=fim]{right:-2px}
+#pinos{height:20px;position:relative}#pinos button{position:absolute;transform:translateX(-50%);min-height:18px;height:18px;font-size:11px;padding:0 6px;background:#fff3dd;border-color:var(--ambar);color:var(--ambar)}
+#barras{position:relative;height:40px;overflow-y:auto}#barras button{position:absolute;height:11px;min-height:0;min-width:8px;padding:0;border:0;border-radius:4px}#barras .on{outline:2px solid var(--texto)}
+#cursor{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--verm);pointer-events:none}
+dialog{border:0;border-radius:12px;padding:16px;max-width:min(560px,92vw)}dialog canvas{width:100%;max-height:50vh;object-fit:contain;background:#000}dialog progress{width:100%;margin-top:8px}dialog::backdrop{background:#061433b3}
+@media (max-width:900px){body{height:auto;min-height:100dvh;overflow:auto}main{grid-template-columns:minmax(0,1fr)}#ferramentas{flex-direction:row;border-right:0}#ferramentas button{min-width:62px}#palco{height:46vh;flex:none}aside{border-left:0}footer{position:sticky;bottom:0;z-index:2}#fLink{flex:1 1 100%}
+  #acoes{flex-wrap:nowrap;overflow-x:auto}#acoes>*{flex:none}}
+@media (pointer:coarse){button{min-height:44px}#sel b{width:24px}#pinos button{min-height:18px}#barras button{min-height:0}#cores button{width:38px;min-height:38px}}
+</style>
+</head>
+<body>
+<header>
+  <b>Editor de vídeo</b><span class="selo">laboratório</span>
+  <button id="btArquivo" class="pri">Abrir arquivo</button>
+  <form id="fLink"><input id="link" type="text" inputmode="url" placeholder="Colar link: YouTube ou vídeo direto (.mp4, .webm)" aria-label="Link do vídeo" autocomplete="off"><button>Abrir link</button></form>
+  <span class="vao"></span>
+  <button id="btAbrirProj" title="Abrir um projeto salvo (.json)">Abrir projeto</button>
+  <button id="btSalvarProj" data-video>Salvar projeto</button>
+  <input id="arq" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" hidden><input id="arqProj" type="file" accept=".json,application/json" hidden>
+</header>
+<div id="aviso" role="status" aria-live="polite" hidden><span></span><button aria-label="Fechar aviso">✕</button></div>
+<main>
+  <nav id="ferramentas" aria-label="Ferramentas de marcação">
+    <button data-f="mover" title="Selecionar e mover (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><i>Mover</i></button>
+    <button data-f="livre" title="Desenho à mão livre (P)"><svg viewBox="0 0 24 24"><path d="M3 17c3-8 6-8 7-3s4 4 5-1 3-6 6-6"/></svg><i>Livre</i></button>
+    <button data-f="realce" title="Marca-texto (H)"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 15l8-11 4 3-8 11H7z"/></svg><i>Realce</i></button>
+    <button data-f="linha" title="Linha (L)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg><i>Linha</i></button>
+    <button data-f="seta" title="Seta (A)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M10 4h10v10"/></svg><i>Seta</i></button>
+    <button data-f="ret" title="Retângulo (R)"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/></svg><i>Retângulo</i></button>
+    <button data-f="elipse" title="Elipse (E)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><i>Elipse</i></button>
+    <button data-f="texto" title="Texto (T)"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><i>Texto</i></button>
+  </nav>
+  <section id="centro">
+    <div id="palco">
+      <div id="quadro" hidden><div id="fonte"></div><canvas id="tinta"></canvas><span id="selo" hidden></span></div>
+      <div id="vazio"><h1>Abra um vídeo para começar</h1><p>Escolha um arquivo, arraste-o para cá ou cole um link acima.</p><button id="btArquivo2" class="pri">Abrir arquivo</button><p class="fraco">O arquivo não sai deste aparelho.</p></div>
+    </div>
+    <div id="controles">
+      <button data-video data-a="inicio" title="Ir para o início (Home)">⏮</button>
+      <button data-video data-a="volta5" title="Voltar 5 s (Shift+←)">−5 s</button>
+      <button data-video data-a="volta1" title="Voltar 1 quadro (←)">◂</button>
+      <button data-video data-a="tocar" id="btTocar" class="pri" title="Reproduzir ou pausar (espaço)">Reproduzir</button>
+      <button data-video data-a="avanca1" title="Avançar 1 quadro (→)">▸</button>
+      <button data-video data-a="avanca5" title="Avançar 5 s (Shift+→)">+5 s</button>
+      <output id="tempo">0:00,0 / 0:00,0</output>
+      <label>Velocidade <select id="vel"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+      <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="1"></label>
+      <label title="Desligado, toca o vídeo original, sem pular cortes nem congelar"><input id="previa" type="checkbox" checked> Com a edição</label>
+    </div>
+  </section>
+  <aside>
+    <section><h2>Marcação</h2>
+      <div class="linha"><span id="cores"></span><label>Espessura <input id="esp" type="range" min="1" max="24" value="5"></label></div>
+      <div id="pMarca" hidden>
+        <label id="lTexto">Texto <textarea id="texto" rows="2" maxlength="500"></textarea></label>
+        <div class="linha"><label>Aparece em <input id="mIni" class="t"></label><label>some em <input id="mFim" class="t"></label></div>
+        <div class="linha"><button id="mComeca">Começa aqui</button><button id="mTermina">Termina aqui</button><button id="mTudo">Vídeo todo</button><button id="mApagar" class="perigo">Apagar</button></div>
+      </div>
+      <p id="semMarca" class="fraco">Escolha uma ferramenta e desenhe sobre o vídeo. A marca aparece por 3 s; num quadro congelado, só nele.</p>
+    </section>
+    <section><h2>Trechos salvos</h2><ul id="trechos"></ul><p id="semTrecho" class="fraco">Selecione na linha do tempo e toque em "Salvar trecho".</p></section>
+    <section><h2>Congelados</h2><ul id="congelados"></ul><p id="semCong" class="fraco">Pare no quadro desejado e toque em "Congelar imagem".</p></section>
+    <section><h2>Exportar</h2>
+      <label>O quê <select id="oque"></select></label>
+      <label>Tamanho <select id="tamanho"><option value="0">Original</option><option value="720">Até 720p</option></select></label>
+      <div class="linha"><button id="btExportar" class="pri" data-video data-pixels>Exportar vídeo</button><button id="btImagem" data-video data-pixels>Salvar imagem do quadro</button></div>
+      <p id="motivo" class="fraco"></p>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="acoes">
+    <button data-video data-a="marcarIni" title="I">Início aqui</button><button data-video data-a="marcarFim" title="O">Fim aqui</button>
+    <label>De <input id="sIni" class="t" data-video></label><label>até <input id="sFim" class="t" data-video></label>
+    <button data-video data-a="tocarSel">Tocar seleção</button>
+    <button data-video data-a="retirar">Cortar seleção</button><button data-video data-a="manter">Manter só a seleção</button><button data-video data-a="salvar">Salvar trecho</button>
+    <button data-video data-a="congelar" title="F">Congelar imagem</button>
+    <span class="vao"></span>
+    <button id="btDesfazer" title="Ctrl+Z">Desfazer</button><button id="btRefazer" title="Ctrl+Y">Refazer</button>
+    <label>Zoom <input id="zoom" type="range" min="1" max="20" step="0.5" value="1"></label>
+  </div>
+  <div id="rolo"><div id="tl"><div id="regua"></div><div id="faixa"><div id="minis"></div><div id="cortes"></div><div id="sel"><b data-h="ini"></b><b data-h="fim"></b></div></div><div id="pinos"></div><div id="barras"></div><div id="cursor"></div></div></div>
+</footer>
+<dialog id="dlg"><h2>Exportando</h2><canvas id="saida"></canvas><progress id="prog" max="1" value="0"></progress><p id="progTxt"></p><p class="fraco">A gravação leva o tempo do próprio vídeo. Deixe esta aba à vista; se sair dela, a gravação espera.</p><button id="btCancelar">Cancelar</button></dialog>
+<script>/*
+ * Editor de vídeo (laboratório) · núcleo sem tela. ORD-20261230-L34WSDND.
+ * Tudo em segundos do vídeo ORIGINAL. O vídeo nunca é alterado: o projeto só guarda o que cortar, onde congelar e o que desenhar.
+ *   cortes      [{id, ini, fim}]            pedaços retirados
+ *   trechos     [{id, nome, ini, fim}]      pedaços salvos, para exportar um a um
+ *   congelados  [{id, t, dur}]              a imagem para em t durante dur segundos
+ *   marcas      [{id, tipo, cor, esp, pts:[[x,y]...] (0 a 1), ini, fim, texto?}]
+ */
+(function (raiz) {
+  "use strict";
+  const EPS = 0.02, MIN = 0.05, ALTURA_REF = 720;
+  const TIPOS = ["livre", "realce", "linha", "seta", "ret", "elipse", "texto"];
+  const LIMITES = { itens: 500, pontos: 5000, texto: 500, nome: 80, congelar: 60, projeto: 5 * 1024 * 1024 };
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  let contador = 0;
+  const novoId = (p) => p + Date.now().toString(36) + (contador++).toString(36);
+  const vazio = () => ({ cortes: [], trechos: [], congelados: [], marcas: [] });
+
+  // ---- intervalos ----
+  function unir(lista, dur) {
+    const l = lista.map((c) => ({ id: c.id, ini: lim(c.ini, 0, dur), fim: lim(c.fim, 0, dur) })).filter((c) => c.fim - c.ini > 1e-6).sort((a, b) => a.ini - b.ini);
+    const r = [];
+    for (const c of l) { const u = r[r.length - 1]; if (u && c.ini <= u.fim + 1e-6) u.fim = Math.max(u.fim, c.fim); else r.push(c); }
+    return r;
+  }
+  function mantidos(cortes, ini, fim) {
+    const r = []; let a = ini;
+    for (const c of unir(cortes, Infinity)) { if (c.fim <= ini || c.ini >= fim) continue; if (c.ini > a) r.push({ ini: a, fim: c.ini }); a = Math.max(a, c.fim); }
+    if (a < fim) r.push({ ini: a, fim });
+    return r.filter((x) => x.fim - x.ini > 1e-3);
+  }
+  const retirar = (p, ini, fim, dur) => ({ ...p, cortes: unir([...p.cortes, { id: novoId("c"), ini, fim }], dur) });
+  const manterSo = (p, ini, fim, dur) => ({ ...p, cortes: unir([...p.cortes, { id: novoId("c"), ini: 0, fim: ini }, { id: novoId("c"), ini: fim, fim: dur }], dur) });
+  const corteEm = (p, t) => p.cortes.find((c) => t >= c.ini - 1e-6 && t < c.fim - 1e-6) || null;
+
+  // ---- roteiro: a ordem exata do que a exportação grava ----
+  function roteiro(p, ini, fim) {
+    const passos = [], usados = new Set(), cong = [...p.congelados].sort((a, b) => a.t - b.t);
+    for (const m of mantidos(p.cortes, ini, fim)) {
+      let a = m.ini;
+      for (const c of cong) {
+        if (usados.has(c.id) || c.t < m.ini - 1e-6 || c.t > m.fim + 1e-6) continue;
+        usados.add(c.id);
+        if (c.t - a > 1e-3) passos.push({ tipo: "video", de: a, ate: c.t });
+        passos.push({ tipo: "parado", t: c.t, dur: c.dur }); a = Math.max(a, c.t);
+      }
+      if (m.fim - a > 1e-3) passos.push({ tipo: "video", de: a, ate: m.fim });
+    }
+    return passos;
+  }
+  const duracaoRoteiro = (passos) => passos.reduce((s, x) => s + (x.tipo === "video" ? x.ate - x.de : x.dur), 0);
+
+  // ---- prévia: o que fazer quando o tempo andou de "antes" para "agora" ----
+  function avaliar(p, antes, agora, dur) {
+    const cruzados = p.congelados.filter((c) => c.t > antes && c.t <= agora + 1e-6 && !p.cortes.some((k) => c.t > k.ini + 1e-6 && c.t < k.fim - 1e-6)).sort((a, b) => a.t - b.t);
+    const corte = corteEm(p, agora);
+    if (cruzados.length && (!corte || cruzados[0].t <= corte.ini + 1e-6)) return { acao: "congelar", t: cruzados[0].t, dur: cruzados[0].dur, id: cruzados[0].id };
+    if (corte) return corte.fim >= dur - 1e-3 ? { acao: "fim", t: corte.ini } : { acao: "pular", t: corte.fim };
+    return { acao: "seguir" };
+  }
+
+  // ---- marcações ----
+  const ativa = (m, t) => t >= m.ini - EPS && t <= m.fim + EPS;
+  const fonteTexto = (m, h) => `bold ${Math.max(6, m.esp * 5 * h / ALTURA_REF)}px "Segoe UI", Arial, sans-serif`;
+  const linhas = (m) => String(m.texto || "").split("\n");
+  function desenharMarca(g, m, w, h) {
+    const e = Math.max(1, m.esp * h / ALTURA_REF), P = m.pts.map(([x, y]) => [x * w, y * h]);
+    g.save(); g.strokeStyle = g.fillStyle = m.cor; g.lineWidth = e; g.lineCap = "round"; g.lineJoin = "round";
+    const [a, b = a] = P;
+    if (m.tipo === "livre" || m.tipo === "realce") {
+      if (m.tipo === "realce") { g.globalAlpha = 0.4; g.lineWidth = e * 4; }
+      g.beginPath(); g.moveTo(...a);
+      if (P.length === 1) g.lineTo(a[0] + 0.01, a[1]);
+      for (let i = 1; i < P.length - 1; i++) g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2);
+      if (P.length > 1) g.lineTo(...P[P.length - 1]);
+      g.stroke();
+    } else if (m.tipo === "linha" || m.tipo === "seta") {
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), comp = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const cab = m.tipo === "seta" ? Math.min(comp, e * 4.5) : 0;
+      g.beginPath(); g.moveTo(...a); g.lineTo(b[0] - Math.cos(ang) * cab * 0.8, b[1] - Math.sin(ang) * cab * 0.8); g.stroke();
+      if (cab) { g.beginPath(); g.moveTo(...b); for (const s of [-1, 1]) g.lineTo(b[0] - Math.cos(ang + s * 0.45) * cab, b[1] - Math.sin(ang + s * 0.45) * cab); g.closePath(); g.fill(); }
+    } else if (m.tipo === "ret") {
+      g.strokeRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    } else if (m.tipo === "elipse") {
+      g.beginPath(); g.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2, Math.abs(b[1] - a[1]) / 2, 0, 0, Math.PI * 2); g.stroke();
+    } else if (m.tipo === "texto") {
+      g.font = fonteTexto(m, h); g.textBaseline = "top"; const alt = m.esp * 6 * h / ALTURA_REF;
+      g.lineWidth = Math.max(2, alt / 9); g.strokeStyle = /^#(f|e|d|c)/i.test(m.cor) ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.85)";
+      linhas(m).forEach((l, i) => { g.strokeText(l, a[0], a[1] + i * alt); g.fillText(l, a[0], a[1] + i * alt); });
+    }
+    g.restore();
+  }
+  const desenhar = (g, marcas, w, h, t) => { for (const m of marcas) if (ativa(m, t)) desenharMarca(g, m, w, h); };
+  function caixa(m, w, h) {
+    const xs = m.pts.map((p) => p[0] * w), ys = m.pts.map((p) => p[1] * h);
+    if (m.tipo === "texto") { const l = linhas(m), alt = m.esp * 6 * h / ALTURA_REF; return { x: xs[0], y: ys[0], w: Math.max(...l.map((s) => s.length), 1) * alt * 0.5, h: l.length * alt }; }
+    const x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+  }
+  function distSeg(x, y, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], q = dx * dx + dy * dy, k = q ? lim(((x - a[0]) * dx + (y - a[1]) * dy) / q, 0, 1) : 0;
+    return Math.hypot(x - a[0] - k * dx, y - a[1] - k * dy);
+  }
+  // x,y em pixels da área; folga maior serve para o dedo
+  function acertou(m, x, y, w, h, folga) {
+    const f = (folga || 8) + m.esp * h / ALTURA_REF / 2, c = caixa(m, w, h), P = m.pts.map((p) => [p[0] * w, p[1] * h]);
+    if (m.tipo === "texto") return x >= c.x - f && x <= c.x + c.w + f && y >= c.y - f && y <= c.y + c.h + f;
+    if (m.tipo === "ret") { const q = [[c.x, c.y], [c.x + c.w, c.y], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]]; return q.some((a, i) => distSeg(x, y, a, q[(i + 1) % 4]) <= f); }
+    if (m.tipo === "elipse") {
+      const cx = c.x + c.w / 2, cy = c.y + c.h / 2; let ant = [cx + c.w / 2, cy];
+      for (let i = 1; i <= 40; i++) { const q = [cx + Math.cos(i * Math.PI / 20) * c.w / 2, cy + Math.sin(i * Math.PI / 20) * c.h / 2]; if (distSeg(x, y, ant, q) <= f) return true; ant = q; }
+      return false;
+    }
+    if (P.length === 1) return Math.hypot(x - P[0][0], y - P[0][1]) <= f;
+    for (let i = 1; i < P.length; i++) if (distSeg(x, y, P[i - 1], P[i]) <= f) return true;
+    return false;
+  }
+  const acharMarca = (marcas, t, x, y, w, h, folga) => { for (let i = marcas.length - 1; i >= 0; i--) if (ativa(marcas[i], t) && acertou(marcas[i], x, y, w, h, folga)) return marcas[i]; return null; };
+  function mover(m, dx, dy) {   // sem deixar a marca sair do quadro
+    const xs = m.pts.map((p) => p[0]), ys = m.pts.map((p) => p[1]);
+    const x = lim(dx, -Math.min(...xs), 1 - Math.max(...xs)), y = lim(dy, -Math.min(...ys), 1 - Math.max(...ys));
+    return { ...m, pts: m.pts.map((p) => [p[0] + x, p[1] + y]) };
+  }
+
+  // ---- links ----
+  const SEM_ARQUIVO = [[/(^|\.)vimeo\.com$/, "Vimeo"], [/(^|\.)(drive|docs)\.google\.com$/, "Google Drive"], [/(^|\.)instagram\.com$/, "Instagram"], [/(^|\.)tiktok\.com$/, "TikTok"], [/(^|\.)(facebook\.com|fb\.watch)$/, "Facebook"], [/(^|\.)(x|twitter)\.com$/, "X"]];
+  function interpretarLink(texto) {
+    const s = String(texto || "").trim(); if (!s) return { erro: "Cole o link do vídeo." };
+    let u; try { u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : "https://" + s); } catch { return { erro: "Isto não parece um link." }; }
+    if (!/^https?:$/.test(u.protocol) || !u.hostname.includes(".") && u.hostname !== "localhost") return { erro: "Use um link que comece com https://" };
+    if (u.username || u.password) return { erro: "O link tem usuário ou senha. Use um link sem credencial." };
+    const h = u.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+    if (h === "youtu.be" || h === "youtube.com" || h === "youtube-nocookie.com") {
+      const id = h === "youtu.be" ? u.pathname.slice(1).split("/")[0] : u.searchParams.get("v") || (u.pathname.match(/^\/(?:embed|shorts|live|v)\/([^/]+)/) || [])[1];
+      return /^[A-Za-z0-9_-]{11}$/.test(id || "") ? { tipo: "youtube", id, url: "https://www.youtube.com/watch?v=" + id } : { erro: "Este link do YouTube não é de um vídeo." };
+    }
+    const site = SEM_ARQUIVO.find(([re]) => re.test(u.hostname.toLowerCase()));
+    if (site) return { erro: `O ${site[1]} não entrega o arquivo do vídeo pelo link. Baixe o vídeo e use "Abrir arquivo".` };
+    return { tipo: "link", url: u.href };
+  }
+
+  // ---- projeto (.json): o que vem de fora é conferido campo a campo ----
+  function limpar(d, dur) {
+    const D = num(dur) && dur > 0 ? dur : Infinity, lista = (x) => Array.isArray(x) ? x.slice(0, LIMITES.itens) : [], id = (p) => novoId(p);
+    const faixa = (x) => x && num(x.ini) && num(x.fim) && x.fim >= x.ini && x.ini >= 0 && x.ini <= D;
+    const r = vazio();
+    r.cortes = unir(lista(d.cortes).filter(faixa).map((c) => ({ id: id("c"), ini: c.ini, fim: c.fim })), D);
+    r.trechos = lista(d.trechos).filter((x) => faixa(x) && Math.min(x.fim, D) - x.ini >= MIN).map((x) => ({ id: id("t"), nome: String(x.nome || "Trecho").slice(0, LIMITES.nome), ini: x.ini, fim: Math.min(x.fim, D) }));
+    r.congelados = lista(d.congelados).filter((x) => x && num(x.t) && num(x.dur) && x.t >= 0 && x.t <= D && x.dur > 0).map((x) => ({ id: id("g"), t: x.t, dur: lim(x.dur, 0.1, LIMITES.congelar) }));
+    r.marcas = lista(d.marcas).filter((m) => faixa(m) && TIPOS.includes(m.tipo) && /^#[0-9a-f]{6}$/i.test(m.cor) && num(m.esp) && Array.isArray(m.pts) && m.pts.length && m.pts.length <= LIMITES.pontos && m.pts.every((p) => Array.isArray(p) && num(p[0]) && num(p[1])))
+      .filter((m) => !["linha", "seta", "ret", "elipse"].includes(m.tipo) || m.pts.length === 2)
+      .map((m) => ({ id: id("m"), tipo: m.tipo, cor: m.cor, esp: lim(m.esp, 1, 40), pts: m.pts.map((p) => [lim(p[0], 0, 1), lim(p[1], 0, 1)]), ini: m.ini, fim: Math.min(m.fim, D), ...(m.tipo === "texto" ? { texto: String(m.texto || "").slice(0, LIMITES.texto) } : {}) }));
+    return r;
+  }
+  function lerProjeto(texto, dur) {
+    if (texto.length > LIMITES.projeto) throw new Error("O arquivo é grande demais para ser um projeto do editor.");
+    let d; try { d = JSON.parse(texto); } catch { throw new Error("O arquivo não é um projeto do editor."); }
+    if (!d || d.formato !== "solutions-editor-video" || d.versao !== 1) throw new Error("O arquivo não é um projeto do editor.");
+    const f = d.fonte || {};
+    return { fonte: { tipo: f.tipo, nome: String(f.nome || "").slice(0, 200), url: typeof f.url === "string" ? f.url : null, duracao: num(f.duracao) ? f.duracao : null }, edicao: limpar(d.edicao || {}, dur) };
+  }
+  const gravarProjeto = (fonte, edicao) => JSON.stringify({ formato: "solutions-editor-video", versao: 1, fonte: { tipo: fonte.tipo, nome: fonte.nome, url: fonte.url || null, duracao: fonte.duracao }, edicao }, null, 1);
+
+  // ---- textos ----
+  function relogio(t) { const d = Math.max(0, Math.round((num(t) ? t : 0) * 10)), h = Math.floor(d / 36000), m = Math.floor(d / 600) % 60, s = Math.floor(d / 10) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0") + "," + d % 10; }
+  function lerTempo(s) {   // "1:02,5" ou "62.5"
+    const p = String(s).trim().replace(",", ".").split(":"); if (!p.length || p.length > 3 || p.some((x, i) => !(i === p.length - 1 ? /^\d+(\.\d+)?$/ : /^\d+$/).test(x))) return null;
+    return p.reduce((a, x) => a * 60 + Number(x), 0);
+  }
+  const nomeArquivo = (s) => (String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60)) || "video";
+
+  // ---- WebM do navegador sai sem a duração no cabeçalho (o player mostra tempo infinito): escreve a duração ----
+  function duracaoWebm(b, ms) {
+    const id = (p) => { let n = 1, k = 0x80; while (n <= 4 && !(b[p] & k)) { n++; k >>= 1; } if (n > 4) return null; let v = 0; for (let i = 0; i < n; i++) v = v * 256 + b[p + i]; return { v, n }; };
+    const tam = (p) => { let n = 1, k = 0x80; while (n <= 8 && !(b[p] & k)) { n++; k >>= 1; } if (n > 8) return null; let v = b[p] & (k - 1), cheio = v === k - 1; for (let i = 1; i < n; i++) { v = v * 256 + b[p + i]; if (b[p + i] !== 255) cheio = false; } return { v, n, aberto: cheio }; };
+    const elem = (p) => { const i = id(p); if (!i) return null; const s = tam(p + i.n); return s && { id: i.v, pTam: p + i.n, nTam: s.n, ini: p + i.n + s.n, tam: s.v, aberto: s.aberto }; };
+    const cab = elem(0); if (!cab || cab.id !== 0x1A45DFA3) return b;
+    const seg = elem(cab.ini + cab.tam); if (!seg || seg.id !== 0x18538067) return b;
+    let p = seg.ini, info = null;
+    while (p < b.length) { const e = elem(p); if (!e || e.aberto || e.id === 0x1F43B675) break; if (e.id === 0x114D9B74) return b; if (e.id === 0x1549A966) { info = e; break; } p = e.ini + e.tam; }
+    if (!info) return b;
+    let escala = 1e6; const val = new Uint8Array(8);
+    for (p = info.ini; p < info.ini + info.tam;) {
+      const e = elem(p); if (!e) return b;
+      if (e.id === 0x2AD7B1) { escala = 0; for (let i = 0; i < e.tam; i++) escala = escala * 256 + b[e.ini + i]; }
+      if (e.id === 0x4489) { const v = new DataView(b.buffer, b.byteOffset + e.ini, e.tam), r = b.slice(), w = new DataView(r.buffer, e.ini, e.tam); if ((e.tam === 4 ? v.getFloat32(0) : v.getFloat64(0)) > 0) return b; e.tam === 4 ? w.setFloat32(0, ms * 1e6 / escala) : w.setFloat64(0, ms * 1e6 / escala); return r; }
+      p = e.ini + e.tam;
+    }
+    if (!seg.aberto || !escala) return b;
+    new DataView(val.buffer).setFloat64(0, ms * 1e6 / escala);
+    const novo = info.tam + 11, t8 = new Uint8Array(8); t8[0] = 1; for (let i = 7, v = novo; i > 0; i--) { t8[i] = v % 256; v = Math.floor(v / 256); }
+    const partes = [b.subarray(0, info.pTam), t8, b.subarray(info.ini, info.ini + info.tam), Uint8Array.of(0x44, 0x89, 0x88), val, b.subarray(info.ini + info.tam)];
+    const r = new Uint8Array(partes.reduce((s, x) => s + x.length, 0)); let q = 0; for (const x of partes) { r.set(x, q); q += x.length; }
+    return r;
+  }
+
+  const API = { EPS, MIN, TIPOS, LIMITES, lim, novoId, vazio, unir, mantidos, retirar, manterSo, corteEm, roteiro, duracaoRoteiro, avaliar, ativa, desenhar, desenharMarca, caixa, acertou, acharMarca, mover, interpretarLink, limpar, lerProjeto, gravarProjeto, relogio, lerTempo, nomeArquivo, duracaoWebm };
+  raiz.EditorVideoCore = API;
+  if (typeof module === "object" && module.exports) module.exports = API;
+})(typeof window === "object" ? window : globalThis);
+</script>
+<script>/* Editor de vídeo (laboratório) · tela. Regras em editor-core.js. Nada é enviado: arquivo, edição e exportação ficam no aparelho. */
+(function () {
+  "use strict";
+  const C = window.EditorVideoCore, $ = (id) => document.getElementById(id), QUADRO = 1 / 30, YT = "https://www.youtube-nocookie.com";
+  const CORES = ["#ff2d2d", "#ffd400", "#19c37d", "#2f6bff", "#ffffff", "#111111"];
+  const S = { fonte: null, ed: C.vazio(), sel: null, marca: null, ferr: "mover", cor: CORES[0], esp: 5, desfeitos: [], feitos: [], tocando: false, antes: 0, parado: null, ate: null, rasc: null, exportando: null, geracao: 0 };
+  const dur = () => S.fonte ? S.fonte.dur : 0, agora = () => S.parado ? S.parado.t : S.fonte ? S.fonte.tempo() : 0;
+  const el = (tag, props, ...f) => { const e = Object.assign(document.createElement(tag), props); e.append(...f); return e; };
+
+  let tAviso; function avisar(txt, fica) { $("aviso").hidden = !txt; $("aviso").firstElementChild.textContent = txt || ""; clearTimeout(tAviso); if (txt && !fica) tAviso = setTimeout(() => avisar(""), 9000); }
+
+  // ---------- fontes ----------
+  const evento = (alvo, ok, ms) => new Promise((sim, nao) => {
+    const fim = (f) => () => { clearTimeout(t); alvo.removeEventListener(ok, a); alvo.removeEventListener("error", b); f(); };
+    const a = fim(sim), b = fim(() => nao(new Error("erro"))), t = setTimeout(fim(() => nao(new Error("demorou"))), ms || 20000);
+    alvo.addEventListener(ok, a); alvo.addEventListener("error", b);
+  });
+  // O navegador pode avisar "seeked" antes de o quadro novo estar pronto para copiar: espera também o quadro (até 300 ms, para quando ele não muda).
+  async function posicionar(v, t) {
+    const quadro = v.requestVideoFrameCallback ? new Promise((r) => v.requestVideoFrameCallback(r)) : new Promise((r) => setTimeout(r, 120)), e = evento(v, "seeked");
+    v.currentTime = t; await e; await Promise.race([quadro, new Promise((r) => setTimeout(r, 300))]);
+  }
+  async function carregarVideo(url, cors) {
+    const v = document.createElement("video"); v.playsInline = true; v.preload = "auto"; if (cors) v.crossOrigin = "anonymous"; v.src = url;
+    if (v.readyState < 2) await evento(v, "loadeddata");
+    if (!Number.isFinite(v.duration)) { v.currentTime = 1e7; await evento(v, "seeked"); if (!Number.isFinite(v.duration)) throw new Error("sem duração"); v.currentTime = 0; await evento(v, "seeked"); }   // WebM gravado pelo navegador
+    if (!v.videoWidth) throw new Error("sem imagem");
+    return v;
+  }
+  function fonteVideo(v, info) {
+    return { ...info, v, dur: v.duration, larg: v.videoWidth, alt: v.videoHeight, no: v, tempo: () => v.currentTime, ir: (t) => { v.currentTime = t; }, tocar: () => v.play(), parar: () => v.pause(),
+      acabou: () => v.ended, vel: (x) => { v.playbackRate = x; }, vol: (x) => { v.volume = x; }, fechar: () => { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); if (info.blob) URL.revokeObjectURL(info.src); } };
+  }
+  // YouTube: o player oficial toca; o navegador não deixa ler os pixels, então não há imagem nem vídeo exportado.
+  function fonteYouTube(id, url) {
+    const f = document.createElement("iframe"); f.allow = "autoplay; encrypted-media"; f.title = "Vídeo do YouTube"; f.referrerPolicy = "strict-origin-when-cross-origin";
+    const org = /^https?:$/.test(location.protocol) ? "&origin=" + encodeURIComponent(location.origin) : "";
+    f.src = `${YT}/embed/${id}?enablejsapi=1&controls=0&disablekb=1&rel=0&playsinline=1${org}`;
+    const e = { t: 0, em: performance.now(), dur: 0, estado: -1, vel: 1 }; let pronto, falhou; const espera = new Promise((a, b) => { pronto = a; falhou = b; });
+    const falar = (o) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(o), YT), cmd = (func, ...args) => falar({ event: "command", func, args });
+    const ouvir = (m) => {
+      if (m.origin !== YT || m.source !== f.contentWindow) return; let d; try { d = typeof m.data === "string" ? JSON.parse(m.data) : m.data; } catch { return; }
+      if (d.event === "onError") return falhou(new Error("youtube")); const i = d.info; if (!i || typeof i !== "object") return;
+      if (Number.isFinite(i.currentTime)) { e.t = i.currentTime; e.em = performance.now(); } if (Number.isFinite(i.playerState)) { if (e.estado === 1 && i.playerState !== 1 && !Number.isFinite(i.currentTime)) e.t = tempo(); e.estado = i.playerState; e.em = performance.now(); }
+      if (i.duration > 0) { e.dur = i.duration; pronto(); }
+    };
+    const tempo = () => e.estado === 1 ? Math.min(e.dur || 1e9, e.t + Math.min(1, (performance.now() - e.em) / 1000) * e.vel) : e.t;
+    window.addEventListener("message", ouvir); const iv = setInterval(() => falar({ event: "listening", id: 1, channel: "widget" }), 300);
+    const prazo = setTimeout(() => falhou(new Error("youtube")), 20000), limpa = () => { clearInterval(iv); clearTimeout(prazo); };
+    const fonte = { tipo: "youtube", nome: "YouTube " + id, url, chave: "yt:" + id, no: f, larg: 1280, alt: 720, pixels: false, tempo, ir: (t) => { e.t = t; e.em = performance.now(); cmd("seekTo", t, true); }, tocar: () => cmd("playVideo"), parar: () => { e.t = tempo(); e.estado = 2; cmd("pauseVideo"); },
+      acabou: () => e.estado === 0, vel: (x) => { e.vel = x; cmd("setPlaybackRate", x); }, vol: (x) => cmd("setVolume", Math.round(x * 100)), fechar: () => { limpa(); window.removeEventListener("message", ouvir); f.remove(); } };
+    fonte.espera = espera.then(() => { limpa(); fonte.dur = e.dur; return fonte; }, (x) => { fonte.fechar(); throw x; }); return fonte;
+  }
+
+  async function abrirArquivo(arq) {
+    const g = ++S.geracao, src = URL.createObjectURL(arq); avisar("Abrindo o vídeo…", true);
+    try { const v = await carregarVideo(src, false); if (g !== S.geracao) return URL.revokeObjectURL(src); usar(fonteVideo(v, { tipo: "arquivo", nome: arq.name, src, blob: true, pixels: true, chave: `arq:${arq.name}:${arq.size}` })); }
+    catch { URL.revokeObjectURL(src); if (g === S.geracao) avisar("Este navegador não conseguiu abrir o vídeo. Tente um arquivo MP4 (H.264) ou WebM.", true); }
+  }
+  async function abrirLink(txt) {
+    const l = C.interpretarLink(txt); if (l.erro) return avisar(l.erro, true);
+    const g = ++S.geracao; avisar("Abrindo o link…", true);
+    if (l.tipo === "youtube") {
+      const f = fonteYouTube(l.id, l.url); $("fonte").append(f.no); f.no.style.visibility = "hidden";   // só carrega dentro da página
+      try { await f.espera; if (g !== S.geracao) return f.fechar(); f.no.style.visibility = ""; usar(f); } catch { if (g === S.geracao) avisar("O YouTube não liberou este vídeo aqui (vídeo privado, incorporação bloqueada ou sem internet).", true); }
+      return;
+    }
+    let v = null, pixels = true;
+    try { v = await carregarVideo(l.url, true); } catch { pixels = false; try { v = await carregarVideo(l.url, false); } catch { /* sem vídeo */ } }
+    if (g !== S.geracao) return; if (!v) return avisar("O link não abriu como vídeo. Ele precisa apontar direto para o arquivo (.mp4 ou .webm). Se não der, baixe o vídeo e use \"Abrir arquivo\".", true);
+    usar(fonteVideo(v, { tipo: "link", nome: decodeURIComponent(new URL(l.url).pathname.split("/").pop() || "video").slice(0, 200), url: l.url, src: l.url, pixels, chave: "link:" + l.url }));
+  }
+  function usar(f) {
+    if (S.fonte) S.fonte.fechar();
+    Object.assign(S, { fonte: f, ed: C.vazio(), marca: null, feitos: [], desfeitos: [], tocando: false, antes: 0, parado: null, ate: null, rasc: null, sel: { ini: 0, fim: f.dur } });
+    if (f.no.parentNode !== $("fonte")) $("fonte").append(f.no); $("vazio").hidden = true; $("quadro").hidden = false; f.vol(+$("vol").value); f.vel(+$("vel").value); $("zoom").value = 1;
+    let guardado = null; try { guardado = localStorage.getItem("sol-editor-video:" + f.chave); } catch { /* sem armazenamento */ }
+    if (guardado) try { S.ed = C.limpar(JSON.parse(guardado), f.dur); } catch { /* rascunho ruim: começa vazio */ }
+    avisar(guardado ? "Sua edição anterior deste vídeo foi recuperada." : f.pixels ? "" : porQueNao(), !f.pixels); medir(); tudo(); miniaturas();
+  }
+  const porQueNao = () => S.fonte.tipo === "youtube" ? "Vídeo do YouTube: dá para tocar, cortar, congelar e marcar, e salvar o projeto. Exportar vídeo ou imagem não: o YouTube não entrega a imagem ao editor. Para exportar, abra o arquivo do vídeo."
+    : "O site deste link deixa tocar, mas não deixa copiar a imagem. Para exportar, baixe o vídeo e use \"Abrir arquivo\".";
+
+  // ---------- edição, desfazer e rascunho ----------
+  let tGuarda;
+  function guardar() { if (!S.fonte) return; const k = "sol-editor-video:" + S.fonte.chave, v = JSON.stringify(S.ed), vazia = !Object.values(S.ed).some((l) => l.length); clearTimeout(tGuarda); tGuarda = setTimeout(() => { try { vazia ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { avisar("O rascunho não coube no navegador. Use \"Salvar projeto\"."); } }, 200); }
+  function mudar(ed, junta) { if (!(junta && S.junta === junta)) S.feitos.push(S.ed); S.junta = junta || null; if (S.feitos.length > 100) S.feitos.shift(); S.desfeitos = []; S.ed = ed; guardar(); tudo(); }
+  function voltar(de, para) { if (!de.length) return; para.push(S.ed); S.ed = de.pop(); S.junta = null; if (!S.ed.marcas.some((m) => m.id === S.marca)) S.marca = null; guardar(); tudo(); }
+  const trocar = (lista, id, novo) => S.ed[lista].map((x) => x.id === id ? { ...x, ...novo } : x);
+  const tirar = (lista, id) => mudar({ ...S.ed, [lista]: S.ed[lista].filter((x) => x.id !== id) });
+  const marcaSel = () => S.ed.marcas.find((m) => m.id === S.marca) || null;
+  const mudarMarca = (novo, junta) => S.marca && mudar({ ...S.ed, marcas: trocar("marcas", S.marca, novo) }, junta && junta + S.marca);
+
+  // ---------- reprodução ----------
+  function ir(t) { if (!S.fonte) return; S.parado = null; t = C.lim(t, 0, dur()); S.fonte.ir(t); S.antes = t; pintar(); }
+  function tocar(ate) {
+    if (!S.fonte || S.exportando) return; let t = agora(); S.ate = ate ?? null;
+    if (S.fonte.acabou() || t >= dur() - 0.03) { t = 0; }
+    if ($("previa").checked) { const c = C.corteEm(S.ed, t); if (c) t = c.fim < dur() - 1e-3 ? c.fim : (C.mantidos(S.ed.cortes, 0, dur())[0] || { ini: 0 }).ini; }
+    if (Math.abs(t - S.fonte.tempo()) > 1e-3) S.fonte.ir(t); S.parado = null; S.antes = t - 0.001; S.tocando = true; tocarFonte(); botaoTocar();
+  }
+  function tocarFonte() { const p = S.fonte.tocar(); if (p) p.catch((e) => { if (e.name !== "AbortError") { parar(); avisar("O navegador não deixou tocar. Toque em Reproduzir de novo."); } }); }
+  function parar() { S.tocando = false; if (S.fonte) S.fonte.parar(); S.antes = agora(); botaoTocar(); pintar(); }
+  const botaoTocar = () => { $("btTocar").textContent = S.tocando ? "Pausar" : "Reproduzir"; };
+  function passo() {
+    requestAnimationFrame(passo); if (!S.fonte || !S.tocando) return;
+    if (S.parado) { if (performance.now() < S.parado.ate) return; const t = S.parado.t; S.parado = null; if (S.ate !== null && t >= S.ate - 0.01 || t >= dur() - 0.03) return parar(); S.antes = t; tocarFonte(); return; }
+    const t = S.fonte.tempo(), com = $("previa").checked, r = com ? C.avaliar(S.ed, S.antes, t, dur()) : { acao: "seguir" };
+    if (r.acao === "congelar" && (S.ate === null || r.t <= S.ate + 0.01)) { S.fonte.parar(); S.fonte.ir(r.t); S.parado = { t: r.t, ate: performance.now() + r.dur * 1000 / +$("vel").value }; S.antes = r.t; }
+    else if (r.acao === "pular" && (S.ate === null || r.t < S.ate)) { S.fonte.ir(r.t); S.antes = r.t - 0.001; }
+    else if (r.acao === "fim" || S.ate !== null && t >= S.ate || S.fonte.acabou() || r.acao === "pular") { const f = r.acao === "fim" || r.acao === "pular" ? r.t : S.ate !== null && t >= S.ate ? S.ate : dur(); parar(); if (r.acao !== "pular") ir(f); else ir(S.ate); return; }
+    else S.antes = Math.max(S.antes, t);
+    pintar();
+  }
+
+  // ---------- desenho sobre o vídeo ----------
+  const tinta = $("tinta"), g = tinta.getContext("2d");
+  function medir() {
+    if (!S.fonte) return; const p = $("palco").getBoundingClientRect(), k = Math.min(p.width / S.fonte.larg, p.height / S.fonte.alt), w = Math.floor(S.fonte.larg * k), h = Math.floor(S.fonte.alt * k), d = window.devicePixelRatio || 1;
+    $("quadro").style.width = w + "px"; $("quadro").style.height = h + "px"; tinta.width = w * d; tinta.height = h * d; pintar();
+  }
+  function pintar() {
+    if (!S.fonte) return; const t = agora(), W = tinta.width, H = tinta.height; g.clearRect(0, 0, W, H); C.desenhar(g, S.ed.marcas.filter((m) => !S.rasc || m.id !== S.rasc.id), W, H, t); if (S.rasc) C.desenharMarca(g, S.rasc, W, H);
+    const m = S.rasc && S.rasc.id === S.marca ? S.rasc : marcaSel();
+    if (m && C.ativa(m, t) && !S.tocando) { const d = window.devicePixelRatio || 1, c = C.caixa(m, W, H); g.save(); g.setLineDash([6 * d, 4 * d]); g.lineWidth = 1.5 * d; g.strokeStyle = "#2f6bff"; g.strokeRect(c.x - 6 * d, c.y - 6 * d, c.w + 12 * d, c.h + 12 * d); g.setLineDash([]); if (alcas(m)) for (const [x, y] of m.pts) { g.beginPath(); g.arc(x * W, y * H, 6 * d, 0, 7); g.fillStyle = "#fff"; g.fill(); g.stroke(); } g.restore(); }
+    const cong = S.ed.congelados.find((c) => Math.abs(c.t - t) < C.EPS), corte = C.corteEm(S.ed, t);
+    $("selo").hidden = !cong && !corte; $("selo").textContent = corte ? "Cortado: não entra no vídeo final" : cong ? "Imagem congelada" : "";
+    $("tempo").textContent = C.relogio(t) + " / " + C.relogio(dur()); $("cursor").style.left = dur() ? t / dur() * 100 + "%" : 0;
+    if (S.tocando) { const r = $("rolo"), x = t / dur() * $("tl").offsetWidth; if (r.scrollWidth > r.clientWidth + 2 && (x < r.scrollLeft || x > r.scrollLeft + r.clientWidth - 30)) r.scrollLeft = x - 40; }
+  }
+  const alcas = (m) => ["linha", "seta", "ret", "elipse"].includes(m.tipo);
+  const ponto = (e) => { const r = tinta.getBoundingClientRect(); return [C.lim((e.clientX - r.left) / r.width, 0, 1), C.lim((e.clientY - r.top) / r.height, 0, 1)]; };
+  let gesto = null, temCaneta = false;
+  tinta.addEventListener("pointerdown", (e) => {
+    if (!S.fonte || gesto || e.button > 0) return; if (e.pointerType === "pen") temCaneta = true; else if (e.pointerType === "touch" && temCaneta && S.ferr !== "mover") return;   // palma apoiada não risca
+    if (S.tocando) parar(); const p = ponto(e), t = agora(), r = tinta.getBoundingClientRect(), folga = e.pointerType === "touch" ? 18 : 8; e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+    if (S.ferr === "mover") {
+      const s = marcaSel(); let alca = -1; if (s && C.ativa(s, t) && alcas(s)) alca = s.pts.findIndex(([x, y]) => Math.hypot((x - p[0]) * r.width, (y - p[1]) * r.height) <= folga + 4);
+      const m = alca >= 0 ? s : C.acharMarca(S.ed.marcas, t, p[0] * r.width, p[1] * r.height, r.width, r.height, folga); S.marca = m ? m.id : null; if (m) gesto = { id: e.pointerId, tipo: alca >= 0 ? "alca" : "mover", alca, p, m }; tudo();
+    } else {
+      const cong = S.ed.congelados.find((c) => Math.abs(c.t - t) < C.EPS), base = { id: C.novoId("m"), tipo: S.ferr, cor: S.cor, esp: S.esp, ini: cong ? cong.t : t, fim: cong ? cong.t : Math.min(dur(), t + 3) };
+      if (S.ferr === "texto") { S.marca = base.id; mudar({ ...S.ed, marcas: [...S.ed.marcas, { ...base, texto: "Texto", pts: [p] }] }, "texto" + base.id); ferramenta("mover"); setTimeout(() => { $("texto").focus(); $("texto").select(); }, 0); return; }
+      S.marca = null; S.rasc = { ...base, pts: alcas(base) ? [p, p] : [p] }; gesto = { id: e.pointerId, tipo: "novo", p }; painel();
+    }
+    if (gesto) try { tinta.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
+  });
+  tinta.addEventListener("pointermove", (e) => {
+    if (!gesto || e.pointerId !== gesto.id) return; const p = ponto(e);
+    if (gesto.tipo === "mover") S.rasc = C.mover(gesto.m, p[0] - gesto.p[0], p[1] - gesto.p[1]);
+    else if (gesto.tipo === "alca") S.rasc = { ...gesto.m, pts: gesto.m.pts.map((q, i) => i === gesto.alca ? p : q) };
+    else if (alcas(S.rasc)) S.rasc.pts = [S.rasc.pts[0], p];
+    else if (S.rasc.pts.length < C.LIMITES.pontos) for (const c of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) S.rasc.pts.push(ponto(c));
+    pintar();
+  });
+  function soltar(e) {
+    if (!gesto || e.pointerId !== gesto.id) return; const r = S.rasc, novo = gesto.tipo === "novo", b = tinta.getBoundingClientRect(); gesto = null; S.rasc = null; if (!r) return;
+    if (e.type === "pointercancel" || novo && alcas(r) && Math.hypot((r.pts[1][0] - r.pts[0][0]) * b.width, (r.pts[1][1] - r.pts[0][1]) * b.height) < 4) return pintar();
+    r.pts = r.pts.slice(0, C.LIMITES.pontos); if (novo) S.marca = r.id; mudar({ ...S.ed, marcas: novo ? [...S.ed.marcas, r] : trocar("marcas", r.id, r) });
+  }
+  tinta.addEventListener("pointerup", soltar); tinta.addEventListener("pointercancel", soltar);
+  function ferramenta(f) { S.ferr = f; for (const b of $("ferramentas").children) { b.classList.toggle("on", b.dataset.f === f); b.setAttribute("aria-pressed", b.dataset.f === f); } tinta.style.cursor = f === "mover" ? "default" : "crosshair"; }
+
+  // ---------- linha do tempo ----------
+  const pct = (t) => t / dur() * 100 + "%";
+  function regua() {
+    $("tl").style.width = +$("zoom").value * 100 + "%"; $("regua").replaceChildren(); if (!S.fonte) return; const w = $("tl").offsetWidth, px = w / dur(), p = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600].find((x) => x * px >= 64) || 7200;
+    for (let i = 0; i * p < dur() && i < 2000; i++) $("regua").append(el("span", { style: "left:" + pct(i * p), textContent: C.relogio(i * p).replace(/,0$/, "") }));
+  }
+  function linhaDoTempo() {
+    if (!S.fonte) return; const s = S.sel; $("sel").style.left = pct(s.ini); $("sel").style.width = pct(s.fim - s.ini); if (document.activeElement !== $("sIni")) $("sIni").value = C.relogio(s.ini); if (document.activeElement !== $("sFim")) $("sFim").value = C.relogio(s.fim);
+    $("cortes").replaceChildren(...S.ed.cortes.map((c) => el("button", { style: `left:${pct(c.ini)};width:${pct(c.fim - c.ini)}`, title: `Cortado de ${C.relogio(c.ini)} a ${C.relogio(c.fim)}. Toque para trazer de volta.`, textContent: "voltar", onpointerdown: (e) => e.stopPropagation(), onclick: () => tirar("cortes", c.id) })));
+    $("pinos").replaceChildren(...S.ed.congelados.map((c) => el("button", { style: "left:" + pct(c.t), title: "Ir para a imagem congelada", textContent: c.dur.toLocaleString("pt-BR") + " s", onclick: () => { parar(); ir(c.t); } })));
+    const fim = []; $("barras").replaceChildren(...S.ed.marcas.map((m) => { let l = fim.findIndex((f) => f <= m.ini); if (l < 0) l = fim.length; fim[l] = Math.max(m.fim, m.ini + 8 / $("tl").offsetWidth * dur()); return el("button", { className: m.id === S.marca ? "on" : "", style: `left:${pct(m.ini)};width:${pct(m.fim - m.ini)};top:${2 + l * 13}px;background:${m.cor};box-shadow:0 0 0 1px #0004`, title: `${NOMES[m.tipo]}: ${C.relogio(m.ini)} a ${C.relogio(m.fim)}`, onclick: () => { parar(); S.marca = m.id; ferramenta("mover"); if (!C.ativa(m, agora())) ir(m.ini); tudo(); } }); }));
+  }
+  const NOMES = { livre: "Desenho", realce: "Realce", linha: "Linha", seta: "Seta", ret: "Retângulo", elipse: "Elipse", texto: "Texto" };
+  const tempoEm = (e) => { const r = $("tl").getBoundingClientRect(); return C.lim((e.clientX - r.left) / r.width, 0, 1) * dur(); };
+  function selecionar(ini, fim) { S.sel = { ini: C.lim(ini, 0, dur() - C.MIN), fim: C.lim(fim, C.MIN, dur()) }; if (S.sel.fim - S.sel.ini < C.MIN) S.sel.fim = S.sel.ini + C.MIN; linhaDoTempo(); }
+  function arrastar(alvo, mover) { alvo.addEventListener("pointerdown", (e) => { if (!S.fonte || e.button > 0) return; e.stopPropagation(); e.preventDefault(); alvo.setPointerCapture(e.pointerId); const mv = (x) => x.pointerId === e.pointerId && mover(tempoEm(x)), up = (x) => { if (x.pointerId !== e.pointerId) return; alvo.removeEventListener("pointermove", mv); alvo.removeEventListener("pointerup", up); alvo.removeEventListener("pointercancel", up); }; alvo.addEventListener("pointermove", mv); alvo.addEventListener("pointerup", up); alvo.addEventListener("pointercancel", up); mover(tempoEm(e)); }); }
+  const irArrastando = (t) => { if (S.tocando) parar(); ir(t); }; arrastar($("regua"), irArrastando); arrastar($("faixa"), irArrastando);
+  arrastar($("sel").children[0], (t) => { t = Math.min(t, S.sel.fim - C.MIN); selecionar(t, S.sel.fim); irArrastando(S.sel.ini); }); arrastar($("sel").children[1], (t) => { t = Math.max(t, S.sel.ini + C.MIN); selecionar(S.sel.ini, t); irArrastando(S.sel.fim); });
+  async function miniaturas() {
+    $("minis").replaceChildren(); const f = S.fonte; if (!f.pixels) return; let v; try { v = await carregarVideo(f.src, f.tipo === "link"); } catch { return; }
+    v.muted = true; for (let i = 0; i < 14 && S.fonte === f; i++) { try { await posicionar(v, (i + 0.5) / 14 * f.dur); } catch { break; } if (S.fonte !== f) break; const c = el("canvas", { width: 96, height: Math.round(96 * f.alt / f.larg) }); c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); $("minis").append(c); }
+    v.removeAttribute("src"); v.load();
+  }
+
+  // ---------- painéis ----------
+  function campoTempo(inp, aplicar) { inp.addEventListener("change", () => { const t = C.lerTempo(inp.value); if (t === null) avisar("Use o tempo como 1:02,5"); else aplicar(C.lim(t, 0, dur())); inp.blur(); tudo(); }); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") inp.blur(); }); }
+  function painel() {
+    const m = marcaSel(), cor = m ? m.cor : S.cor; $("pMarca").hidden = !m; $("semMarca").hidden = !!m; for (const b of $("cores").children) b.classList.toggle("on", b.dataset.c === cor); $("esp").value = m ? m.esp : S.esp;
+    if (m) { $("lTexto").hidden = m.tipo !== "texto"; if (document.activeElement !== $("texto")) $("texto").value = m.texto || ""; $("mIni").value = C.relogio(m.ini); $("mFim").value = C.relogio(m.fim); }
+  }
+  function listas() {
+    $("trechos").replaceChildren(...S.ed.trechos.map((x) => el("li", {}, el("input", { value: x.nome, maxLength: C.LIMITES.nome, ariaLabel: "Nome do trecho", onchange: (e) => mudar({ ...S.ed, trechos: trocar("trechos", x.id, { nome: e.target.value.trim() || "Trecho" }) }) }), el("small", { textContent: C.relogio(x.ini) + "–" + C.relogio(x.fim) }), el("button", { textContent: "Tocar", onclick: () => { parar(); selecionar(x.ini, x.fim); ir(x.ini); tocar(x.fim); } }), el("button", { className: "perigo", textContent: "✕", title: "Apagar o trecho salvo", onclick: () => tirar("trechos", x.id) }))));
+    $("congelados").replaceChildren(...S.ed.congelados.map((x) => { const i = el("input", { type: "number", min: 0.1, max: 60, step: 0.5, value: x.dur, ariaLabel: "Segundos congelado", onchange: () => { const n = Number(i.value); mudar({ ...S.ed, congelados: trocar("congelados", x.id, { dur: n > 0 ? C.lim(n, 0.1, C.LIMITES.congelar) : x.dur }) }); } }); return el("li", {}, i, el("small", { textContent: "s em " + C.relogio(x.t) }), el("button", { textContent: "Ir", onclick: () => { parar(); ir(x.t); } }), el("button", { className: "perigo", textContent: "✕", title: "Descongelar", onclick: () => tirar("congelados", x.id) })); }));
+    $("semTrecho").hidden = !!S.ed.trechos.length; $("semCong").hidden = !!S.ed.congelados.length;
+    const o = $("oque"), antes = o.value, cortado = (a, b) => " · " + C.relogio(C.duracaoRoteiro(C.roteiro(S.ed, a, b)));
+    o.replaceChildren(); if (S.fonte) { o.append(el("option", { value: "tudo", textContent: "Vídeo editado inteiro" + cortado(0, dur()) }), ...S.ed.trechos.map((x) => el("option", { value: x.id, textContent: "Trecho: " + x.nome + cortado(x.ini, x.fim) }))); if ([...o.options].some((x) => x.value === antes)) o.value = antes; }
+  }
+  function tudo() {
+    for (const b of document.querySelectorAll("[data-video]")) b.disabled = !S.fonte || "pixels" in b.dataset && !S.fonte.pixels; $("btDesfazer").disabled = !S.feitos.length; $("btRefazer").disabled = !S.desfeitos.length; $("motivo").textContent = S.fonte && !S.fonte.pixels ? porQueNao() : ""; if (!S.fonte) return;
+    painel(); listas(); regua(); linhaDoTempo(); pintar();
+  }
+
+  // ---------- salvar e exportar ----------
+  function baixar(blob, nome) { const a = el("a", { href: URL.createObjectURL(blob), download: nome }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+  const dataNome = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
+  async function salvarImagem() {
+    parar(); const f = S.fonte, t = agora(); try { await posicionar(f.v, t); } catch { return avisar("Não deu para gerar a imagem."); } const c = el("canvas", { width: f.larg, height: f.alt }), x = c.getContext("2d"); x.drawImage(f.v, 0, 0, c.width, c.height); C.desenhar(x, S.ed.marcas, c.width, c.height, t);
+    c.toBlob((b) => b ? baixar(b, `${C.nomeArquivo(f.nome)}-${C.relogio(t).replace(/[:,]/g, "-")}.png`) : avisar("Não deu para gerar a imagem."), "image/png");
+  }
+  const formato = () => ["video/mp4;codecs=avc1.640028,mp4a.40.2", "video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  async function exportar() {
+    parar(); const f = S.fonte, ed = S.ed, oq = $("oque").value, tr = ed.trechos.find((x) => x.id === oq), passos = C.roteiro(ed, tr ? tr.ini : 0, tr ? tr.fim : dur()), total = C.duracaoRoteiro(passos), mime = formato();
+    if (!passos.length) return avisar("Tudo foi cortado: não sobrou nada para exportar."); if (!mime) return avisar("Este navegador não grava vídeo. Use o Chrome ou o Edge.");
+    const X = S.exportando = { cancelar: false }, ctxA = new (window.AudioContext || window.webkitAudioContext)(); let v = null, rec = null, quadro = 0, tv = 0, erroRec = null; const partes = []; $("prog").value = 0; $("progTxt").textContent = "Preparando…"; $("dlg").showModal();
+    const cv = $("saida"), k = Math.min(1, (+$("tamanho").value || Infinity) / f.alt); cv.width = Math.max(2, Math.floor(f.larg * k / 2) * 2); cv.height = Math.max(2, Math.floor(f.alt * k / 2) * 2); const x = cv.getContext("2d", { alpha: false });
+    const andando = ed.marcas.filter((m) => m.fim > m.ini), pinta = (t, parado) => { x.drawImage(v, 0, 0, cv.width, cv.height); C.desenhar(x, parado ? ed.marcas : andando, cv.width, cv.height, t); }, conf = () => { if (X.cancelar) throw new Error("cancelado"); if (erroRec) throw erroRec; };
+    const proximo = () => new Promise((r) => { const t = setTimeout(r, 250); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+    const pausar = () => { if (rec.state === "recording") rec.pause(); }, gravar = () => { if (rec.state === "paused") rec.resume(); };
+    const visivel = async (seguir) => { if (!document.hidden) return; pausar(); v.pause(); while (document.hidden) { conf(); await new Promise((r) => setTimeout(r, 200)); } if (seguir) await v.play(); gravar(); };
+    const irPara = async (t) => { await posicionar(v, t); };
+    const anda = (d) => { const p = Math.min(1, (quadro + d) / total); $("prog").value = p; $("progTxt").textContent = `${Math.round(p * 100)}% · ${C.relogio(quadro + d)} de ${C.relogio(total)}`; };
+    try {
+      await ctxA.resume(); v = await carregarVideo(f.src, f.tipo === "link"); conf(); const som = ctxA.createMediaStreamDestination(); ctxA.createMediaElementSource(v).connect(som); const mudo = ctxA.createGain(); mudo.gain.value = 0; const osc = ctxA.createOscillator(); osc.connect(mudo).connect(som); osc.start();   // silêncio contínuo: mantém o áudio andando no congelado
+      await irPara(passos[0].tipo === "video" ? passos[0].de : passos[0].t); pinta(v.currentTime); const fluxo = cv.captureStream(30); for (const s of som.stream.getAudioTracks()) fluxo.addTrack(s);
+      rec = new MediaRecorder(fluxo, { mimeType: mime, videoBitsPerSecond: C.lim(cv.width * cv.height * 30 * 0.12, 1.5e6, 16e6), audioBitsPerSecond: 128000 }); rec.ondataavailable = (e) => e.data.size && partes.push(e.data); rec.onerror = (e) => { erroRec = e.error || new Error("gravador"); }; const parou = new Promise((r) => { rec.onstop = r; });
+      rec.start(1000); pausar();
+      for (const p of passos) {
+        conf(); const t0 = p.tipo === "video" ? p.de : p.t; await irPara(t0); pinta(t0, p.tipo === "parado");
+        if (p.tipo === "video") {
+          await v.play(); gravar(); let ult = -1, vivo = performance.now();
+          for (;;) { await proximo(); conf(); if (document.hidden) { await visivel(true); vivo = performance.now(); } const t = v.currentTime; if (t >= p.ate - 0.008 || v.ended) break; if (t !== ult) { ult = t; vivo = performance.now(); } else if (performance.now() - vivo > 20000) throw new Error("travou"); pinta(t); anda(t - p.de); }
+          pausar(); v.pause(); quadro += p.ate - p.de;
+        } else {
+          let resta = p.dur * 1000, ant = performance.now(); gravar();
+          while (resta > 0) { await proximo(); conf(); if (document.hidden) { await visivel(false); ant = performance.now(); } const n = performance.now(); resta -= n - ant; ant = n; pinta(p.t, true); anda(p.dur - Math.max(0, resta) / 1000); }
+          pausar(); quadro += p.dur;
+        }
+      }
+      rec.stop(); await parou; conf(); if (!partes.length) throw new Error("vazio"); const tipo = mime.split(";")[0]; let blob = new Blob(partes, { type: tipo });
+      if (tipo === "video/webm") blob = new Blob([C.duracaoWebm(new Uint8Array(await blob.arrayBuffer()), total * 1000)], { type: tipo });
+      const nome = `${C.nomeArquivo(f.nome)}-${tr ? C.nomeArquivo(tr.nome) : "editado"}-${dataNome()}.${tipo.split("/")[1]}`; baixar(blob, nome); avisar(`Vídeo exportado: ${nome} (${C.relogio(total)}).`); X.blob = blob; S.ultimo = blob;
+    } catch (e) { avisar(X.cancelar ? "Exportação cancelada." : "A exportação falhou e nenhum arquivo foi salvo. Tente de novo ou escolha \"Até 720p\"."); if (!X.cancelar) console.warn("exportação", e); }
+    finally { if (rec && rec.state !== "inactive") rec.stop(); if (rec) rec.stream.getTracks().forEach((s) => s.stop()); if (v) { v.pause(); v.removeAttribute("src"); v.load(); } ctxA.close(); S.exportando = null; if ($("dlg").open) $("dlg").close(); }
+  }
+  async function abrirProjeto(arq) {
+    try {
+      const txt = await arq.text(), p = C.lerProjeto(txt); if (!S.fonte && (p.fonte.tipo === "youtube" || p.fonte.tipo === "link") && p.fonte.url) await abrirLink(p.fonte.url);
+      if (!S.fonte) return avisar(`Abra primeiro o vídeo "${p.fonte.nome}" e depois o projeto.`, true);
+      mudar(C.lerProjeto(txt, dur()).edicao); S.marca = null; tudo(); const dif = p.fonte.duracao !== null && Math.abs(p.fonte.duracao - dur()) > 0.5; avisar(dif ? `Projeto aberto, mas ele foi feito com outro vídeo ("${p.fonte.nome}"). Confira os tempos.` : "Projeto aberto.", dif);
+    } catch (e) { avisar(e.message, true); }
+  }
+
+  // ---------- ligações ----------
+  const ACOES = {
+    inicio: () => irArrastando(0), volta5: () => irArrastando(agora() - 5), avanca5: () => irArrastando(agora() + 5), volta1: () => irArrastando(agora() - QUADRO), avanca1: () => irArrastando(agora() + QUADRO), tocar: () => S.tocando ? parar() : tocar(),
+    marcarIni: () => { const t = agora(); selecionar(t, S.sel.fim > t + C.MIN ? S.sel.fim : dur()); }, marcarFim: () => { const t = agora(); selecionar(S.sel.ini < t - C.MIN ? S.sel.ini : 0, t); }, tocarSel: () => { parar(); ir(S.sel.ini); tocar(S.sel.fim); },
+    retirar: () => { if (S.sel.ini <= 0 && S.sel.fim >= dur() - 1e-3) return avisar("A seleção é o vídeo inteiro. Ajuste o início e o fim antes de cortar."); parar(); mudar(C.retirar(S.ed, S.sel.ini, S.sel.fim, dur())); }, manter: () => { parar(); mudar(C.manterSo(S.ed, S.sel.ini, S.sel.fim, dur())); },
+    salvar: () => mudar({ ...S.ed, trechos: [...S.ed.trechos, { id: C.novoId("t"), nome: "Trecho " + (S.ed.trechos.length + 1), ini: S.sel.ini, fim: S.sel.fim }] }),
+    congelar: () => { parar(); const t = agora(); if (S.ed.congelados.some((c) => Math.abs(c.t - t) < C.EPS)) return avisar("Este quadro já está congelado."); mudar({ ...S.ed, congelados: [...S.ed.congelados, { id: C.novoId("g"), t, dur: 3 }].sort((a, b) => a.t - b.t) }); avisar("Imagem congelada por 3 s. O que você desenhar agora aparece só nela."); },
+  };
+  for (const b of document.querySelectorAll("[data-a]")) b.addEventListener("click", ACOES[b.dataset.a]);
+  for (const b of $("ferramentas").children) b.addEventListener("click", () => ferramenta(b.dataset.f));
+  $("cores").append(...CORES.map((c) => { const b = el("button", { title: "Cor " + c, style: "background:" + c, onclick: () => { S.cor = c; S.marca ? mudarMarca({ cor: c }) : painel(); } }); b.dataset.c = c; return b; }));
+  $("esp").addEventListener("input", () => { S.esp = +$("esp").value; mudarMarca({ esp: S.esp }, "esp"); }); $("texto").addEventListener("input", () => mudarMarca({ texto: $("texto").value }, "texto"));
+  campoTempo($("sIni"), (t) => selecionar(t, S.sel.fim)); campoTempo($("sFim"), (t) => selecionar(Math.min(S.sel.ini, t - C.MIN), t)); campoTempo($("mIni"), (t) => mudarMarca({ ini: t, fim: Math.max(t, marcaSel().fim) })); campoTempo($("mFim"), (t) => mudarMarca({ fim: t, ini: Math.min(t, marcaSel().ini) }));
+  $("mComeca").onclick = () => { const t = agora(); mudarMarca({ ini: t, fim: Math.max(t, marcaSel().fim) }); }; $("mTermina").onclick = () => { const t = agora(); mudarMarca({ fim: t, ini: Math.min(t, marcaSel().ini) }); }; $("mTudo").onclick = () => mudarMarca({ ini: 0, fim: dur() }); $("mApagar").onclick = apagar;
+  function apagar() { if (!S.marca) return; const id = S.marca; S.marca = null; tirar("marcas", id); }
+  $("btArquivo").onclick = $("btArquivo2").onclick = () => $("arq").click(); $("arq").onchange = () => { const a = $("arq").files[0]; $("arq").value = ""; if (a) abrirArquivo(a); }; $("btAbrirProj").onclick = () => $("arqProj").click(); $("arqProj").onchange = () => { const a = $("arqProj").files[0]; $("arqProj").value = ""; if (a) abrirProjeto(a); };
+  $("fLink").addEventListener("submit", (e) => { e.preventDefault(); abrirLink($("link").value); }); $("btSalvarProj").onclick = () => baixar(new Blob([C.gravarProjeto({ ...S.fonte, duracao: dur() }, S.ed)], { type: "application/json" }), C.nomeArquivo(S.fonte.nome) + ".projeto.json");
+  $("btExportar").onclick = exportar; $("btImagem").onclick = salvarImagem; $("btCancelar").onclick = () => { if (S.exportando) S.exportando.cancelar = true; }; $("dlg").addEventListener("cancel", (e) => { e.preventDefault(); $("btCancelar").click(); });
+  $("btDesfazer").onclick = () => voltar(S.feitos, S.desfeitos); $("btRefazer").onclick = () => voltar(S.desfeitos, S.feitos); $("aviso").lastElementChild.onclick = () => avisar("");
+  $("vel").onchange = () => S.fonte && S.fonte.vel(+$("vel").value); $("vol").oninput = () => S.fonte && S.fonte.vol(+$("vol").value); $("zoom").oninput = () => { regua(); linhaDoTempo(); if (S.fonte) $("rolo").scrollLeft = agora() / dur() * $("tl").offsetWidth - $("rolo").clientWidth / 2; };
+  const palco = $("palco"); palco.addEventListener("dragover", (e) => { e.preventDefault(); palco.classList.add("solta"); }); palco.addEventListener("dragleave", () => palco.classList.remove("solta")); document.addEventListener("dragover", (e) => e.preventDefault());
+  document.addEventListener("drop", (e) => { e.preventDefault(); palco.classList.remove("solta"); const a = e.dataTransfer.files[0]; if (a) (/\.json$/i.test(a.name) ? abrirProjeto : abrirArquivo)(a); });
+  document.addEventListener("click", (e) => { const b = e.detail > 0 && e.target.closest && e.target.closest("button"); if (b && !S.exportando) b.blur(); });   // clique com mouse ou dedo não prende o foco: o espaço volta a tocar/pausar (com Tab, o espaço segue acionando o botão)
+  document.addEventListener("keydown", (e) => {
+    if (S.exportando || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !["range", "checkbox"].includes(e.target.type)) return; const k = e.key.toLowerCase();
+    if (e.ctrlKey || e.metaKey) { if (k === "z") { e.preventDefault(); e.shiftKey ? voltar(S.desfeitos, S.feitos) : voltar(S.feitos, S.desfeitos); } if (k === "y") { e.preventDefault(); voltar(S.desfeitos, S.feitos); } return; } if (e.altKey || !S.fonte) return;
+    if (k === " " && e.target.tagName === "BUTTON") return; if (e.target.type === "range" && k.startsWith("arrow")) return;
+    const f = { v: "mover", p: "livre", h: "realce", l: "linha", a: "seta", r: "ret", e: "elipse", t: "texto" }[k], a = { " ": "tocar", arrowleft: e.shiftKey ? "volta5" : "volta1", arrowright: e.shiftKey ? "avanca5" : "avanca1", home: "inicio", i: "marcarIni", o: "marcarFim", f: "congelar" }[k];
+    if (f) { e.preventDefault(); ferramenta(f); } else if (a) { e.preventDefault(); ACOES[a](); } else if (k === "delete" || k === "backspace") { e.preventDefault(); apagar(); } else if (k === "escape") { S.marca = null; ferramenta("mover"); tudo(); }
+  });
+  new ResizeObserver(() => { medir(); regua(); linhaDoTempo(); }).observe(palco);
+  document.addEventListener("seeked", pintar, true);
+  ferramenta("mover"); painel(); tudo(); passo();
+  window.EditorVideo = { S, agora, formato };   // só para os testes
+})();
+</script>
+</body>
+</html>

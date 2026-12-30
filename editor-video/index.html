@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: https: http:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+<title>Editor de vídeo · Laboratório · Solutions Estúdio</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <b>Editor de vídeo</b><span class="selo">laboratório</span>
+  <button id="btArquivo" class="pri">Abrir arquivo</button>
+  <form id="fLink"><input id="link" type="text" inputmode="url" placeholder="Colar link: YouTube ou vídeo direto (.mp4, .webm)" aria-label="Link do vídeo" autocomplete="off"><button>Abrir link</button></form>
+  <span class="vao"></span>
+  <button id="btAbrirProj" title="Abrir um projeto salvo (.json)">Abrir projeto</button>
+  <button id="btSalvarProj" data-video>Salvar projeto</button>
+  <input id="arq" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" hidden><input id="arqProj" type="file" accept=".json,application/json" hidden>
+</header>
+<div id="aviso" role="status" aria-live="polite" hidden><span></span><button aria-label="Fechar aviso">✕</button></div>
+<main>
+  <nav id="ferramentas" aria-label="Ferramentas de marcação">
+    <button data-f="mover" title="Selecionar e mover (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg><i>Mover</i></button>
+    <button data-f="livre" title="Desenho à mão livre (P)"><svg viewBox="0 0 24 24"><path d="M3 17c3-8 6-8 7-3s4 4 5-1 3-6 6-6"/></svg><i>Livre</i></button>
+    <button data-f="realce" title="Marca-texto (H)"><svg viewBox="0 0 24 24"><path d="M4 20h16M7 15l8-11 4 3-8 11H7z"/></svg><i>Realce</i></button>
+    <button data-f="linha" title="Linha (L)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/></svg><i>Linha</i></button>
+    <button data-f="seta" title="Seta (A)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4M10 4h10v10"/></svg><i>Seta</i></button>
+    <button data-f="ret" title="Retângulo (R)"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/></svg><i>Retângulo</i></button>
+    <button data-f="elipse" title="Elipse (E)"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><i>Elipse</i></button>
+    <button data-f="texto" title="Texto (T)"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg><i>Texto</i></button>
+  </nav>
+  <section id="centro">
+    <div id="palco">
+      <div id="quadro" hidden><div id="fonte"></div><canvas id="tinta"></canvas><span id="selo" hidden></span></div>
+      <div id="vazio"><h1>Abra um vídeo para começar</h1><p>Escolha um arquivo, arraste-o para cá ou cole um link acima.</p><button id="btArquivo2" class="pri">Abrir arquivo</button><p class="fraco">O arquivo não sai deste aparelho.</p></div>
+    </div>
+    <div id="controles">
+      <button data-video data-a="inicio" title="Ir para o início (Home)">⏮</button>
+      <button data-video data-a="volta5" title="Voltar 5 s (Shift+←)">−5 s</button>
+      <button data-video data-a="volta1" title="Voltar 1 quadro (←)">◂</button>
+      <button data-video data-a="tocar" id="btTocar" class="pri" title="Reproduzir ou pausar (espaço)">Reproduzir</button>
+      <button data-video data-a="avanca1" title="Avançar 1 quadro (→)">▸</button>
+      <button data-video data-a="avanca5" title="Avançar 5 s (Shift+→)">+5 s</button>
+      <output id="tempo">0:00,0 / 0:00,0</output>
+      <label>Velocidade <select id="vel"><option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select></label>
+      <label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="1"></label>
+      <label title="Desligado, toca o vídeo original, sem pular cortes nem congelar"><input id="previa" type="checkbox" checked> Com a edição</label>
+    </div>
+  </section>
+  <aside>
+    <section><h2>Marcação</h2>
+      <div class="linha"><span id="cores"></span><label>Espessura <input id="esp" type="range" min="1" max="24" value="5"></label></div>
+      <div id="pMarca" hidden>
+        <label id="lTexto">Texto <textarea id="texto" rows="2" maxlength="500"></textarea></label>
+        <div class="linha"><label>Aparece em <input id="mIni" class="t"></label><label>some em <input id="mFim" class="t"></label></div>
+        <div class="linha"><button id="mComeca">Começa aqui</button><button id="mTermina">Termina aqui</button><button id="mTudo">Vídeo todo</button><button id="mApagar" class="perigo">Apagar</button></div>
+      </div>
+      <p id="semMarca" class="fraco">Escolha uma ferramenta e desenhe sobre o vídeo. A marca aparece por 3 s; num quadro congelado, só nele.</p>
+    </section>
+    <section><h2>Trechos salvos</h2><ul id="trechos"></ul><p id="semTrecho" class="fraco">Selecione na linha do tempo e toque em "Salvar trecho".</p></section>
+    <section><h2>Congelados</h2><ul id="congelados"></ul><p id="semCong" class="fraco">Pare no quadro desejado e toque em "Congelar imagem".</p></section>
+    <section><h2>Exportar</h2>
+      <label>O quê <select id="oque"></select></label>
+      <label>Tamanho <select id="tamanho"><option value="0">Original</option><option value="720">Até 720p</option></select></label>
+      <div class="linha"><button id="btExportar" class="pri" data-video data-pixels>Exportar vídeo</button><button id="btImagem" data-video data-pixels>Salvar imagem do quadro</button></div>
+      <p id="motivo" class="fraco"></p>
+    </section>
+  </aside>
+</main>
+<footer>
+  <div id="acoes">
+    <button data-video data-a="marcarIni" title="I">Início aqui</button><button data-video data-a="marcarFim" title="O">Fim aqui</button>
+    <label>De <input id="sIni" class="t" data-video></label><label>até <input id="sFim" class="t" data-video></label>
+    <button data-video data-a="tocarSel">Tocar seleção</button>
+    <button data-video data-a="retirar">Cortar seleção</button><button data-video data-a="manter">Manter só a seleção</button><button data-video data-a="salvar">Salvar trecho</button>
+    <button data-video data-a="congelar" title="F">Congelar imagem</button>
+    <span class="vao"></span>
+    <button id="btDesfazer" title="Ctrl+Z">Desfazer</button><button id="btRefazer" title="Ctrl+Y">Refazer</button>
+    <label>Zoom <input id="zoom" type="range" min="1" max="20" step="0.5" value="1"></label>
+  </div>
+  <div id="rolo"><div id="tl"><div id="regua"></div><div id="faixa"><div id="minis"></div><div id="cortes"></div><div id="sel"><b data-h="ini"></b><b data-h="fim"></b></div></div><div id="pinos"></div><div id="barras"></div><div id="cursor"></div></div></div>
+</footer>
+<dialog id="dlg"><h2>Exportando</h2><canvas id="saida"></canvas><progress id="prog" max="1" value="0"></progress><p id="progTxt"></p><p class="fraco">A gravação leva o tempo do próprio vídeo. Deixe esta aba à vista; se sair dela, a gravação espera.</p><button id="btCancelar">Cancelar</button></dialog>
+<script src="editor-core.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

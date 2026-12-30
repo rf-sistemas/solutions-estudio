@@ -1,0 +1,38 @@
+em dia
+✔ N-01 cortes sobrepostos ou encostados viram um só e respeitam o tamanho do vídeo (1.387193ms)
+✔ N-02 retirar e manter só a seleção (0.369263ms)
+✔ N-03 roteiro: cortes, congelados e trecho; congelado dentro do corte não entra; na borda entra uma vez só (0.433518ms)
+✔ N-04 prévia: segue, pula o corte, congela uma vez e termina quando o fim foi cortado (0.206948ms)
+✔ N-05 marca aparece só no seu tempo; a do congelado (início = fim) aparece naquele instante (0.159479ms)
+✔ N-06 acertar a marca: borda do retângulo e da elipse, traço, seta e texto; a de cima ganha (0.573706ms)
+✔ N-07 mover não deixa a marca sair do quadro nem muda a forma (0.188216ms)
+✔ N-08 links: YouTube em todos os formatos, vídeo direto, e recusas explicadas (1.082502ms)
+✔ N-09 projeto: vai e volta igual; arquivo estranho é recusado; campo inválido é descartado (1.21595ms)
+✔ N-10 tempo e nome de arquivo (0.634126ms)
+✔ N-11 duração no WebM: insere quando falta, preenche quando é zero, não toca no que não conhece (0.736571ms)
+▶ tela
+  ✔ T-01 abre o arquivo, toca, pausa, anda 5 s e um quadro; nada sai do aparelho (1577.818608ms)
+  ✔ T-02 a prévia pula o corte e para na imagem congelada; sem 'Com a edição' toca o original (6855.658725ms)
+  ✔ T-03 as 7 ferramentas desenham; mover, alça, cor, tempo, apagar, desfazer e refazer (2648.532324ms)
+  ✔ T-04 exporta o vídeo com corte, congelado e marcas: ordem das cores, duração, som e desenho conferidos no arquivo (7329.605896ms)
+  ✔ T-05 salva um trecho com nome e exporta só ele; toca só o trecho (4978.152761ms)
+  ✔ T-06 cancelar a exportação não gera arquivo e a tela volta (1690.285603ms)
+  ✔ T-07 salva a imagem do quadro com a marca no tamanho do vídeo (553.384669ms)
+  ✔ T-08 link direto: com permissão do site exporta; sem permissão toca, mas explica e bloqueia a exportação (2373.784245ms)
+  ✔ T-09 YouTube (player SIMULADO com o mesmo protocolo): toca, anda, corta, congela e marca; exportar fica bloqueado (3071.690148ms)
+  ✔ T-10 a edição volta ao reabrir o mesmo vídeo; o projeto salvo abre em outro navegador; projeto ruim é recusado (1269.308398ms)
+  ✔ T-11 linha do tempo: arrastar as alças seleciona, tocar na faixa anda, tocar no corte traz de volta (534.705184ms)
+  ✔ T-12 telas: Dell, Galaxy Tab deitado e em pé e celular, sem rolagem lateral e com o vídeo à vista; toque desenha (1268.002918ms)
+  ✔ T-13 arquivo único aberto do disco (file://): abre, marca e exporta (1837.908869ms)
+  ✔ T-15 imagem do quadro: 12 saltos seguidos e salva na hora; sempre a cor do instante pedido (2992.534671ms)
+  ✔ T-14 arquivo que não é vídeo é recusado com explicação e o vídeo aberto continua (233.790175ms)
+✔ tela (14684.172398ms)
+ℹ tests 26
+ℹ suites 1
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14878.763898
+saída 0
