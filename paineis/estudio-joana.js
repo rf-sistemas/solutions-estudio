@@ -57,6 +57,7 @@
       }
       ja.lista = ja.lista.slice(-200); memo[k] = ja; pôr(memo);
       for (const x of entraram) if (desenhar(x)) document.dispatchEvent(new CustomEvent("estudio:joana-mensagem", { detail: { ...x, projeto: p } }));
+      if (entraram.length) document.dispatchEvent(new CustomEvent("estudio:joana-lista"));   // a lista mudou, mesmo quando a bolha já estava desenhada: o Hoje conta de novo
       return entraram;
     } catch (e) { return []; }
     finally { ocupado = false; }
