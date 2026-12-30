@@ -39,11 +39,12 @@
  * 1.0.3 (D4, 30/12 — E-1 do D8, D8-40): ao trocar de projeto, a leitura da conversa anterior ainda valia por até 1 s (até o relógio
  *  notar a troca) e desenhava a resposta dela no projeto novo; a lista de um projeto que demorava também chegava depois da troca.
  *  Agora nada é desenhado enquanto a troca não foi tratada, e a lista atrasada do outro projeto é descartada.
+ * 1.0.4 (D4, 30/12): a resposta definitiva leva a hora do registro (data-em, para o rodapé); "Reenviar agora" só acompanha no projeto dela (T-B do D3).
  */
 (function () {
   "use strict";
   if (window.EstudioConversa) return;
-  const VERSAO = "1.0.3", CONTINUA_MS = 30000, META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
+  const VERSAO = "1.0.4", CONTINUA_MS = 30000, META_MIN_S = 10, META_S = 15, RAPIDO_MS = 3000, LENTO_MS = 20000, RAPIDO_POR_MS = 5 * 60e3, ESPERAS = [3, 6, 12, 24, 30];
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -203,10 +204,11 @@
     const lista = r.ancora ? (st.finais || []) : r.eventos.filter((e) => e && definitiva(e)).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map((e) => ({ texto: e.texto || "", seq: e.seq, em: e.em }));
     for (const f of lista) {
       if (r.bolhas.has(f.seq) && r.bolhas.get(f.seq).isConnected) { ultimo = r.bolhas.get(f.seq); continue; }
-      const ja = jaNaTela(f.seq); if (ja) { r.bolhas.set(f.seq, ja); ultimo = ja; continue; }
+      const ja = jaNaTela(f.seq); if (ja) { if (f.em && !ja.dataset.em) ja.dataset.em = f.em; r.bolhas.set(f.seq, ja); ultimo = ja; continue; }
       let b = r.bolhaTrecho && r.bolhaTrecho.isConnected ? r.bolhaTrecho : null; r.bolhaTrecho = null;
       if (!b) { b = nova(prot); if (!b) return; }
       ultimo && ultimo.after(b); ultimo = b; r.bolhas.set(f.seq, b); r.bolha = b;
+      if (f.em) b.dataset.em = f.em;
       preencher(b, prot, f.seq, f.texto, true);
     }
     // trecho em andamento (depois da última definitiva): bolha "escrevendo…"
@@ -276,7 +278,7 @@
       const d = document.createElement("div"); d.className = "ec-cartao ec-naoenviada ec-pendente";
       d.innerHTML = `<div class="ec-topo"><b class="ec-rot" data-estado="naoenviada">${ROTULO.naoenviada}</b><span class="ec-prot">guardada no aparelho ${esc(g(() => new Date(x.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), ""))}</span></div>`
         + `<div class="ec-falha"><span>“${esc(String(x.texto || "").slice(0, 120))}”</span> <button type="button" class="bt l" data-ec="reenviar">Reenviar agora</button></div>`;
-      d.querySelector('[data-ec="reenviar"]').onclick = async (ev) => { ev.target.disabled = true; try { const res = await F.reenviar(p); for (const y of res || []) if (y.ok && y.protocolo) acompanhar(y.protocolo); } catch (_) {} desenharPendentes(); };
+      d.querySelector('[data-ec="reenviar"]').onclick = async (ev) => { ev.target.disabled = true; try { const res = await F.reenviar(p); if (mesmoProjeto(p)) for (const y of res || []) if (y.ok && y.protocolo) acompanhar(y.protocolo); } catch (_) {} desenharPendentes(); };
       fio.appendChild(d);
     }
   }

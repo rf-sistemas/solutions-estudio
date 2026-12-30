@@ -43,3 +43,20 @@ test("TP-04 a lista do projeto demora e chega depois da troca: a conversa dele n
   assert.deepEqual(await p.evaluate(() => EstudioConversa.rastros()), []); assert.deepEqual(await textos(p), []); assert.deepEqual(await mistura(p), []);
   await projeto(p, "teste"); await quieto(p, 2); assert.deepEqual(erros, []); await c.close();
 });
+
+test("TP-05 (sonda P-7 do D3, T-A) a lista chega com a pessoa no outro projeto e ela volta antes do relógio: a conversa volta a ser acompanhada", async () => {
+  const { c, p, erros } = await abrir(); await projeto(p, "outro"); await p.waitForTimeout(2500);
+  // só a lista pedida pelo estudio-conversa.js (a do relógio) atrasa
+  await p.evaluate(() => { const f = window.fetch; window.__l = 0; window.fetch = function (u, o) { if (/pedidos\?projeto=teste$/.test(String(u)) && /estudio-conversa/.test(new Error().stack)) { window.__l++; if (window.__l === 1) { window.__t = Date.now(); return new Promise((k) => setTimeout(k, 2500)).then(() => f(u, o)); } } return f(u, o); }; });
+  await projeto(p, "teste"); await p.waitForFunction(() => window.__l === 1); await p.waitForTimeout(await p.evaluate(() => 2300 - (Date.now() - window.__t)));
+  await projeto(p, "outro"); await p.waitForTimeout(400); await projeto(p, "teste"); await p.waitForTimeout(3000);
+  assert.deepEqual(await p.evaluate(() => EstudioConversa.rastros()), [P]); assert.deepEqual(await textos(p), TUDO.slice(0, 2)); assert.deepEqual(erros, []); await c.close();
+});
+
+test("TP-06 (T-B do D3) \"Reenviar agora\" que termina depois da troca de projeto: a conversa não é acompanhada no outro", async () => {
+  const { c, p, erros } = await abrir(); await p.evaluate(() => {
+    EstudioConversa.desligar(); const base = EstudioJoanaRapida.fontes ? EstudioJoanaRapida.fontes() : {};
+    EstudioConversa.iniciar({ fontes: { ...base, pendentes: (x) => (x === "teste" ? [{ em: Date.now(), texto: "guardada" }] : []), reenviar: () => new Promise((k) => setTimeout(() => k([{ ok: true, protocolo: "DEM-20261229-TROCA001" }]), 1500)) } }); });
+  await p.waitForSelector(".ec-pendente [data-ec=reenviar]", { state: "attached" }); await vigiar(p); await p.evaluate(() => document.querySelector(".ec-pendente [data-ec=reenviar]").click()); await projeto(p, "outro"); await p.waitForTimeout(4000);
+  assert.deepEqual(await p.evaluate(() => EstudioConversa.rastros()), []); assert.deepEqual(await mistura(p), []); assert.deepEqual(erros, []); await c.close();
+});

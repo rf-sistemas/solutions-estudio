@@ -147,7 +147,7 @@ const vistos = (p) => p.evaluate(() => __v.splice(0));
 const tocar = async (p, loc) => { const b = await loc.boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await p.waitForTimeout(350); };
 
 test("MN-14 tocar fora fecha e não aciona o que está embaixo: Enviar com rascunho, outro projeto, botão na conversa e caixa de texto (achado do D8)", async () => {
-  const { c, p, d4, erros } = await abrir(), m = msg(p, "aniversários de exemplo"); await p.fill("#txt", "rascunho que não pode sair"); await p.evaluate(() => { document.activeElement.blur(); const b = document.createElement("button"); b.id = "bConversa"; b.textContent = "linha"; b.onclick = () => (window.__linha = 1); document.getElementById("fio").append(b); });
+  const { c, p, d4, erros } = await abrir(), m = msg(p, "aniversários de exemplo"); await p.fill("#txt", "rascunho que não pode sair"); await p.evaluate(() => { document.activeElement.blur(); const b = document.createElement("button"); b.id = "bConversa"; b.textContent = "linha"; b.onclick = () => (window.__linha = 1); [...document.querySelectorAll("#fio > .m")].find((x) => /aniversários de exemplo/.test(x.textContent)).after(b); });   // colado à mensagem segurada: sempre à vista
   await vigiar(p); for (const [nome, alvo] of [["Enviar", "#btEnv"], ["outro projeto", '#listaProj [data-p="outro"]'], ["botão na conversa", "#bConversa"], ["caixa de texto", "#txt"]]) {
     await segurar(p, m); assert.equal(await p.locator(".mn-menu").count(), 1, nome); await vistos(p); await tocar(p, p.locator(alvo));
     assert.equal(await p.locator(".mn-menu").count(), 0, nome + ": não fechou"); assert.deepEqual(await vistos(p), [], nome + ": o toque passou para o que está embaixo");
