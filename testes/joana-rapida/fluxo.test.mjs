@@ -170,3 +170,11 @@ test("FL-09 equipe não instalada (recados nulo): fica como na 1ª etapa, só o 
 test("FL-14 recado de ordem que não está na lista (fora de missão): o envio não some", async () => {
   const { c, p, erros } = await comRecados([]); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais"); await espera(p, 7); assert.deepEqual(await soRecado(p), ["Recado enviado por D1 para D3 · 29/12 às 19:40"]); assert.deepEqual(erros, []); await c.close();
 });
+test("FL-15 resposta do banco com as funções reais da equipe (solutions-tests, fluxo-recados-20261230/testes/rodar-real.sh; dados fictícios): a tela mostra quem recebeu", async () => {
+  const b = JSON.parse(fs.readFileSync(RAIZ + "testes/joana-rapida/fluxo-banco-equipe.json", "utf8")), a = await aparelho("tablet-paisagem"), cen = cenario(); a.d4.ev = cen.ev; a.d4.seq = 100;
+  await a.c.route((u) => u.pathname.endsWith("/pts/v1/painel/central"), (r) => r.fulfill({ json: { ordens: [], canais: [] } }));
+  await a.c.route((u) => u.pathname.endsWith("/pedidos/" + P), (r) => { const d = Number(new URL(r.request().url()).searchParams.get("desde") || 0); return r.fulfill({ json: { situacao: "em_conversa", eventos: cen.ev.filter((e) => e.seq > d).map(({ prot, ...e }) => e), fluxo: d ? null : b.fluxo, recados: d ? null : b.recados } }); });
+  const { p, erros } = await aba(a.c); await p.waitForSelector(".ef-mais"); await p.click(".ef-mais");
+  assert.deepEqual((await soRecado(p)).map((x) => x.split(" · ")[0]).sort(), ["Recado de D4 recebido por D1, só para juntar as partes", "Recado de D4 recebido por D3", "Recado de D4 recebido por D5", "Recado enviado por D4 para D3", "Recado enviado por D4 para D5"]);
+  await p.locator(".ef-abrir", { hasText: "recebido por D5" }).click(); const [d] = await painel(p); assert.equal(d.dados[0], "ORD-5"); assert.match(d.este, /^Recebida/); assert.deepEqual(erros, []); await a.c.close();
+});

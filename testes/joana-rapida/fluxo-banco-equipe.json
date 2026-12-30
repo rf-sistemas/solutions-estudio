@@ -1,0 +1,122 @@
+{
+ "fluxo": [
+  {
+   "para": "desenvolvedor-4",
+   "tipo": "executar",
+   "codigo": "ORD-4",
+   "estado": "concluida",
+   "tarefa": "TSK-A4",
+   "atividade": [
+    {
+     "em": "2026-12-30T12:46:56.724397+00:00",
+     "por": "d4-hml",
+     "fase": "recebida"
+    },
+    {
+     "em": "2026-12-30T12:46:56.725401+00:00",
+     "por": "d4-hml",
+     "fase": "conclusao",
+     "recados": [
+      "D5",
+      "D3"
+     ]
+    }
+   ],
+   "criada_em": "2026-12-30T12:46:56.723007+00:00",
+   "emissor_ord": "joana"
+  },
+  {
+   "para": "desenvolvedor-5",
+   "tipo": "executar",
+   "codigo": "ORD-5",
+   "estado": "recebida",
+   "tarefa": "TSK-A5",
+   "atividade": [
+    {
+     "em": "2026-12-30T12:46:57.190391+00:00",
+     "por": "dev1-claude",
+     "fase": "recebida"
+    },
+    {
+     "em": "2026-12-30T12:46:57.324208+00:00",
+     "por": "d5-hml",
+     "fase": "recebida"
+    }
+   ],
+   "criada_em": "2026-12-30T12:46:56.723007+00:00",
+   "emissor_ord": "joana"
+  },
+  {
+   "para": "dev1-claude",
+   "tipo": "executar",
+   "codigo": "ORD-1",
+   "estado": "recebida",
+   "tarefa": "TSK-A1",
+   "atividade": [
+    {
+     "em": "2026-12-30T12:46:57.325089+00:00",
+     "por": "dev1-claude",
+     "fase": "recebida"
+    }
+   ],
+   "criada_em": "2026-12-30T12:46:56.723007+00:00",
+   "emissor_ord": "joana"
+  },
+  {
+   "para": "desenvolvedor-3",
+   "tipo": "auditar",
+   "codigo": "ORD-3",
+   "estado": "recebida",
+   "tarefa": "TSK-A4",
+   "atividade": [
+    {
+     "em": "2026-12-30T12:46:57.324994+00:00",
+     "por": "d3-hml",
+     "fase": "recebida"
+    }
+   ],
+   "criada_em": "2026-12-30T12:46:56.723007+00:00",
+   "emissor_ord": "joana"
+  }
+ ],
+ "recados": [
+  {
+   "de": "D4",
+   "para": "D5",
+   "linha": 0,
+   "ordem": "ORD-4",
+   "atividade": 2,
+   "enviado_em": "2026-12-30T12:46:56.725401+00:00",
+   "recebimentos": [
+    {
+     "em": "2026-12-30T12:46:57.324208+00:00",
+     "por": "D5",
+     "ordem": "ORD-5",
+     "destinatario": true
+    },
+    {
+     "em": "2026-12-30T12:46:57.325089+00:00",
+     "por": "D1",
+     "ordem": "ORD-1",
+     "destinatario": false
+    }
+   ]
+  },
+  {
+   "de": "D4",
+   "para": "D3",
+   "linha": 1,
+   "ordem": "ORD-4",
+   "atividade": 2,
+   "enviado_em": "2026-12-30T12:46:56.725401+00:00",
+   "recebimentos": [
+    {
+     "em": "2026-12-30T12:46:57.324994+00:00",
+     "por": "D3",
+     "ordem": "ORD-3",
+     "destinatario": true
+    }
+   ]
+  }
+ ]
+}
