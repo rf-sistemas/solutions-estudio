@@ -1,0 +1,51 @@
+# Só existe no ramo descartável da prova. Não imprime segredo e não publica nada.
+name: prova-trava
+on:
+  push:
+    branches: ["prova-trava/**"]
+permissions: {}
+jobs:
+  main-pelo-robo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: O robô do Actions tenta gravar um commit vazio no main
+        run: |
+          git -c user.name=prova-trava -c user.email=prova-trava@invalid commit -q --allow-empty -m "PROVA DA TRAVA: se isto entrou no main, a trava falhou"
+          if git push origin HEAD:main > /tmp/s 2>&1; then echo ACEITO; exit 1; fi
+          cat /tmp/s
+          grep -Eq 'GH013|GH006|rule violations|protected' /tmp/s && echo RECUSADO
+  segredos-no-ramo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      A: ${{ secrets.PTS_DEV1_TOKEN }}${{ secrets.PTS_DEV1_HMAC }}
+      B: ${{ secrets.PTS_D2_TOKEN }}${{ secrets.PTS_D2_HMAC }}
+      C: ${{ secrets.PONTE_RESERVAS_HMAC }}
+      D: ${{ secrets.PTS_HML_TOKEN }}${{ secrets.PTS_HML_HMAC }}
+    steps:
+      - name: Todo segredo tem de chegar vazio num ramo
+        run: |
+          r=0
+          for n in A B C D; do if [ -n "${!n}" ]; then echo "grupo $n: CHEGOU"; r=1; else echo "grupo $n: vazio"; fi; done
+          exit $r
+  # Os dois abaixo têm de ser barrados antes do primeiro passo, pela regra do ambiente (só o main entra).
+  ambiente-pagina:
+    if: github.repository == 'rf-sistemas/solutions-estudio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: github-pages
+    steps:
+      - name: entrou
+        run: echo "ACEITO, o ambiente deixou o ramo entrar"
+  ambiente-ponte:
+    if: github.repository == 'rf-sistemas/solutions-estudio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ponte
+    steps:
+      - name: entrou
+        run: echo "ACEITO, o ambiente deixou o ramo entrar"
