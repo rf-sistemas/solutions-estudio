@@ -112,6 +112,8 @@
     const doc = new DOMParser().parseFromString(html, "text/html"), soltos = [...doc.querySelectorAll(SOLTOS)].filter((q) => local(enderecoDe(q)));
     if (!soltos.length) return { html, faltam: [] };
     const daEntrega = new Set(r.arquivos.filter((a) => a.situacao !== "removed").map((a) => a.caminho)), lidos = new Map(), faltam = [], regras = [...doc.querySelectorAll('meta[http-equiv="Content-Security-Policy" i]')];
+    // D3: aqui a página é lida sem JavaScript; um <noscript> com imagem no cabeçalho empurra a regra para o corpo, onde o navegador a ignora. Ela volta para o começo do cabeçalho
+    regras.filter((m) => !doc.head.contains(m)).reverse().forEach((m) => doc.head.prepend(m));
     const liberar = (dir, fonte) => regras.forEach((m) => m.setAttribute("content", permitir(m.getAttribute("content") || "", dir, fonte)));
     const temBase = !!doc.querySelector("base[href]");
     for (const q of soltos) { const c = temBase ? null : caminhoDe(pagina, enderecoDe(q)); if (c && daEntrega.has(c) && lidos.size < MAX_JUNTOS) lidos.set(c, null); }
@@ -121,7 +123,7 @@
       const u = enderecoDe(q), a = temBase ? null : lidos.get(caminhoDe(pagina, u)), txt = a && typeof a.conteudo === "string" ? a.conteudo.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") : null;
       if (q.localName === "img" && a && a.base64) { q.setAttribute("src", `data:${a.mime};base64,${a.base64}`); q.removeAttribute("srcset"); liberar("img-src", "data:"); continue; }
       // módulo com import de outro arquivo não funciona embutido: fica avisado, em vez de falhar calado
-      if (txt === null || q.localName === "img" || (q.localName === "script" && /^module$/i.test(q.type) && /(^|[\s;}])(import|export)\b[^\n]*["']\.{0,2}\//.test(txt))) { faltam.push(u); continue; }
+      if (txt === null || q.localName === "img" || (q.localName === "script" && /^module$/i.test(q.type) && /(^|[\s;}])(import|export)\b(?:[^\n]*|[\w$*{},\s]*\bfrom\s*)["']\.{0,2}\//.test(txt))) { faltam.push(u); continue; }
       const n = doc.createElement(q.localName === "script" ? "script" : "style");
       for (const at of [...q.attributes]) if (!/^(src|href|rel|defer|async|integrity|crossorigin|as|referrerpolicy)$/i.test(at.name) && !(n.localName === "style" && /^type$/i.test(at.name))) n.setAttribute(at.name, at.value);
       n.textContent = n.localName === "script" ? txt.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "\\x3c!--") : txt.replace(/<\/(style)/gi, "<\\/$1");

@@ -198,14 +198,14 @@
   const naTela = (id) => !aberta && document.visibilityState === "visible" && g(() => E.vista === "conversa" && E.projeto.id === id, false) && !document.querySelector("#msgs .ec-nova");
   /* 2.6.1 (D8, P-08): conversa aberta não prova que alguém leu (tablet ligado na mesa). Só é vista a resposta que já estava aqui quando a pessoa
    *  tocou, rolou ou digitou na conversa, ou veio de outra tela ou projeto para abri-la. */
-  const GESTO = "#msgs,.compor", AVISAR_MS = 60e3, chegadas = new Map(); let gesto = 0, telaAntes;   // chegadas: id → quando apareceu nesta página
+  const GESTO = "#msgs,.compor", AVISAR_MS = 60e3, chegadas = new Map(); let gesto = 0, telaAntes, lendoGesto = false;   // chegadas: id → quando apareceu nesta página
   function aoGesto(e) {
     if (!(e.target.closest && e.target.closest(GESTO))) return; gesto = Date.now();
     // grava na hora o que está desenhado na conversa: a lista de respostas pode demorar até 20 s, e a pessoa pode recarregar ou sair antes
     const id = g(() => E.projeto.id, null); if (!id || !naTela(id)) return;
     const l = lidas.ler(), ult = Math.max(0, ...[...document.querySelectorAll("#fio > .m.joana[data-em]")].map((b) => instante(b.dataset.em)));
     if (id in l && ult > l[id]) { l[id] = ult; lidas.pôr(l); }
-    if (ultimo && ultimo.joana.some((m) => naTela(m.projeto))) atualizar();
+    if (!lendoGesto && ultimo && ultimo.joana.some((m) => naTela(m.projeto))) { lendoGesto = true; atualizar().finally(() => { lendoGesto = false; }); }   // rolar ou digitar são muitos gestos: uma leitura por vez
   }
   const GESTOS = ["pointerdown", "wheel", "keydown"];
   /** respostas novas da Joana: as que chegaram depois da última vista. 1ª vez neste aparelho: o que já existe é histórico. */
@@ -300,7 +300,7 @@
   function subtitulo(d) {
     const el = $("edSub"); if (!el) return;
     const nj = d.joana.length, extra = (nj ? ` · ${nj} ${nj === 1 ? "resposta nova" : "respostas novas"} da Joana` : "") + secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
-    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
+    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : nj ? "Leia a conversa" : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
   }
 
   /* ---------- desenho ---------- */
