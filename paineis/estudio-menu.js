@@ -37,7 +37,8 @@
   const el = (tag, cls, txt) => { const x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; if (tag === "button") x.type = "button"; return x; };
   const icone = (d) => { const s = el("span", "mn-ic"); s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; return s; };
   const ICONES = { responder: '<path d="M10 8V4L3 11l7 7v-4.5c5 0 8.5 1.6 11 5.5-1-6-4.5-10-11-11z"/>', copiar: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-    selecionar: '<path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M8 9h8M8 12h8M8 15h5"/>', excluir: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', mais: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>' };
+    selecionar: '<path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M8 9h8M8 12h8M8 15h5"/>', excluir: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
+    mostrar: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', mais: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>' };
 
   /* ---------- excluir da tela ---------- */
   let reserva = null;   // só se o aparelho recusar a gravação
@@ -45,6 +46,9 @@
   function gravar(l) { l = l.slice(-MAX_OCULTAS); try { localStorage.setItem(PREF + pessoa(), JSON.stringify(l)); reserva = null; } catch (_) { reserva = l; } arrumar(); }
   const ocultar = (id) => gravar([...ocultas().filter((x) => x !== id), id]);
   const restaurar = (id) => gravar(id ? ocultas().filter((x) => x !== id) : []);
+  /** as que estão fora desta conversa, nesta tela. A opção de trazer de volta só existe quando há alguma */
+  const excluidasAqui = () => [...document.querySelectorAll("#fio > .mn-excluida")].map(idDe);
+  function mostrarExcluidas() { const l = new Set(excluidasAqui()); $("mnDesfazer")?.remove(); gravar(ocultas().filter((x) => !l.has(x))); aviso(l.size === 1 ? "A mensagem voltou para a sua tela." : `${l.size} mensagens voltaram para a sua tela.`); }
   function confirmarExclusao(m) {
     const id = idDe(m);
     abrirCaixa("Excluir esta mensagem?", (cx, fechar) => {
@@ -134,8 +138,9 @@
   let aberto = null;
   function fecharMenu(devolver) { if (!aberto) return; const a = aberto; aberto = null; a.fundo.remove(); a.m.classList.remove("mn-alvo"); if (devolver) g(() => a.antes.focus({ preventScroll: true })); }
   function abrirMenu(m, x, y) {
-    if (aberto || !m.isConnected) return; const id = idDe(m), fundo = el("div"), menu = el("div", "mn-menu"); fundo.id = "mnFundo"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Opções da mensagem");
-    const itens = [RESPONDER && id && ["responder", "Responder", responder], ["copiar", "Copiar", (b) => copiar(textoDe(b))], ["selecionar", "Selecionar texto", selecionar], id && ["excluir", "Excluir mensagem", confirmarExclusao]].filter(Boolean);
+    if (aberto || !m.isConnected) return; const n = excluidasAqui().length, id = idDe(m), fundo = el("div"), menu = el("div", "mn-menu"); fundo.id = "mnFundo"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Opções da mensagem");
+    const itens = [RESPONDER && id && ["responder", "Responder", responder], ["copiar", "Copiar", (b) => copiar(textoDe(b))], ["selecionar", "Selecionar texto", selecionar], id && ["excluir", "Excluir mensagem", confirmarExclusao],
+      n && ["mostrar", n === 1 ? "Mostrar a excluída" : `Mostrar as ${n} excluídas`, mostrarExcluidas]].filter(Boolean);
     for (const [k, nome, fazer] of itens) { const b = el("button", "mn-item mn-" + k); b.setAttribute("role", "menuitem"); b.append(icone(ICONES[k]), el("span", "", nome)); b.onclick = () => { fecharMenu(true); fazer(m); }; menu.append(b); }
     aberto = { m, fundo, antes: document.activeElement }; m.classList.add("mn-alvo"); fundo.append(menu); document.body.append(fundo);
     const r = menu.getBoundingClientRect(), limite = (v, tam, max) => Math.max(8, Math.min(v, max - tam - 8));

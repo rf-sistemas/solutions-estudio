@@ -132,3 +132,11 @@ test("MN-12 notebook: o botão direito sobre um link da mensagem deixa o menu do
   await m.locator("a b").click({ button: "right" }); assert.equal(await p.locator(".mn-menu").count(), 0); await p.keyboard.press("Escape");
   await m.locator(".q").click({ button: "right" }); assert.equal(await p.locator(".mn-menu").count(), 1); assert.deepEqual(await p.evaluate(() => __p), [false, true]); assert.deepEqual(erros, []); await c.close();
 });
+
+test("MN-13 mostrar excluídas: só aparece quando há alguma nesta conversa; traz todas de volta, também depois de recarregar", async () => {
+  const { c, p, erros } = await abrir("tablet-paisagem", { responder: false }); const excluir = async (t) => { await segurar(p, msg(p, t)); await item(p, "Excluir mensagem"); await p.locator(".mn-perigo").tap(); };
+  await excluir("me avise por aqui"); await quieto(p, 3); await excluir("Vou passar para o D1"); await quieto(p, 2); await p.evaluate(() => localStorage.setItem("sol_ocultas_v1:u-1", JSON.stringify(["DEM-20261229-OUTRA001#9", ...EstudioMenu.ocultas()])));
+  await p.reload(); await pronta(p); await quieto(p, 2); await segurar(p, msg(p, "Nada foi publicado")); assert.deepEqual(await itens(p), ["Copiar", "Selecionar texto", "Excluir mensagem", "Mostrar as 2 excluídas"]); await foto(p, "mostrar-excluidas");
+  await item(p, "Mostrar as 2"); await quieto(p, 4); assert.deepEqual(await p.evaluate(() => EstudioMenu.ocultas()), ["DEM-20261229-OUTRA001#9"], "mexeu na de outra conversa");
+  await segurar(p, msg(p, "Nada foi publicado")); assert.equal((await itens(p)).length, 3); assert.deepEqual(erros, []); await c.close();
+});
