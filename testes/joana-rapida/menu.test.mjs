@@ -25,10 +25,10 @@ async function abrir(tela = "tablet-paisagem", { responder = true } = {}) {
 }
 const msg = (p, texto) => p.locator("#fio > .m", { hasText: texto }).last();
 /** dedo de verdade (CDP): encosta, espera e solta */
-async function segurar(p, loc, ms = 700, mover = 0) {
+async function segurar(p, loc, ms = 700, mover = 0, lado = 0) {
   await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(), s = await p.context().newCDPSession(p), x = b.x + Math.min(120, b.width / 2), y = b.y + b.height / 2;
   await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  if (mover) for (let i = 1; i <= 6; i++) await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + (mover * i) / 6 }] });
+  if (mover || lado) for (let i = 1; i <= 6; i++) await s.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (lado * i) / 6, y: y + (mover * i) / 6 }] });
   await p.waitForTimeout(ms); await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(150);
 }
 const itens = (p) => p.locator(".mn-item").allInnerTexts();
@@ -45,7 +45,24 @@ for (const tela of ["tablet-paisagem", "tablet-retrato"]) test("MN-01 " + tela +
 
 test("MN-02 toque curto e rolar com o dedo não abrem o menu", async () => {
   const { c, p, erros } = await abrir(); await segurar(p, msg(p, "Nada foi publicado"), 150); assert.equal(await p.locator(".mn-menu").count(), 0);
-  await segurar(p, msg(p, "Nada foi publicado"), 700, 60); assert.equal(await p.locator(".mn-menu").count(), 0); assert.deepEqual(erros, []); await c.close();
+  await segurar(p, msg(p, "Nada foi publicado"), 700, 60); assert.equal(await p.locator(".mn-menu").count(), 0);
+  await segurar(p, msg(p, "Nada foi publicado"), 700, 0, 60); assert.equal(await p.locator(".mn-menu").count(), 0, "arrastar de lado (a conversa não rola nesse sentido) abriu o menu"); assert.deepEqual(erros, []); await c.close();
+});
+
+test("MN-10 tela baixa: o menu abre embaixo do dedo, e soltar não escolhe a opção que ficou ali; o toque seguinte escolhe", async () => {
+  const { c, p, erros } = await abrir(); await p.evaluate(() => EstudioCaixa.ocultar()); await p.setViewportSize({ width: 1280, height: 340 }); const m = msg(p, "me avise por aqui"); await m.scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+  await p.evaluate(() => { window.__c = []; window.addEventListener("click", (e) => __c.push(e.target.closest(".mn-item") ? "opção" : "fora"), true); });
+  const b = await m.boundingBox(), s = await c.newCDPSession(p), x = b.x + b.width - 60, y = b.y + b.height / 2;
+  await s.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] }); await p.waitForTimeout(700); await s.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(250);
+  assert.deepEqual(await p.evaluate(() => __c), ["opção"], "o cenário mudou: a opção não está mais embaixo do dedo");
+  assert.equal(await p.locator(".mn-menu").count(), 1, "soltar o dedo escolheu uma opção"); assert.equal(await p.locator("#mnCaixa").count(), 0);
+  await p.locator(".mn-excluir").tap(); assert.equal(await p.locator(".mn-janela").count(), 1); assert.deepEqual(erros, []); await c.close();
+});
+
+test("MN-11 mover o dedo ou a caneta desiste, mesmo quando o navegador não avisa que a pessoa está arrastando", async () => {
+  const { c, p, erros } = await abrir(), m = msg(p, "Nada foi publicado");
+  const caneta = (dx) => m.evaluate(async (x, dx) => { const e = (t, a) => x.dispatchEvent(new PointerEvent(t, { bubbles: true, isPrimary: true, pointerType: "pen", clientX: 700 + a, clientY: 480 })); e("pointerdown", 0); e("pointermove", dx); await new Promise((ok) => setTimeout(ok, 700)); }, dx);
+  await caneta(40); assert.equal(await p.locator(".mn-menu").count(), 0); await caneta(3); assert.equal(await p.locator(".mn-menu").count(), 1, "tremer o dedo não pode impedir o menu"); assert.deepEqual(erros, []); await c.close();
 });
 
 test("MN-03 notebook: botão direito e “⋯” abrem; setas, Enter e Esc funcionam; com trecho selecionado vale o menu do navegador", async () => {
@@ -106,5 +123,6 @@ test("MN-08 selecionar texto: janela com o texto inteiro, copia o trecho escolhi
 
 test("MN-09 como está no index.html: sem Responder, e o envio não muda", async () => {
   const { c, p, d4, erros } = await abrir("tablet-paisagem", { responder: false }); await segurar(p, msg(p, "Nada foi publicado")); assert.deepEqual(await itens(p), ["Copiar", "Selecionar texto", "Excluir mensagem"]); await item(p, "Copiar");
-  await p.fill("#txt", "certo, obrigado"); await p.click("#btEnv"); await quieto(p, 6); assert.equal(d4.posts[0].texto, "certo, obrigado"); assert.deepEqual(erros, []); await c.close();
+  await p.fill("#txt", "certo, obrigado"); await p.click("#btEnv"); await quieto(p, 6); assert.equal(d4.posts[0].texto, "certo, obrigado");
+  const LIN = `[Em resposta a Joana, ${P}#20: “x”]\n\nsim`; await p.evaluate((t) => EstudioCaixa.devolver(t), LIN); assert.equal(await p.inputValue("#txt"), LIN, "desligado, o menu mexeu na caixa"); assert.equal(await p.locator(".mn-barra").count(), 0); assert.deepEqual(erros, []); await c.close();
 });

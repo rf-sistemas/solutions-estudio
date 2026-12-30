@@ -157,8 +157,8 @@
     }, true);
     document.addEventListener("pointermove", (e) => { if (toque && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > FOLGA_PX) largar(); }, true);
     for (const ev of ["pointerup", "pointercancel", "scroll"]) document.addEventListener(ev, largar, true);
-    // o soltar do dedo que abriu o menu não pode valer como toque em nada
-    document.addEventListener("click", (e) => { if (engolir && Date.now() - engolir < 5000 && !(e.target.closest && e.target.closest(".mn-menu"))) { e.preventDefault(); e.stopPropagation(); } engolir = 0; }, true);
+    // o soltar do dedo que abriu o menu não pode valer como toque em nada, nem numa opção que tenha aberto embaixo dele (tela baixa). O toque de escolher começa com outro pointerdown; o teclado tem detail 0
+    document.addEventListener("click", (e) => { if (engolir && e.detail && Date.now() - engolir < 5000) { e.preventDefault(); e.stopPropagation(); } engolir = 0; }, true);
     document.addEventListener("contextmenu", (e) => {
       const m = alvo(e); if (!m) return; const dedo = matchMedia("(pointer:coarse)").matches || e.pointerType === "touch";
       if (!dedo && String(getSelection() || "").trim()) return;   // no notebook, com um trecho já selecionado, vale o menu do navegador
