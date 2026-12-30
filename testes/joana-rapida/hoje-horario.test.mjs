@@ -63,3 +63,21 @@ test("HH-06 seis conversas antigas (só as três mais novas são acompanhadas ao
   d4.ev = Array.from({ length: 6 }, (_, i) => [ev(10 + i * 2, "pedido", "solicitante", "Pergunta " + i, `2026-12-2${i}T12:00:00Z`, "DEM-2026122" + i + "-VELHA000"), ev(11 + i * 2, "resposta_joana", "joana", "Resposta " + i, `2026-12-2${i}T12:01:00Z`, "DEM-2026122" + i + "-VELHA000")]).flat();
   const { p, erros } = await aba(c); await quieto(p, 12); assert.deepEqual(await rodapes(p), Array.from({ length: 6 }, (_, i) => [`2${i}/12`, `2${i}/12`]).flat().map((d, i) => d + (new Date().getFullYear() === 2026 ? "" : "/2026") + " às 09:0" + (i % 2))); assert.deepEqual(erros, []); await c.close();
 });
+
+test("HH-07 (P-08 do D8) resposta com a conversa aberta e ninguém tocando: o Hoje avisa, a faixa espera 1 min; um toque, rolagem ou tecla na conversa a dá por vista; tocar no Hoje, não", async () => {
+  for (const jeito of ["toque", "rolagem", "tecla"]) {
+    const { c, d4 } = await aparelho(jeito === "toque" ? "tablet-paisagem" : "notebook-1366"), { p, erros } = await aba(c); await quieto(p, 12); await p.click("#msgs", { position: { x: 60, y: 60 } }); assert.equal((await hoje(p)).novas, 0); await p.waitForTimeout(100);
+    d4.ev.push(ev(++d4.seq, "resposta_joana", "joana", "Pode seguir com a opção A?", new Date(Date.now() + 1000).toISOString(), "DEM-20261221-HIST0001")); await p.evaluate(() => EstudioJoana.buscar()); await quieto(p, 13);
+    assert.deepEqual(await hoje(p), { total: 0, novas: 1, numero: 0 }, jeito); assert.equal(await p.locator("#edFaixa").count(), 0, "a faixa não pula na frente de quem está conversando");
+    await p.click("#edHoje"); await p.waitForFunction(() => /1 resposta nova da Joana/.test(document.getElementById("edSub").textContent)); assert.match(await p.innerText("#edCorpo"), /opção A/); await p.keyboard.press("Escape"); assert.equal((await hoje(p)).novas, 1, "abrir o Hoje não é ler a conversa");
+    await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 61000; }); await hoje(p); assert.match(await p.innerText("#edFaixa"), /1 resposta nova da Joana/);
+    if (jeito === "toque") await p.touchscreen.tap(700, 400); else if (jeito === "rolagem") { await p.mouse.move(700, 400); await p.mouse.wheel(0, -40); } else { await p.focus("#txt"); await p.keyboard.type("s"); }
+    await p.waitForFunction(() => EstudioDia.estado().ultimo.joana.length === 0 && !document.getElementById("edFaixa"), null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
+  }
+});
+
+test("HH-08 (R-1 do D8) aba nova com 200 respostas no histórico: o Hoje lê uma vez, não uma por resposta", async () => {
+  const { c, d4 } = await aparelho("notebook-1366"), t0 = Date.now() - 864e5; let n = 0; c.on("request", (q) => { if (/\/estudio\/v1\/pedidos/.test(q.url())) n++; }); d4.seq = 900;
+  d4.ev = Array.from({ length: 6 }, (_, k) => [ev(1 + k, "pedido", "solicitante", "Pedido", new Date(t0).toISOString(), "DEM-20261229-RAJADA0" + k), ...Array.from({ length: 34 }, (_, i) => ev(10 + k * 40 + i, "resposta_joana", "joana", "R" + k + "-" + i, new Date(t0 + (k * 40 + i + 1) * 1000).toISOString(), "DEM-20261229-RAJADA0" + k))]).flat();
+  const { p, erros } = await aba(c); await p.waitForFunction(() => EstudioJoana.mensagens("teste").length === 200, null, { timeout: 15000 }); await p.waitForTimeout(6000); assert.ok(n < 90, "leituras: " + n); assert.deepEqual(erros, []); await c.close();
+});
