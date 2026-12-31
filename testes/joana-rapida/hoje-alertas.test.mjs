@@ -108,3 +108,14 @@ test("HA-11 (30/12 22h59, 'se teve, eu não vi') resposta em 3 s e um toque ao s
     assert.deepEqual(erros, []); await c.close();
   }
 });
+test("HA-12 (D3) abriu a conversa vindo de outro projeto ou de outra tela, mandou logo, a resposta veio antes da leitura seguinte do Hoje e saiu sem ler: na volta o aviso está lá", async () => {
+  const vis = (p, v) => p.evaluate((v) => { for (const [k, x] of [["visibilityState", v], ["hidden", v === "hidden"]]) Object.defineProperty(document, k, { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  for (const de of ["projeto", "tela"]) {
+    const { c } = await aparelho("tablet-paisagem"), { p, erros } = await aba(c); await quieto(p, 12); await p.evaluate(() => EstudioDia.atualizar()); await p.waitForTimeout(500);
+    if (de === "projeto") { await projeto(p, "outro"); await p.waitForTimeout(500); await p.evaluate(() => EstudioDia.atualizar()); await projeto(p, "teste"); }
+    else { await p.evaluate(() => ir("painel")); await p.waitForTimeout(500); await p.evaluate(() => EstudioDia.atualizar()); await p.evaluate(() => ir("conversa")); }
+    await p.waitForTimeout(800); await p.fill("#txt", "que dia da semana é hoje?"); await p.click("#btEnv"); await quieto(p, 14); await p.evaluate(() => EstudioJoana.buscar()); await p.waitForTimeout(900);
+    await vis(p, "hidden"); await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 120e3; }); await vis(p, "visible"); await p.waitForSelector("#edNova", { timeout: 5000 });
+    assert.deepEqual(erros, []); await c.close();
+  }
+});
