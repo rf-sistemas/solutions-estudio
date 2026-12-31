@@ -23,6 +23,7 @@
  *     oferece "Atualizar agora"; o subtítulo mostra "lido às HH:MM".
  *  2.5.0 (D7, 23/12, PIL-03): anexar(seção) põe na Central um bloco de outro componente, com o nó dele (que sobrevive ao redesenho de 30 s) e a
  *     contagem dele no número do "Hoje". Fica DEPOIS de "Precisa de você": o que chega nunca empurra um botão de aprovação.
+ *  2.8.0 (Renato, 30/12 22h59, "se teve, eu não vi"): o aviso de resposta nova não some com um toque qualquer. Fica em barra própria até ele tocar em "Ler", responder ou abrir a conversa de novo.
  *  2.7.1 (fotos do Renato, 30/12 20h21 a 20h27): ao abrir, sem a lista inteira, o botão mostra "…" (ou "3+" se a leitura falhou), nunca um número menor como certo;
  *        resposta que esperou enquanto ele estava fora avisa logo na volta.
  *  2.7.0 (fotos do Renato, 30/12 20h16): "para aprovar" só conta aprovações; alertas têm nome e bloco próprios; a faixa mostra tudo o que o botão soma; mensagem a caminho não é falha.
@@ -44,7 +45,7 @@
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.7.1", ENVIO_PARADO_MS = 30e3, INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", LIDAS = "sol_dia_lidas_v1:", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.8.0", ENVIO_PARADO_MS = 30e3, INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", LIDAS = "sol_dia_lidas_v1:", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -221,11 +222,16 @@
   /* 2.6.1 (D8, P-08): conversa aberta não prova que alguém leu (tablet ligado na mesa). Só é vista a resposta que já estava aqui quando a pessoa
    *  tocou, rolou ou digitou na conversa, ou veio de outra tela ou projeto para abri-la. */
   const GESTO = "#msgs,.compor", AVISAR_MS = 60e3, chegadas = new Map(); let gesto = 0, telaAntes, lendoGesto = false;   // chegadas: id → quando apareceu nesta página
+  /* 2.8.0: um toque só vale como leitura se a resposta já estava na tela, com o Estúdio aberto, há 5 s. Depois que o aviso aparece, toque nenhum na conversa o tira. */
+  const LER_MS = 5e3, avisadas = new Map(); let visivelDesde = Date.now();   // avisadas: projeto → hora da resposta avisada mais nova
+  const bolhas = (cls) => [...document.querySelectorAll("#fio > .m" + cls + "[data-em]")];
+  const deuParaLer = (id, em) => Date.now() - Math.max(visivelDesde, chegadas.get(id) ?? instante(em)) >= LER_MS;
+  const avisado = (p) => (avisadas.get(p) || 0) > (lidas.ler()[p] || 0);
   function aoGesto(e) {
     if (!(e.target.closest && e.target.closest(GESTO))) return; gesto = Date.now();
     // grava na hora o que está desenhado na conversa: a lista de respostas pode demorar até 20 s, e a pessoa pode recarregar ou sair antes
-    const id = g(() => E.projeto.id, null); if (!id || !naTela(id)) return;
-    const l = lidas.ler(), ult = Math.max(0, ...[...document.querySelectorAll("#fio > .m.joana[data-em]")].map((b) => instante(b.dataset.em)));
+    const id = g(() => E.projeto.id, null); if (!id || !naTela(id) || avisado(id)) return;
+    const l = lidas.ler(), ult = Math.max(0, ...bolhas(".joana").filter((b) => deuParaLer(b.dataset.joanaId, b.dataset.em)).map((b) => instante(b.dataset.em)));
     if (id in l && ult > l[id]) { l[id] = ult; lidas.pôr(l); }
     if (!lendoGesto && ultimo && ultimo.joana.some((m) => naTela(m.projeto))) { lendoGesto = true; atualizar().finally(() => { lendoGesto = false; }); }   // rolar ou digitar são muitos gestos: uma leitura por vez
   }
@@ -233,12 +239,14 @@
   /** respostas novas da Joana: as que chegaram depois da última vista. 1ª vez neste aparelho: o que já existe é histórico. */
   function novasDaJoana(projs) {
     const l = lidas.ler(), novas = [], tela = g(() => (E.vista === "conversa" ? E.projeto.id : E.vista), null); let mudou = false;
-    if (telaAntes !== undefined && tela !== telaAntes) gesto = Date.now(); telaAntes = tela;   // abriu a conversa agora: foi a pessoa
+    const abriu = telaAntes !== undefined && tela !== telaAntes; telaAntes = tela;   // abriu a conversa agora: foi a pessoa
     for (const p of projs) {
       const ms = F.mensagensJoana(p.id) || [], ultima = (l) => Math.max(0, ...l.map((m) => instante(m.em)));
       for (const m of ms) if (!chegadas.has(m.id)) chegadas.set(m.id, Date.now());
       if (!(p.id in l)) { l[p.id] = Math.max(ultima(ms), Date.now()); mudou = true; }
-      else if (naTela(p.id)) { const ult = ultima(ms.filter((m) => chegadas.get(m.id) <= gesto)); if (ult > l[p.id]) { l[p.id] = ult; mudou = true; } }
+      else if (naTela(p.id)) {
+        const minha = Math.max(0, ...bolhas(".c").map((b) => instante(b.dataset.em)));   // respondeu depois dela: leu
+        const ult = ultima(ms.filter((m) => abriu || instante(m.em) < minha || (!avisado(p.id) && Math.max(visivelDesde, chegadas.get(m.id)) + LER_MS <= gesto))); if (ult > l[p.id]) { l[p.id] = ult; mudou = true; } }
       for (const m of ms) if (instante(m.em) > l[p.id]) novas.push({ ...m, projeto: p.id, nome: p.nome });
     }
     if (mudou) lidas.pôr(l);
@@ -429,14 +437,30 @@
     if (k === "escrever") { fecharCentral(); const ir2 = () => { escolher("joana"); }; if (g(() => E.vista, "") !== "conversa") { g(() => ir("conversa")); setTimeout(ir2, 50); } else ir2(); }
   }
 
-  let relFaixa = null;
+  /** barra "resposta nova": fica até a pessoa tocar nela, responder ou abrir a conversa de novo */
+  function barraNova(l, fio) {
+    clearInterval(relNova); let b = $("edNova"); if (!l.length) { b?.remove(); return; }
+    // com a barra na tela, responder a tira logo, sem esperar a próxima leitura de 30 s
+    const depois = Math.max(...l.map((m) => instante(m.em))); relNova = setInterval(() => { if (bolhas(".c").some((x) => instante(x.dataset.em) > depois)) { clearInterval(relNova); atualizar(); } }, 1000);
+    for (const m of l) avisadas.set(m.projeto, Math.max(avisadas.get(m.projeto) || 0, instante(m.em)));
+    if (!b) {
+      b = document.createElement("button"); b.id = "edNova"; b.type = "button"; b.className = "ed-faixa ed-nova"; b.setAttribute("aria-live", "polite"); fio.parentNode.insertBefore(b, fio);
+      b.onclick = () => {
+        const novas = (ultimo?.joana || []).filter((m) => naTela(m.projeto)), alvo = bolhas(".joana").find((x) => novas.some((m) => m.id === x.dataset.joanaId)); marcarVistas(novas); b.remove(); atualizar();
+        if (alvo) { alvo.scrollIntoView({ block: "start" }); alvo.classList.add("ed-lida"); setTimeout(() => alvo.classList.remove("ed-lida"), 2500); }
+      };
+    }
+    const h = `<b>${l.length === 1 ? "1 resposta nova" : l.length + " respostas novas"} da Joana</b> <span>Ler</span>`; if (b.escrito !== h) { b.innerHTML = h; b.escrito = h; }
+  }
+  let relFaixa = null, relNova = null;
   function faixa(d) {
     const fio = $("msgs"); if (!fio) return;
     let f = $("edFaixa");
     const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
     // na conversa aberta, a faixa só avisa depois de 1 min sem gesto: quem está conversando não vê aviso a cada resposta
     // o minuto conta desde a hora da resposta: quem volta de outro aplicativo, ou recarrega, vê o aviso na hora
-    const esperou = (m) => Date.now() - Math.min(chegadas.get(m.id) || 0, instante(m.em) || Infinity), espera1 = d.joana.filter((m) => naTela(m.projeto) && esperou(m) < AVISAR_MS), nJ = d.joana.length - espera1.length;
+    const esperou = (m) => Date.now() - Math.min(chegadas.get(m.id) || 0, instante(m.em) || Infinity), espera1 = d.joana.filter((m) => naTela(m.projeto) && esperou(m) < AVISAR_MS), aqui = d.joana.filter((m) => naTela(m.projeto) && esperou(m) >= AVISAR_MS), nJ = d.joana.length - espera1.length - aqui.length;
+    barraNova(aqui, fio);
     clearTimeout(relFaixa); if (espera1.length) relFaixa = setTimeout(contar, Math.max(200, AVISAR_MS - Math.max(...espera1.map(esperou)) + 100));
     // primeiro o que o botão "Hoje" soma, na mesma conta; depois o que é só informação
     const partes = [nAp && `${nAp} para aprovar`, d.alertas.length && plural(d.alertas.length, "alerta", "alertas"), nFa && plural(nFa, "falha", "falhas"), ...secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? esc(s.sub(n)) : ""; }), nJ && `${nJ} ${nJ === 1 ? "resposta nova" : "respostas novas"} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, FALTA[d.falta]].filter(Boolean);
@@ -502,11 +526,11 @@
   // o histórico chega como uma rajada de avisos (um por resposta, até 200): uma leitura só, depois do último
   let esperaJoana = null;
   const aoJoana = (e) => { const id = e && e.detail && e.detail.id; if (id && !chegadas.has(id)) chegadas.set(id, Date.now()); clearTimeout(esperaJoana); esperaJoana = setTimeout(() => { canalCache = null; atualizar(); }, 250); };
-  const aoVisivel = () => { if (document.visibilityState === "visible") atualizar(); };
+  const aoVisivel = () => { if (document.visibilityState === "visible") { visivelDesde = Date.now(); atualizar(); } };
 
   function iniciar(opts = {}) {
     if (ligado) return api;
-    registroDesde = Date.now(); semAcesso = false; pedidosLidos = false;
+    registroDesde = visivelDesde = Date.now(); semAcesso = false; pedidosLidos = false;
     F = { ...REAIS, ...(opts.fontes && opts.fontes.decisoes ? { registro: () => "ok" } : {}), ...(opts.fontes || {}) }; ligado = true;
     document.body.classList.add("ed-ativo");
     garantirTopo(); garantirBarraCelular();
@@ -530,8 +554,8 @@
     secoes.slice().forEach((s) => g(() => s.aoDesligar && s.aoDesligar())); secoes = [];
     ligado = false; fecharCentral(); clearInterval(timer); obs && obs.disconnect(); obsAviso && obsAviso.disconnect(); falhas = []; lidoEm = 0; falhaLeitura = "";
     document.removeEventListener("change", aoSelect, true); document.removeEventListener("keydown", tecla, true);
-    clearTimeout(relRegistro); clearTimeout(relFaixa); document.removeEventListener("estudio:joana-lista", aoJoana); document.removeEventListener("estudio:joana-mensagem", aoJoana); clearTimeout(esperaJoana); document.removeEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.removeEventListener(t, aoGesto, true)); chegadas.clear(); gesto = 0; telaAntes = undefined;
-    ["edHoje", "edCentral", "edBarra", "edFaixa", "edDestino"].forEach((id) => $(id)?.remove());
+    clearTimeout(relRegistro); clearTimeout(relFaixa); clearInterval(relNova); document.removeEventListener("estudio:joana-lista", aoJoana); document.removeEventListener("estudio:joana-mensagem", aoJoana); clearTimeout(esperaJoana); document.removeEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.removeEventListener(t, aoGesto, true)); chegadas.clear(); avisadas.clear(); gesto = 0; telaAntes = undefined;
+    ["edHoje", "edCentral", "edBarra", "edFaixa", "edNova", "edDestino"].forEach((id) => $(id)?.remove());
     document.body.classList.remove("ed-ativo", "ed-aberta");
     const env = $("btEnv")?.querySelector("span"); if (env) env.textContent = "Enviar";
     if ($("txt")) $("txt").placeholder = "Escreva o pedido de melhoria…";

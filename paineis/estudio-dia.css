@@ -9,6 +9,8 @@ body.ed-ativo .ed-hoje{position:relative}
 .ed-faixa span{margin-left:auto;color:var(--azul);font-weight:700}
 .ed-faixa.alerta{background:var(--ambarf);color:#6b4100}
 .ed-faixa:hover{filter:brightness(.98)}
+.ed-faixa.ed-nova{background:var(--azul,#2f6bff);color:#fff;border-color:transparent;font-size:15px;min-height:44px}.ed-faixa.ed-nova b,.ed-faixa.ed-nova span{color:#fff}
+.m.joana.ed-lida{outline:3px solid var(--azul,#2f6bff);outline-offset:2px}
 
 /* para quem vai */
 .ed-destino{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 8px;border-bottom:1px dashed var(--borda);margin-bottom:6px}

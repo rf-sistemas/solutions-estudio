@@ -64,15 +64,16 @@ test("HH-06 seis conversas antigas (só as três mais novas são acompanhadas ao
   const { p, erros } = await aba(c); await quieto(p, 12); assert.deepEqual(await rodapes(p), Array.from({ length: 6 }, (_, i) => [`2${i}/12`, `2${i}/12`]).flat().map((d, i) => d + (new Date().getFullYear() === 2026 ? "" : "/2026") + " às 09:0" + (i % 2))); assert.deepEqual(erros, []); await c.close();
 });
 
-test("HH-07 (P-08 do D8) resposta com a conversa aberta e ninguém tocando: o Hoje avisa, a faixa espera 1 min; um toque, rolagem ou tecla na conversa a dá por vista; tocar no Hoje, não", async () => {
+test("HH-07 (P-08 do D8) resposta com a conversa aberta e ninguém tocando: o Hoje avisa, a faixa espera 1 min; depois do aviso, toque, rolagem ou tecla não o tiram (2.8.0); tocar em Ler, sim", async () => {
   for (const jeito of ["toque", "rolagem", "tecla"]) {
     const { c, d4 } = await aparelho(jeito === "toque" ? "tablet-paisagem" : "notebook-1366"), { p, erros } = await aba(c); await quieto(p, 12); await p.click("#msgs", { position: { x: 60, y: 60 } }); assert.equal((await hoje(p)).novas, 0); await p.waitForTimeout(100);
     d4.ev.push(ev(++d4.seq, "resposta_joana", "joana", "Pode seguir com a opção A?", new Date(Date.now() + 1000).toISOString(), "DEM-20261221-HIST0001")); await p.evaluate(() => EstudioJoana.buscar()); await quieto(p, 13);
     assert.deepEqual(await hoje(p), { total: 0, novas: 1, numero: 0 }, jeito); assert.equal(await p.locator("#edFaixa").count(), 0, "a faixa não pula na frente de quem está conversando");
     await p.click("#edHoje"); await p.waitForFunction(() => /1 resposta nova da Joana/.test(document.getElementById("edSub").textContent)); assert.match(await p.innerText("#edCorpo"), /opção A/); await p.keyboard.press("Escape"); assert.equal((await hoje(p)).novas, 1, "abrir o Hoje não é ler a conversa");
-    await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 61000; }); await hoje(p); assert.match(await p.innerText("#edFaixa"), /1 resposta nova da Joana/);
+    await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 61000; }); await hoje(p); assert.match(await p.innerText("#edNova"), /1 resposta nova da Joana/);
     if (jeito === "toque") await p.touchscreen.tap(700, 400); else if (jeito === "rolagem") { await p.mouse.move(700, 400); await p.mouse.wheel(0, -40); } else { await p.focus("#txt"); await p.keyboard.type("s"); }
-    await p.waitForFunction(() => EstudioDia.estado().ultimo.joana.length === 0 && !document.getElementById("edFaixa"), null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
+    await p.waitForTimeout(600); assert.equal((await hoje(p)).novas, 1, jeito + " não é ler"); assert.equal(await p.locator("#edNova").count(), 1);
+    await p.click("#edNova"); await p.waitForFunction(() => EstudioDia.estado().ultimo.joana.length === 0 && !document.getElementById("edNova"), null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
   }
 });
 
@@ -82,9 +83,9 @@ test("HH-08 (R-1 do D8) aba nova com 200 respostas no histórico: o Hoje lê uma
   const { p, erros } = await aba(c); await p.waitForFunction(() => EstudioJoana.mensagens("teste").length === 200, null, { timeout: 15000 }); await p.waitForTimeout(6000); assert.ok(n < 90, "leituras: " + n); assert.deepEqual(erros, []); await c.close();
 });
 
-test("HH-09 (P-09 do D8) resposta lida com um toque logo depois de chegar: recarregar em seguida não a mostra como nova; sem o toque, mostra", async () => {
-  for (const toca of [true, false]) {
-    const { c } = await aparelho("tablet-paisagem"), { p, erros } = await aba(c); await quieto(p, 12); await p.fill("#txt", "nova do roteiro"); await p.locator("#btEnv").tap(); await quieto(p, 14); await p.waitForTimeout(1200);
-    if (toca) await p.touchscreen.tap(700, 400); await p.reload(); await pronta(p); await quieto(p, 14); await p.waitForTimeout(1000); assert.deepEqual(await hoje(p), { total: 0, novas: toca ? 0 : 1, numero: 0 }); assert.deepEqual(erros, []); await c.close();
+test("HH-09 (P-09 do D8) resposta que ficou 5 s na tela e recebeu um toque: recarregar não a mostra como nova; sem o toque, ou com toque antes dos 5 s (2.8.0), mostra", async () => {
+  for (const [toca, espera] of [[true, 5600], [true, 0], [false, 0]]) {
+    const { c } = await aparelho("tablet-paisagem"), { p, erros } = await aba(c); await quieto(p, 12); await p.fill("#txt", "nova do roteiro"); await p.locator("#btEnv").tap(); await quieto(p, 14); await p.waitForTimeout(500 + espera);
+    if (toca) await p.touchscreen.tap(700, 400); await p.reload(); await pronta(p); await quieto(p, 14); await p.waitForTimeout(1000); assert.deepEqual(await hoje(p), { total: 0, novas: toca && espera ? 0 : 1, numero: 0 }); assert.deepEqual(erros, []); await c.close();
   }
 });

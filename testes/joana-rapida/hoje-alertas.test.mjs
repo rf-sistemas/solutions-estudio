@@ -66,7 +66,7 @@ test("HA-05 leitura que falha: o botão diz “1+” e a faixa avisa; tenta de n
   ok = true; await p.waitForTimeout(500); await p.evaluate(() => EstudioDia.atualizar()); await p.waitForFunction(() => document.getElementById("edHojeN").textContent === "33", null, { timeout: 4000 }); await c.close();
   const b = await aparelho(); await b.c.route(REG, (r) => r.fulfill({ status: 403, json: {} })); const x = await aba(b.c); await quieto(x.p, 12); await x.p.waitForTimeout(1500); await x.p.evaluate(() => EstudioDia.atualizar()); assert.deepEqual(await ve(x.p), { botao: 0, faixa: "" }); await b.c.close();
 });
-test("HA-06 o caso das 20h21: a resposta chega, a pessoa vai a outro aplicativo e volta (com ou sem recarregar) sem tocar: a faixa avisa logo na volta; sem sair, avisa com 1 min", async () => {
+test("HA-06 o caso das 20h21: a resposta chega, a pessoa vai a outro aplicativo e volta (com ou sem recarregar) sem tocar: o aviso aparece logo na volta; sem sair, com 1 min; só tocar em Ler o tira", async () => {
   const vis = (p, v) => p.evaluate((v) => { for (const [k, x] of [["visibilityState", v], ["hidden", v === "hidden"]]) Object.defineProperty(document, k, { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, v), avanca = (p, ms) => p.evaluate((ms) => { const r = Date.now; Date.now = () => r() + ms; }, ms);
   for (const caso of ["volta", "recarrega", "antes", "fica"]) {
     const { c } = await aparelho(), { p, erros } = await aba(c); await quieto(p, 12); await p.waitForTimeout(500); await p.fill("#txt", "que dia é hoje?"); await p.locator("#btEnv").tap(); if (caso === "antes") await vis(p, "hidden"); else await quieto(p, 14); await p.waitForTimeout(1500); await p.evaluate(() => EstudioJoana.buscar());
@@ -74,8 +74,9 @@ test("HA-06 o caso das 20h21: a resposta chega, a pessoa vai a outro aplicativo 
     if (caso === "recarrega") { await c.addInitScript(() => { const r = Date.now; Date.now = () => r() + 240e3; }); await p.reload(); await pronta(p); }
     else if (caso === "fica") { await p.evaluate(() => EstudioDia.atualizar()); await avanca(p, 58e3); await p.evaluate(() => EstudioDia.atualizar()); }
     else { await vis(p, "hidden"); await avanca(p, 240e3); await vis(p, "visible"); }
-    await p.waitForFunction(() => /1 resposta nova da Joana/.test(document.getElementById("edFaixa")?.textContent || ""), null, { timeout: 5000 }).catch(() => assert.fail("sem aviso: " + caso)); if (caso === "volta") await foto(p, "volta");
-    await p.touchscreen.tap(700, 400); await p.waitForFunction(() => !document.getElementById("edFaixa"), null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
+    await p.waitForFunction(() => /1 resposta nova da Joana/.test(document.getElementById("edNova")?.textContent || ""), null, { timeout: 5000 }).catch(() => assert.fail("sem aviso: " + caso)); if (caso === "volta") await foto(p, "volta");
+    await p.touchscreen.tap(700, 400); await p.waitForTimeout(700); await p.evaluate(() => EstudioDia.atualizar()); assert.equal(await p.locator("#edNova").count(), 1, "um toque na conversa não tira: " + caso);
+    await p.locator("#edNova").tap(); await p.waitForFunction(() => !document.getElementById("edNova") && EstudioDia.estado().ultimo.joana.length === 0, null, { timeout: 5000 }); assert.deepEqual(erros, []); await c.close();
   }
 });
 test("HA-07 menu, Painel geral e Aprovações usam o número do Hoje; os alertas têm lista própria, com os mesmos botões, e nada some", async () => {
@@ -91,4 +92,19 @@ test("HA-08 (R-03 do D8) a rede cai no envio: conta uma falha só, depois de 30 
   const { c, d4 } = await aparelho(), { p, erros } = await aba(c); await quieto(p, 12); d4.postFalha = true; await p.fill("#txt", "mensagem sem rede"); await p.locator("#btEnv").tap(); await p.waitForFunction(() => /Sem conexão agora/.test(document.getElementById("aviso").textContent)); await p.waitForTimeout(400);
   await p.evaluate(() => EstudioDia.atualizar()); assert.equal((await ve(p)).botao, 0); await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 31e3; }); await p.evaluate(() => EstudioDia.atualizar()); assert.deepEqual(await ve(p), { botao: 1, faixa: "Hoje: 1 falha" });
   d4.postFalha = false; await p.evaluate(() => SolCanalJoana.retomar({ projeto: "teste", token: sessao.access_token, func: FUNC, anon: CONFIG.anon })); await p.evaluate(() => EstudioDia.atualizar()); assert.equal((await ve(p)).botao, 0); assert.deepEqual(erros, []); await c.close();
+});
+
+test("HA-11 (30/12 22h59, 'se teve, eu não vi') resposta em 3 s e um toque ao sair: na volta o aviso está lá, em 3 telas; responder também o tira; depois de lido, recarregar não o traz de volta", async () => {
+  const vis = (p, v) => p.evaluate((v) => { for (const [k, x] of [["visibilityState", v], ["hidden", v === "hidden"]]) Object.defineProperty(document, k, { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  for (const [tela, fim] of [["tablet-paisagem", "ler"], ["tablet-retrato", "responder"], ["notebook-1366", "ler"]]) {
+    const { c } = await aparelho(tela), { p, erros } = await aba(c); await quieto(p, 12); await p.waitForTimeout(500); await p.fill("#txt", "que dia da semana é hoje?"); await p.click("#btEnv"); await quieto(p, 14); await p.waitForTimeout(500);
+    await p.evaluate(() => document.getElementById("msgs").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); await vis(p, "hidden"); await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 120e3; }); await vis(p, "visible");
+    await p.waitForSelector("#edNova", { timeout: 5000 }); await foto(p, "fica-" + tela); const cx = await p.locator("#edNova").boundingBox(); assert.ok(cx.height >= 44 && cx.width >= 300, "alvo grande para o dedo"); assert.equal(await p.locator("#edHojeN").isHidden(), true, "não entra no número do Hoje");
+    const antiga = await p.evaluate(() => EstudioDia.estado().ultimo.joana[0].id);
+    if (fim === "ler") { await p.click("#edNova"); await p.waitForFunction(() => document.querySelector(".m.joana.ed-lida")); } else { await p.fill("#txt", "obrigado"); await p.click("#btEnv"); }
+    // ao responder, só a resposta antiga sai: a que chega para o "obrigado" é outra (e o relógio da página está 2 min à frente do servidor da bancada)
+    await p.waitForFunction((id) => !EstudioDia.estado().ultimo.joana.some((m) => m.id === id), antiga, { timeout: 8000 }); if (fim === "ler") assert.equal(await p.locator("#edNova").count(), 0);
+    if (fim === "ler") { await p.reload(); await pronta(p); await quieto(p, 14); await p.waitForTimeout(1000); await p.evaluate(() => EstudioDia.atualizar()); assert.equal(await p.locator("#edNova").count(), 0, "já lida"); }
+    assert.deepEqual(erros, []); await c.close();
+  }
 });
