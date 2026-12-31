@@ -174,13 +174,15 @@
   /* A lista da homologação (E.resumo) é lida pelo Estúdio, sem o Hoje esperar por ela. "lendo": ainda não chegou; "falhou": a leitura terminou sem lista; "ok" */
   const REGISTRO_MS = 12e3; let registroDesde = 0, semAcesso = false, recuperando = false, relRegistro = null, pedidosLidos = false;
   const estadoRegistro = () => g(() => (E.resumo || semAcesso ? "ok" : (E.cont && "aprovacoes" in E.cont) || Date.now() - registroDesde > REGISTRO_MS ? "falhou" : "lendo"), "ok");
+  // D3: 403 = pessoa sem acesso ao registro (sem aviso), mas segue perguntando a cada leitura do Hoje: uma recusa passageira não vira "nada pendente" até recarregar. 404 = rota fora do ar: é falha
+  const semLista = () => semAcesso && !g(() => E.resumo, null);
   /** acompanha a leitura sem prender o Hoje: conta de novo assim que ela chega; se falhou, pede outra vez a cada leitura do Hoje */
   function acompanharRegistro(estado) {
     clearTimeout(relRegistro); if (!ligado) return;
     if (estado === "lendo") relRegistro = setTimeout(() => { const e = F.registro(); if (e === "lendo") acompanharRegistro(e); else atualizar(); }, 300);
-    else if (estado === "falhou" && !recuperando) {
-      recuperando = true; const fim = () => { if (recuperando) { recuperando = false; if (ligado && F.registro() === "ok") atualizar(); } }, limite = setTimeout(fim, 20e3);
-      Promise.resolve().then(() => pts("/pts/v1/painel/resumo")).then((r) => { if (r.status === 200) return contadores(); if (r.status === 403 || r.status === 404) semAcesso = true; })
+    else if ((estado === "falhou" || semLista()) && !recuperando) {
+      const antes = semLista(); recuperando = true; const fim = () => { if (recuperando) { recuperando = false; if (ligado && F.registro() === "ok" && !(antes && semLista())) atualizar(); } }, limite = setTimeout(fim, 20e3);
+      Promise.resolve().then(() => pts("/pts/v1/painel/resumo")).then((r) => { if (r.status === 200) return contadores(); if (r.status === 403) semAcesso = true; })
         .catch(() => {}).finally(() => { clearTimeout(limite); fim(); });
     }
   }
