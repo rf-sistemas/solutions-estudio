@@ -23,6 +23,9 @@
  *     oferece "Atualizar agora"; o subtítulo mostra "lido às HH:MM".
  *  2.5.0 (D7, 23/12, PIL-03): anexar(seção) põe na Central um bloco de outro componente, com o nó dele (que sobrevive ao redesenho de 30 s) e a
  *     contagem dele no número do "Hoje". Fica DEPOIS de "Precisa de você": o que chega nunca empurra um botão de aprovação.
+ *  2.7.1 (fotos do Renato, 30/12 20h21 a 20h27): ao abrir, sem a lista inteira, o botão mostra "…" (ou "3+" se a leitura falhou), nunca um número menor como certo;
+ *        resposta que esperou enquanto ele estava fora avisa logo na volta.
+ *  2.7.0 (fotos do Renato, 30/12 20h16): "para aprovar" só conta aprovações; alertas têm nome e bloco próprios; a faixa mostra tudo o que o botão soma; mensagem a caminho não é falha.
  *  2.6.1 (D8 792d5be): o histórico avisa resposta por resposta; a leitura é uma só, 250 ms depois da última (eram 733 com 200 respostas).
  *  2.6.0 (D4, 30/12, testes do Renato no tablet): o número do "Hoje" conta só o que pede ação dele (aprovação, decisão, entrega, falha, envio
  *     parado). Antes, toda resposta da Joana não aberta PELO painel naquela aba contava: aba nova = histórico inteiro (até 200, o limite da
@@ -41,7 +44,7 @@
 (function () {
   "use strict";
   if (window.EstudioDia) return;   // carregado duas vezes (index integrado + prévia): vale o primeiro
-  const VERSAO = "2.6.1", INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", LIDAS = "sol_dia_lidas_v1:", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
+  const VERSAO = "2.7.1", ENVIO_PARADO_MS = 30e3, INTEGRAL_ESPERA_MS = 2 * 60e3, ANTIGO_MS = 10 * 60e3, ATUAL_MS = 15 * 60e3, VISTAS = "sol_dia_vistas_v1", LIDAS = "sol_dia_lidas_v1:", ESCOLHA = "sol_dia_destino_v1", INTERVALO_MS = 30000, DIA_MS = 864e5;
   const g = (f, p) => { try { return f(); } catch (_) { return p; } };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -69,6 +72,7 @@
     return { ms, texto, nivel: ms >= DIA_MS ? "atraso" : ms >= ATENCAO_MS ? "atencao" : "normal" };
   }
   /* tipos de evento do D4 (estudio_joana.eventos): o que é falha, o que é progresso e o que fecha uma entrega */
+  const APROVA = ["aprovacao", "publicacao", "impedimento"];   // motivos do registro que esperam uma resposta dele; os outros são alertas. "impedimento" só nasce quando a Joana pede uma decisão ao Renato (pts_hml_joana: "Joana pede: …")
   const EV_FALHA = ["impedimento", "motor_recusado", "vinculo_recusado"];
   const EV_PROGRESSO = ["encaminhado", "andamento", "entrega", "resposta_joana", "revisao", "aprovado", "aprovacao_visual", "motor_autorizado", "motor_uso"];
   const EV_FECHA_ENTREGA = ["aprovado", "aprovacao_visual", "correcao_solicitada", "revisao"];
@@ -167,6 +171,22 @@
     canalCache = r; canalEm = Date.now(); return r;
   }
 
+  /* A lista da homologação (E.resumo) é lida pelo Estúdio, sem o Hoje esperar por ela. "lendo": ainda não chegou; "falhou": a leitura terminou sem lista; "ok" */
+  const REGISTRO_MS = 12e3; let registroDesde = 0, semAcesso = false, recuperando = false, relRegistro = null, pedidosLidos = false;
+  const estadoRegistro = () => g(() => (E.resumo || semAcesso ? "ok" : (E.cont && "aprovacoes" in E.cont) || Date.now() - registroDesde > REGISTRO_MS ? "falhou" : "lendo"), "ok");
+  // D3: 403 = pessoa sem acesso ao registro (sem aviso), mas segue perguntando a cada leitura do Hoje: uma recusa passageira não vira "nada pendente" até recarregar. 404 = rota fora do ar: é falha
+  const semLista = () => semAcesso && !g(() => E.resumo, null);
+  /** acompanha a leitura sem prender o Hoje: conta de novo assim que ela chega; se falhou, pede outra vez a cada leitura do Hoje */
+  function acompanharRegistro(estado) {
+    clearTimeout(relRegistro); if (!ligado) return;
+    if (estado === "lendo") relRegistro = setTimeout(() => { const e = F.registro(); if (e === "lendo") acompanharRegistro(e); else atualizar(); }, 300);
+    else if ((estado === "falhou" || semLista()) && !recuperando) {
+      const antes = semLista(); recuperando = true; const fim = () => { if (recuperando) { recuperando = false; if (ligado && F.registro() === "ok" && !(antes && semLista())) atualizar(); } }, limite = setTimeout(fim, 20e3);
+      Promise.resolve().then(() => pts("/pts/v1/painel/resumo")).then((r) => { if (r.status === 200) return contadores(); if (r.status === 403) semAcesso = true; })
+        .catch(() => {}).finally(() => { clearTimeout(limite); fim(); });
+    }
+  }
+
   /* ---------- fontes (reais por padrão; a prévia troca por dados de exemplo) ---------- */
   const REAIS = {
     joanaDisponivel: () => g(() => typeof joanaAqui === "function" && joanaAqui(), false),
@@ -176,6 +196,7 @@
       const cls = E.classes || {};
       return (E.resumo?.decisoes || []).filter((d) => (cls[d.id] || "a_classificar") !== "teste_tecnico");
     }, []),
+    registro: () => estadoRegistro(),
     mensagensJoana: (p) => g(() => (window.EstudioJoana ? EstudioJoana.mensagens(p) : []), []),
     envios: () => g(() => (window.SolCanalJoana && SolCanalJoana.LIGADO ? SolCanalJoana.pendentes() : []), []),
     canal: () => canalReal(),
@@ -184,6 +205,7 @@
   };
   /* falhas: os avisos de erro do próprio Estúdio (#aviso) somem em 4 s; aqui ficam listados até a pessoa dispensar (só nesta aba) */
   const RE_FALHA = /não respondeu|não consegui|não enviado|sem conexão|não subiram|não registrado|não carregar|falhou|erro/i;
+  const RE_PENDENTE = /^Sem conexão agora: (a mensagem ficou pendente|o pedido ficou guardado)/;   // (D8, R-03) a mensagem está guardada: quem conta é a lista de envios (30 s), uma vez só, e ela some quando a mensagem sai
   let falhas = [];
   let lidoEm = 0, falhaLeitura = "";
   const horaCurta = (t) => g(() => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), "");
@@ -226,14 +248,16 @@
   /* ---------- dados da Central ---------- */
   async function coletar() {
     const projs = F.projetos(), nome = (id) => (projs.find((p) => p.id === id) || {}).nome || id, cod = (id) => (projs.find((p) => p.id === id) || {}).codigo || "";
-    let peds = []; try { peds = (await F.pedidos()) || []; } catch (_) { peds = pedidosCache; }
+    let peds = []; try { peds = (await F.pedidos()) || []; pedidosLidos = true; } catch (_) { peds = pedidosCache; }
     pedidosCache = peds;
     const aprovar = peds.filter((p) => p.etapa === 4 && p.status !== "publicado").map((p) => ({ ...p, nome: nome(p.projeto), codigo: cod(p.projeto) }));
     const andamento = peds.filter((p) => [1, 2, 3].includes(p.etapa)).map((p) => ({ ...p, nome: nome(p.projeto) }));
     const recentes = peds.filter((p) => p.etapa === 5 || p.status === "publicado").slice(0, 3).map((p) => ({ ...p, nome: nome(p.projeto), codigo: cod(p.projeto) }));
     const joana = novasDaJoana(projs);
-    const envios = (F.envios() || []).map((x) => ({ ...x, nome: nome(x.projeto) }));
-    const decisoes = F.decisoes() || [];
+    // a mensagem que acabou de sair fica guardada até o servidor confirmar: isso é envio no caminho, não falha. Parado = 30 s sem confirmação, ou falta anexar de novo
+    const envios = (F.envios() || []).filter((x) => x.precisa_anexar || !(Math.abs(Date.now() - Date.parse(x.em)) < ENVIO_PARADO_MS)).map((x) => ({ ...x, nome: nome(x.projeto) }));
+    // 2.7.0 (Renato, tablet, 30/12): no registro de homologação, "Agente parado" e limites são alertas, não aprovações
+    const registro0 = F.registro(), registro = F.decisoes() || [], decisoes = registro.filter((d) => APROVA.includes(d.motivo)), alertas = registro.filter((d) => !APROVA.includes(d.motivo));
     let canal; try { canal = (await F.canal()) || classificar({ disponivel: false }); } catch (_) { canal = classificar({ disponivel: false, motivo: "estado do canal ilegível" }); }
     const agora = Date.now(), ms = (t) => (espera(t, agora) || { ms: -1 }).ms, maisAntigo = (k) => (a, b) => ms(b[k]) - ms(a[k]);
     canal.pedidos = (canal.pedidos || []).map((x) => ({ ...x, nome: nome(x.projeto) })).sort((a, b) => ms(b.aguardando_desde) - ms(a.aguardando_desde));
@@ -243,8 +267,8 @@
     const falhasCanal = canal.pedidos.filter((x) => x.falha).map((x) => ({ ...x, falha_em: x.falha.em })).sort(maisAntigo("falha_em"));
     const maior = [...aguardando.map((x) => x.aguardando_desde), ...entregas.map((x) => x.aprovacao_desde), ...falhasCanal.map((x) => x.falha_em)]
       .map((t) => espera(t, agora)).filter(Boolean).sort((a, b) => b.ms - a.ms)[0] || null;
-    const total = aprovar.length + decisoes.length + entregas.length + envios.length + falhas.length + falhasCanal.length;
-    return (ultimo = { aprovar, decisoes, entregas, joana, envios, falhas: falhas.slice(), falhasCanal, aguardando, maior, agora, andamento, recentes, total, canal });
+    const total = aprovar.length + decisoes.length + alertas.length + entregas.length + envios.length + falhas.length + falhasCanal.length;
+    return (ultimo = { aprovar, decisoes, alertas, entregas, joana, envios, falhas: falhas.slice(), registro: registro0, falta: registro0 === "lendo" ? "lendo" : registro0 !== "ok" || !pedidosLidos ? "falhou" : "", falhasCanal, aguardando, maior, agora, andamento, recentes, total, canal });
   }
 
   /* ---------- ações (sempre pelos caminhos que o Estúdio já tem) ---------- */
@@ -287,7 +311,7 @@
     if (aberta && ultimo) desenharCentral(ultimo); contar();
     return { mudou: () => { contar(); pintarSecoes(); }, soltar: () => { secoes = secoes.filter((x) => x !== s); s.no.remove(); if (aberta && ultimo) desenharCentral(ultimo); contar(); } };
   }
-  function contar() { if (!ligado) return; const n = (ultimo ? ultimo.total : 0) + totalSecoes(); contador($("edHojeN"), n); contador($("edBarraN"), n); if (ultimo) subtitulo(ultimo); }
+  function contar() { if (!ligado) return; const n = (ultimo ? ultimo.total : 0) + totalSecoes(), falta = ultimo ? ultimo.falta : "lendo"; contador($("edHojeN"), n, falta); contador($("edBarraN"), n, falta); if (ultimo) { subtitulo(ultimo); faixa(ultimo); } }
   const blocoSecao = (s) => `<div class="ed-bloco" data-secao="${esc(s.id)}"><h3>${esc(s.titulo)} <span class="ed-q" hidden></span></h3><div class="ed-vazio">${esc(s.vazio)}</div></div>`;
   /** o nó da seção é sempre o mesmo: volta para o bloco depois de cada redesenho, sem perder o que a pessoa estava usando */
   function pintarSecoes() {
@@ -299,8 +323,8 @@
   }
   function subtitulo(d) {
     const el = $("edSub"); if (!el) return;
-    const nj = d.joana.length, extra = (nj ? ` · ${nj} ${nj === 1 ? "resposta nova" : "respostas novas"} da Joana` : "") + secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
-    el.textContent = (d.total ? `${d.total} ${d.total === 1 ? "item precisa" : "itens precisam"} de você` : nj ? "Leia a conversa" : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
+    const nj = d.joana.length, na = d.alertas.length, pede = d.total - na, extra = (na ? ` · ${plural(na, "alerta", "alertas")}` : "") + (nj ? ` · ${nj} ${nj === 1 ? "resposta nova" : "respostas novas"} da Joana` : "") + secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? s.sub(n) : ""; }).filter(Boolean).map((t) => " · " + t).join("");
+    el.textContent = (d.falta ? (d.falta === "lendo" ? "Carregando a lista completa…" : "Lista incompleta, tentando de novo") + (pede ? ` · ${pede} até agora` : "") : pede ? `${pede} ${pede === 1 ? "item precisa" : "itens precisam"} de você` : nj ? "Leia a conversa" : na ? "Nada para aprovar" : "Nada pendente") + extra + (lidoEm ? ` · lido às ${horaCurta(lidoEm)}` : "");
   }
 
   /* ---------- desenho ---------- */
@@ -333,7 +357,14 @@
     n.querySelector('[data-ed="menu"]').onclick = () => { fecharCentral(); $("btMenu")?.click(); };
     document.body.appendChild(n);
   }
-  function contador(el, n) { if (!el) return; el.hidden = !n; el.textContent = n > 99 ? "99+" : String(n); }
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+  /** "26 agente parado · 1 impedimento": os nomes são os da tela Aprovações */
+  function porMotivo(l) { const m = new Map(); for (const d of l) m.set(d.motivo, (m.get(d.motivo) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${esc(String(g(() => MOTIVO[k], "") || k || "sem motivo").toLowerCase())}`).join(" · "); }
+  function contador(el, n, falta) {
+    if (!el) return; el.hidden = !n && !falta; el.textContent = falta === "lendo" ? "…" : falta ? (n > 99 ? "99+" : n ? n + "+" : "?") : n > 99 ? "99+" : String(n);
+    el.title = FALTA[falta] || "";
+  }
+  const FALTA = { lendo: "carregando o resto…", falhou: "lista incompleta, tentando de novo" };
 
   function item({ titulo, sub, acao, rotulo, cls = "", extra = "", estilo = "l" }) {
     return `<div class="ed-item ${cls}"><div class="ed-tx"><b>${titulo}</b>${sub ? `<small>${sub}</small>` : ""}</div><div class="ed-ac">${extra}${acao ? `<button class="bt ${estilo}" data-acao="${esc(acao)}">${esc(rotulo)}</button>` : ""}</div></div>`;
@@ -347,14 +378,16 @@
     const quando = (s) => g(() => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), "");
     const pilula = (t, rot) => { const e = espera(t, d.agora); return e ? `<span class="ed-espera ed-${e.nivel}" data-espera="${e.ms}">${esc(rot)} ${esc(e.texto)}</span>` : ""; };
     const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
-    const resumo = `<div class="ed-resumo" id="edResumo" role="group" aria-label="Resumo da comunicação">`
+    const resumo = `<div class="ed-resumo${d.alertas.length ? " ed-cinco" : ""}" id="edResumo" role="group" aria-label="Resumo da comunicação">`
       + `<span class="ed-r ${d.aguardando.length ? "on" : ""}" data-k="aguardando"><b>${d.aguardando.length}</b> aguardando resposta</span>`
       + `<span class="ed-r ${nFa ? "on alerta" : ""}" data-k="falhas"><b>${nFa}</b> ${nFa === 1 ? "falha" : "falhas"}</span>`
-      + `<span class="ed-r ${nAp ? "on" : ""}" data-k="aprovacoes"><b>${nAp}</b> ${nAp === 1 ? "aprovação" : "aprovações"}</span>`
+      + `<span class="ed-r ${nAp ? "on" : ""}" data-k="aprovacoes"><b>${d.falta === "lendo" ? "…" : d.falta ? nAp + "+" : nAp}</b> ${nAp === 1 ? "aprovação" : "aprovações"}</span>`
+      + (d.alertas.length ? `<span class="ed-r on" data-k="alertas"><b>${d.alertas.length}</b> ${d.alertas.length === 1 ? "alerta" : "alertas"}</span>` : "")
       + `<span class="ed-r ${d.maior ? "ed-" + d.maior.nivel : ""}" data-k="espera">${d.maior ? `Maior espera <b>${esc(d.maior.texto)}</b>` : "Sem espera registrada"}</span></div>`;
     const ap = d.entregas.map((x) => item({ titulo: `${esc(x.nome)} · ${esc(x.protocolo)}`, sub: `Entrega registrada pela equipe, aguardando sua aprovação ${pilula(x.aprovacao_desde, "esperando")}`, acao: "joana:" + x.projeto, rotulo: "Abrir conversa", cls: "ed-entrega" })).join("")
       + d.aprovar.map((p) => item({ titulo: `${esc(p.nome)} · ${esc(p.codigo)} v${esc(p.versao)}`, sub: esc(p.titulo), acao: "previa:" + p.projeto, rotulo: "Ver prévia e aprovar", estilo: "v" })).join("")
-      + (d.decisoes.length ? item({ titulo: `${d.decisoes.length} decisão(ões) no registro de homologação`, sub: d.decisoes.slice(0, 2).map((x) => esc(x.titulo)).join(" · "), acao: "ir:aprovacoes", rotulo: "Abrir Aprovações" }) : "");
+      + (d.decisoes.length ? item({ titulo: `${plural(d.decisoes.length, "item", "itens")} no registro de homologação`, sub: d.decisoes.slice(0, 2).map((x) => esc(x.titulo)).join(" · "), acao: "ir:aprovacoes", rotulo: "Abrir Aprovações" }) : "");
+    const al = d.alertas.length ? item({ titulo: porMotivo(d.alertas), sub: "Trabalhos que pararam ou bateram num limite. Não são aprovações; alguns esperam você liberar ou cancelar. Mais recentes: " + d.alertas.slice().sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 2).map((x) => esc(x.titulo || x.tarefa)).join(" · "), acao: "ir:aprovacoes", rotulo: "Ver a lista", cls: "ed-alerta" }) : "";
     const jo = d.joana.slice(0, 6).map((m) => item({ titulo: `${esc(m.nome)}${m.protocolo ? ` · ${esc(m.protocolo)}` : ""}`, sub: esc(String(m.texto).slice(0, 140)) + (String(m.texto).length > 140 ? "…" : "") + (m.em ? ` <i>${esc(quando(m.em))}</i>` : ""), acao: "joana:" + m.projeto, rotulo: "Abrir conversa" })).join("");
     const disp = F.joanaDisponivel(), cn = d.canal;
     const passo = (ok, txt) => `<span class="ed-passo ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${txt}</span>`;
@@ -377,7 +410,7 @@
     const antigo = lidoEm && Date.now() - lidoEm > ANTIGO_MS;
     const aviso = antigo || falhaLeitura ? `<div class="ed-antigo" id="edAntigo" role="status"><b>Dados antigos.</b> ${lidoEm ? `Última leitura completa às ${esc(horaCurta(lidoEm))}` : "Nenhuma leitura completa ainda"}${falhaLeitura ? ` · a última tentativa falhou (${esc(falhaLeitura)})` : ""}. <button class="bt l" data-acao="atualizar:agora">Atualizar agora</button></div>` : "";
     const foco = secoes.some((s) => s.no.contains(document.activeElement)) ? document.activeElement : null;
-    c.innerHTML = aviso + resumo + bloco("Precisa de você", nAp, ap, "Nenhuma aprovação esperando.") + secoes.map(blocoSecao).join("")
+    c.innerHTML = aviso + resumo + bloco("Precisa de você", nAp, ap, d.falta === "lendo" ? "Carregando as aprovações…" : d.falta ? "Não consegui ler todas as aprovações. Tentando de novo." : "Nenhuma aprovação esperando.") + (al ? bloco("Alertas dos trabalhos", d.alertas.length, al) : "") + secoes.map(blocoSecao).join("")
       + bloco("Joana", d.joana.length, estadoJoana + jo, "Nenhuma resposta nova da Joana.").replace(/<\/div>$/, joanaRodape + "</div>")
       + bloco("Falhas e envios parados", nFa, fa, "Nenhuma falha.")
       + bloco("Em andamento e entregas", 0, an, "Nada em andamento.");
@@ -388,7 +421,7 @@
     const [k, v] = [a.slice(0, a.indexOf(":")), a.slice(a.indexOf(":") + 1)];
     if (k === "previa") return abrirProjeto(v, true);
     if (k === "abrir") return abrirProjeto(v, false);
-    if (k === "ir") { fecharCentral(); return g(() => ir(v)); }
+    if (k === "ir") { const f = b.closest(".ed-alerta") ? "alertas" : ""; fecharCentral(); return g(() => ir(v, { f })); }
     if (k === "joana") { marcarVistas((ultimo?.joana || []).filter((m) => m.projeto === v)); abrirProjeto(v, false); return atualizar(); }
     if (k === "reenviar") return reenviar(v, b);
     if (k === "atualizar") { canalCache = null; return atualizar(); }
@@ -396,17 +429,21 @@
     if (k === "escrever") { fecharCentral(); const ir2 = () => { escolher("joana"); }; if (g(() => E.vista, "") !== "conversa") { g(() => ir("conversa")); setTimeout(ir2, 50); } else ir2(); }
   }
 
+  let relFaixa = null;
   function faixa(d) {
     const fio = $("msgs"); if (!fio) return;
     let f = $("edFaixa");
     const nAp = d.aprovar.length + d.decisoes.length + d.entregas.length, nFa = d.envios.length + d.falhas.length + d.falhasCanal.length;
     // na conversa aberta, a faixa só avisa depois de 1 min sem gesto: quem está conversando não vê aviso a cada resposta
-    const nJ = d.joana.filter((m) => !naTela(m.projeto) || Date.now() - (chegadas.get(m.id) || 0) >= AVISAR_MS).length;
-    const partes = [nAp && `${nAp} para aprovar`, nJ && `${nJ} ${nJ === 1 ? "resposta nova" : "respostas novas"} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, nFa && `${nFa} falha(s)`].filter(Boolean);
+    // o minuto conta desde a hora da resposta: quem volta de outro aplicativo, ou recarrega, vê o aviso na hora
+    const esperou = (m) => Date.now() - Math.min(chegadas.get(m.id) || 0, instante(m.em) || Infinity), espera1 = d.joana.filter((m) => naTela(m.projeto) && esperou(m) < AVISAR_MS), nJ = d.joana.length - espera1.length;
+    clearTimeout(relFaixa); if (espera1.length) relFaixa = setTimeout(contar, Math.max(200, AVISAR_MS - Math.max(...espera1.map(esperou)) + 100));
+    // primeiro o que o botão "Hoje" soma, na mesma conta; depois o que é só informação
+    const partes = [nAp && `${nAp} para aprovar`, d.alertas.length && plural(d.alertas.length, "alerta", "alertas"), nFa && plural(nFa, "falha", "falhas"), ...secoes.map((s) => { const n = g(() => s.contar(), 0) || 0; return n ? esc(s.sub(n)) : ""; }), nJ && `${nJ} ${nJ === 1 ? "resposta nova" : "respostas novas"} da Joana`, d.aguardando.length && `${d.aguardando.length} aguardando resposta${d.maior ? " (" + d.maior.texto + ")" : ""}`, FALTA[d.falta]].filter(Boolean);
     if (!partes.length) { f?.remove(); return; }
     if (!f) { f = document.createElement("button"); f.id = "edFaixa"; f.type = "button"; f.className = "ed-faixa"; f.onclick = abrirCentral; fio.parentNode.insertBefore(f, fio); }
     f.classList.toggle("alerta", !!(nFa || (d.maior && d.maior.nivel === "atraso")));
-    f.innerHTML = `<b>Hoje:</b> ${partes.join(" · ")} <span>Ver</span>`;
+    const h = `<b>Hoje:</b> ${partes.join(" · ")} <span>Ver</span>`; if (f.escrito !== h) { f.innerHTML = h; f.escrito = h; }
   }
 
   function ajustarComposer() {
@@ -451,8 +488,8 @@
     try { d = await coletar(); } catch (e) { falhaLeitura = String((e && e.message) || e).slice(0, 80); if (ultimo && aberta) desenharCentral(ultimo); return ultimo; }
     // leitura completa = o canal respondeu (ou está desligado de propósito); rota fora do ar mantém o horário antigo e avisa
     if (d.canal && d.canal.estado === "indisponivel" && /respondeu|sem conexão|ilegível/.test(d.canal.motivo || "")) falhaLeitura = d.canal.motivo; else { falhaLeitura = ""; lidoEm = Date.now(); }
-    contar();
-    faixa(d); ajustarComposer();
+    contar(); const reg = F.registro(); acompanharRegistro(reg === "ok" && d.registro !== "ok" ? "lendo" : reg);   // chegou no meio desta conta: conta outra vez
+    ajustarComposer();
     if (aberta) desenharCentral(d);
     return d;
   }
@@ -469,19 +506,20 @@
 
   function iniciar(opts = {}) {
     if (ligado) return api;
-    F = { ...REAIS, ...(opts.fontes || {}) }; ligado = true;
+    registroDesde = Date.now(); semAcesso = false; pedidosLidos = false;
+    F = { ...REAIS, ...(opts.fontes && opts.fontes.decisoes ? { registro: () => "ok" } : {}), ...(opts.fontes || {}) }; ligado = true;
     document.body.classList.add("ed-ativo");
     garantirTopo(); garantirBarraCelular();
     let pendente = false;
     obs = new MutationObserver(() => { if (pendente) return; pendente = true; requestAnimationFrame(() => { pendente = false; if (!ligado) return; ajustarComposer(); if (ultimo) faixa(ultimo); if (ultimo && ultimo.joana.some((m) => naTela(m.projeto))) atualizar(); }); });
     const alvo = $("conteudo"); if (alvo) obs.observe(alvo, { childList: true, subtree: false });
-    obsAviso = new MutationObserver(() => { const t = ($("aviso")?.textContent || "").trim(); if (!t || !RE_FALHA.test(t) || falhas[0]?.texto === t) return;
+    obsAviso = new MutationObserver(() => { const t = ($("aviso")?.textContent || "").trim(); if (!t || !RE_FALHA.test(t) || RE_PENDENTE.test(t) || falhas[0]?.texto === t) return;
       falhas.unshift({ texto: t.slice(0, 200), em: new Date().toISOString(), onde: g(() => (E.vista === "conversa" ? E.projeto?.nome : E.vista), "") || "Estúdio" }); falhas = falhas.slice(0, 10); atualizar(); });
     $("aviso") && obsAviso.observe($("aviso"), { childList: true, characterData: true, subtree: true });
     $("tIa") && $("tIa").addEventListener("change", ajustarComposer);
     document.addEventListener("change", aoSelect, true);
     document.addEventListener("keydown", tecla, true);
-    document.addEventListener("estudio:joana-mensagem", aoJoana);
+    document.addEventListener("estudio:joana-mensagem", aoJoana); document.addEventListener("estudio:joana-lista", aoJoana);
     document.addEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.addEventListener(t, aoGesto, { capture: true, passive: true }));
     timer = setInterval(() => { if (document.visibilityState === "visible") atualizar(); }, opts.intervalo || INTERVALO_MS);
     atualizar();
@@ -492,7 +530,7 @@
     secoes.slice().forEach((s) => g(() => s.aoDesligar && s.aoDesligar())); secoes = [];
     ligado = false; fecharCentral(); clearInterval(timer); obs && obs.disconnect(); obsAviso && obsAviso.disconnect(); falhas = []; lidoEm = 0; falhaLeitura = "";
     document.removeEventListener("change", aoSelect, true); document.removeEventListener("keydown", tecla, true);
-    document.removeEventListener("estudio:joana-mensagem", aoJoana); clearTimeout(esperaJoana); document.removeEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.removeEventListener(t, aoGesto, true)); chegadas.clear(); gesto = 0; telaAntes = undefined;
+    clearTimeout(relRegistro); clearTimeout(relFaixa); document.removeEventListener("estudio:joana-lista", aoJoana); document.removeEventListener("estudio:joana-mensagem", aoJoana); clearTimeout(esperaJoana); document.removeEventListener("visibilitychange", aoVisivel); GESTOS.forEach((t) => document.removeEventListener(t, aoGesto, true)); chegadas.clear(); gesto = 0; telaAntes = undefined;
     ["edHoje", "edCentral", "edBarra", "edFaixa", "edDestino"].forEach((id) => $(id)?.remove());
     document.body.classList.remove("ed-ativo", "ed-aberta");
     const env = $("btEnv")?.querySelector("span"); if (env) env.textContent = "Enviar";
@@ -504,6 +542,6 @@
   }
   /** Sair do Estúdio: apaga o que o componente guardou na aba (respostas vistas e escolha de destino) */
   function limpar() { lidasMem = {}; g(() => { sessionStorage.removeItem(VISTAS); sessionStorage.removeItem(ESCOLHA); }); }
-  const api = { VERSAO, ROTULO, ATUAL_MS, ANTIGO_MS, parcial, lido: () => ({ em: lidoEm, falha: falhaLeitura }), classificar, resumirPedido, espera, rotinaAtual, limpar, anexar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
+  const api = { VERSAO, APROVA, ROTULO, ATUAL_MS, ANTIGO_MS, parcial, lido: () => ({ em: lidoEm, falha: falhaLeitura }), classificar, resumirPedido, espera, rotinaAtual, limpar, anexar, iniciar, desligar, atualizar, abrir: abrirCentral, fechar: fecharCentral, estado: () => ({ ligado, aberta, destino: ligado ? destinoAtual() : null, ultimo }) };
   window.EstudioDia = api;
 })();

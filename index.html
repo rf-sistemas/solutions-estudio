@@ -559,11 +559,13 @@ async function ir(vista, arg = {}) {
   try { await (VISTAS[vista] || (() => {}))(c.firstElementChild, arg); }
   catch (e) { if (e.message !== "401") c.firstElementChild.innerHTML = `<div class="card"><div class="vazio">Não consegui carregar: ${esc(e.message)}</div></div>`; }
 }
+/* D4 (30/12): a mesma regra do "Hoje" no menu, no Painel geral e em Aprovações: o que espera uma resposta dele × alertas dos trabalhos */
+const pedeEle = (d) => !window.EstudioDia || EstudioDia.APROVA.includes(d.motivo);
 async function contadores() {
   try {
     const [res, cls, ped] = await Promise.all([pts("/pts/v1/painel/resumo"), rest("aprovacoes_classe?select=decisao,classe,id&order=id.desc"), rest("pedidos?select=id&etapa=eq.4&status=neq.publicado")]);
     E.resumo = res.status === 200 ? res.j : null; E.classes = ultimaClasse(cls);
-    const minhas = (E.resumo?.decisoes || []).filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico").length;
+    const minhas = (E.resumo?.decisoes || []).filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico" && pedeEle(d)).length;
     E.cont = { aprovacoes: minhas + ped.length, ias: (E.resumo?.agentes || []).filter((a) => a.ativo).length || 0 };
   } catch (_) { E.cont = {}; }
   desenharMenu();
@@ -1007,7 +1009,7 @@ VISTAS.painel = async (v) => {
   await contadores();
   const [peds, aud, tes, infra, cust] = await Promise.all([rest("pedidos?select=id,projeto,titulo,etapa,status,versao,criado_em&order=id.desc&limit=200"), rest("auditorias?select=id,status,severidade&limit=500"),
     rest("testes?select=id,resultado,executado_em&order=executado_em.desc&limit=200"), rest("infra_itens?select=custo_mensal_reais,situacao"), demo ? DEMO.custo : motor({ acao: "custo" }).catch(() => null)]);
-  const decs = (E.resumo?.decisoes || []), minhas = decs.filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico"), tecnicas = decs.length - minhas.length;
+  const decs = (E.resumo?.decisoes || []), todas = decs.filter((d) => (E.classes[d.id] || "a_classificar") !== "teste_tecnico"), minhas = todas.filter(pedeEle), alertas = todas.length - minhas.length, tecnicas = decs.length - todas.length;
   const aguard = peds.filter((p) => p.etapa === 4 && p.status !== "publicado"), andamento = peds.filter((p) => [2, 3].includes(p.etapa));
   const audAb = aud.filter((a) => !/conclu|resolv|fech/i.test(a.status || "")).length, falhas = tes.filter((t) => /falh|reprov/i.test(t.resultado || "")).slice(0, 50).length;
   v.innerHTML = `<h1>Painel geral</h1><div class="sub">O que está acontecendo no Estúdio agora e o que precisa de você.</div>
@@ -1018,12 +1020,13 @@ VISTAS.painel = async (v) => {
     <div class="grade g2" style="margin-top:14px">
       <div class="card"><h3>Precisam de você</h3>${[...aguard.map((p) => `<div class="ver" style="cursor:pointer" data-proj="${esc(p.projeto)}"><span>${esc(p.titulo || "Pedido " + p.id)}</span><span class="selo ag">versão para aprovar</span></div>`),
         ...minhas.map((d) => `<div class="ver" style="cursor:pointer" data-ap="1"><span>${esc(d.titulo || d.tarefa)}</span><span class="selo ag">${esc(MOTIVO[d.motivo] || d.motivo)}</span></div>`)].join("") || `<div class="vazio">Nada esperando por você.</div>`}
+        ${alertas ? `<div class="ver" style="cursor:pointer" data-ap="alertas"><span>${alertas === 1 ? "1 alerta dos trabalhos" : alertas + " alertas dos trabalhos"}</span><span class="selo">ver a lista</span></div>` : ""}
         ${tecnicas ? `<div style="font-size:12.5px;color:var(--cinza);margin-top:8px">${tecnicas} decisões de testes técnicos antigos estão separadas em Aprovações › Testes técnicos (evidência do D3).</div>` : ""}</div>
       <div class="card"><h3>Saúde</h3>
         <div class="ver"><span>Auditorias abertas</span><b>${audAb}</b></div><div class="ver"><span>Testes com falha (últimos 200)</span><b>${falhas}</b></div>
         <div class="ver"><span>Projetos ativos</span><b>${E.projetos.length}</b></div><div class="ver"><span>Cadeia de decisões</span><span>${E.resumo?.ancora ? `<span class="selo ok">${esc(E.resumo.ancora.chave.split("-")[0])} · ${E.resumo.ancora.usos} decisões</span>` : `<span class="selo">nasce na 1ª decisão</span>`}</span></div></div></div>`;
   v.querySelectorAll("[data-proj]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.proj) || E.projeto; ir("conversa"); }));
-  v.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => ir("aprovacoes")));
+  v.querySelectorAll("[data-ap]").forEach((b) => (b.onclick = () => ir("aprovacoes", { f: b.dataset.ap })));
 };
 const MOTIVO = { aprovacao: "Aprovar entrega", publicacao: "Publicar", limite_tentativas: "Limite de tentativas", limite_custo: "Limite de custo", limite_auditoria: "Limite da auditoria", sem_revisor: "Sem revisor", impedimento: "Impedimento", agente_indisponivel: "Agente indisponível", agente_parado: "Agente parado" };
 VISTAS.projetos = async (v) => {
@@ -1135,20 +1138,23 @@ VISTAS.testes = async (v) => {
     <div class="card"><table class="tab"><tr><th>Teste</th><th>Projeto</th><th>Tipo</th><th>Resultado</th><th>Origem</th><th>Quando</th></tr>${t.map((x) => `<tr class="click" data-i="${x.id}"><td>${esc(x.nome)}</td><td>${esc(x.projeto)}</td><td>${esc(x.tipo)}</td><td><span class="selo ${/ok|aprov|pass/i.test(x.resultado) ? "ok" : /falh|reprov/i.test(x.resultado) ? "no" : "ag"}">${esc(x.resultado)}</span></td><td>${esc(x.origem)}</td><td>${quando(x.executado_em)}</td></tr>`).join("")}</table></div>`;
   v.querySelectorAll("[data-i]").forEach((tr) => (tr.onclick = () => { const x = t.find((y) => y.id == tr.dataset.i); janela(`<h3>${esc(x.nome)}</h3><pre>${esc(x.detalhe || "")}</pre>`); }));
 };
-VISTAS.aprovacoes = async (v) => {
+VISTAS.aprovacoes = async (v, arg = {}) => {
   await contadores();
   const [peds, cls] = await Promise.all([rest("pedidos?select=id,projeto,titulo,versao,etapa,status&etapa=eq.4&status=neq.publicado"), rest("aprovacoes_classe?select=decisao,classe,motivo,por,em,id&order=id.desc")]);
   const ultimo = {}; cls.forEach((c) => { if (!(c.decisao in ultimo)) ultimo[c.decisao] = c; });
   const decs = E.resumo?.decisoes || [];
-  const minhas = decs.filter((d) => ultimo[d.id]?.classe !== "teste_tecnico"), tecnicas = decs.filter((d) => ultimo[d.id]?.classe === "teste_tecnico");
+  const todas = decs.filter((d) => ultimo[d.id]?.classe !== "teste_tecnico"), minhas = todas.filter(pedeEle), alertas = todas.filter((d) => !pedeEle(d)), tecnicas = decs.filter((d) => ultimo[d.id]?.classe === "teste_tecnico");
   const acoes = (m) => m === "aprovacao" ? [["aprovada", "Aprovar", "v"], ["rejeitada", "Rejeitar", "r"], ["cancelada", "Cancelar", "c"]] : m === "publicacao" ? [["publicada", "Publicar", "v"], ["cancelada", "Cancelar", "c"]] : m === "sem_revisor" ? [["cancelada", "Cancelar", "c"]] : [["liberar_nova_tentativa", "Liberar", "a"], ["cancelada", "Cancelar", "c"]];
   v.innerHTML = `<h1>Aprovações</h1><div class="sub">Separado: o que realmente precisa da sua decisão × testes técnicos antigos guardados como evidência para o D3. Nada é apagado, aprovado ou liberado em lote.</div>
-    <div class="filtros" id="apf"><button class="at" data-f="minhas">Precisam de você (${minhas.length + peds.length})</button><button data-f="tec">Testes técnicos (${tecnicas.length})</button></div>
+    <div class="filtros" id="apf"><button class="at" data-f="minhas">Precisam de você (${minhas.length + peds.length})</button><button data-f="alertas">Alertas (${alertas.length})</button><button data-f="tec">Testes técnicos (${tecnicas.length})</button></div>
     <div id="apc"></div>`;
+  const linha = (d) => `<div class="ver apv"><span><strong>${esc(d.titulo || d.tarefa)}</strong><br><small style="color:var(--cinza)">nº ${d.id} · ${esc(d.tarefa)} · ${ultimo[d.id] ? esc(ultimo[d.id].motivo) : "ainda não classificada"}</small></span><span class="selo ag">${esc(MOTIVO[d.motivo] || d.motivo)}</span>
+        <div class="acoes"><button class="bt l" data-t="${esc(d.tarefa)}">Ver</button>${acoes(d.motivo).map(([r, t, c]) => `<button class="bt ${c}" data-d="${d.id}" data-r="${r}" data-txt="${t}">${t}</button>`).join("")}<button class="bt l" data-cl="${d.id}" data-para="teste_tecnico" title="Mover para testes técnicos">É teste</button></div></div>`;
   const pinta = (f) => {
-    if (f === "minhas") $("apc").innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Versões para publicar (Motor)</h3>${peds.map((p) => `<div class="ver" style="cursor:pointer" data-proj="${esc(p.projeto)}"><span>${esc(p.titulo || "Pedido " + p.id)}</span><span class="selo ag">abrir prévia</span></div>`).join("") || `<div class="vazio">Nenhuma versão aguardando.</div>`}</div>
-      <div class="card"><h3>Decisões dos agentes</h3>${minhas.map((d) => `<div class="ver apv"><span><strong>${esc(d.titulo || d.tarefa)}</strong><br><small style="color:var(--cinza)">nº ${d.id} · ${esc(d.tarefa)} · ${ultimo[d.id] ? esc(ultimo[d.id].motivo) : "ainda não classificada"}</small></span><span class="selo ag">${esc(MOTIVO[d.motivo] || d.motivo)}</span>
-        <div class="acoes"><button class="bt l" data-t="${esc(d.tarefa)}">Ver</button>${acoes(d.motivo).map(([r, t, c]) => `<button class="bt ${c}" data-d="${d.id}" data-r="${r}" data-txt="${t}">${t}</button>`).join("")}<button class="bt l" data-cl="${d.id}" data-para="teste_tecnico" title="Mover para testes técnicos">É teste</button></div></div>`).join("") || `<div class="vazio">Nada esperando por você.</div>`}</div>`;
+    E.abaApr = f;
+    if (f === "alertas") $("apc").innerHTML = `<div class="card"><h3>Alertas dos trabalhos</h3><div style="font-size:12.5px;color:var(--cinza);margin-bottom:8px">Trabalhos que pararam ou bateram num limite. Não são aprovações; alguns esperam você liberar ou cancelar.</div>${alertas.map(linha).join("") || `<div class="vazio">Nenhum alerta.</div>`}</div>`;
+    else if (f === "minhas") $("apc").innerHTML = `<div class="card" style="margin-bottom:12px"><h3>Versões para publicar (Motor)</h3>${peds.map((p) => `<div class="ver" style="cursor:pointer" data-proj="${esc(p.projeto)}"><span>${esc(p.titulo || "Pedido " + p.id)}</span><span class="selo ag">abrir prévia</span></div>`).join("") || `<div class="vazio">Nenhuma versão aguardando.</div>`}</div>
+      <div class="card"><h3>Decisões dos agentes</h3>${minhas.map(linha).join("") || `<div class="vazio">Nada esperando por você.</div>`}</div>`;
     else $("apc").innerHTML = `<div class="card"><h3>Testes técnicos (evidência — sem ação)</h3><div style="font-size:12.5px;color:var(--cinza);margin-bottom:8px">Estas decisões vêm das tarefas de teste das OD 005–011. Ficam abertas de propósito para a auditoria do D3 e não aparecem como pendência sua.</div>
       ${tecnicas.map((d) => `<div class="ver apv"><span><strong>${esc(d.titulo || d.tarefa)}</strong><br><small style="color:var(--cinza)">nº ${d.id} · ${esc(d.tarefa)} · ${esc(ultimo[d.id].motivo)} — ${esc(ultimo[d.id].por)}, ${dia(ultimo[d.id].em)}</small></span><span class="selo">${esc(MOTIVO[d.motivo] || d.motivo)}</span><div class="acoes"><button class="bt l" data-t="${esc(d.tarefa)}">Ver</button><button class="bt l" data-cl="${d.id}" data-para="renato">Precisa de mim</button></div></div>`).join("") || `<div class="vazio">Nenhum teste técnico separado.</div>`}</div>`;
     $("apc").querySelectorAll("[data-proj]").forEach((b) => (b.onclick = () => { E.projeto = E.projetos.find((p) => p.id === b.dataset.proj) || E.projeto; E.aba = "previa"; guarda.pôr("semdev", false); ir("conversa"); }));
@@ -1156,15 +1162,16 @@ VISTAS.aprovacoes = async (v) => {
     $("apc").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => decidir(b.dataset.d, b.dataset.r, b.dataset.txt)));
     $("apc").querySelectorAll("[data-cl]").forEach((b) => (b.onclick = () => classificar(b.dataset.cl, b.dataset.para)));
   };
-  pinta("minhas"); $("apf").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("apf").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x === b)); pinta(b.dataset.f); }));
+  const abre = (f) => { $("apf").querySelectorAll("button").forEach((x) => x.classList.toggle("at", x.dataset.f === f)); pinta(f); };
+  abre(["alertas", "tec"].includes(arg.f) ? arg.f : "minhas"); $("apf").querySelectorAll("button").forEach((b) => (b.onclick = () => abre(b.dataset.f)));
 };
 function decidir(id, resultado, rotulo) {
   janela(`<h3>Confirmar: ${esc(rotulo)}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Fica registrada com a sua assinatura e não pode ser desfeita.</p><label class="campo" style="margin-top:10px">Motivo (opcional)<textarea id="jMot" maxlength="500"></textarea></label><div class="acoes" style="margin-top:10px"><button class="bt ${/rejeit|cancel/.test(resultado) ? "r" : "v"}" id="jSim">${esc(rotulo)}</button></div>`);
-  $("jSim").onclick = async () => { $("jSim").disabled = true; const r = await pts("/pts/v1/decisoes/" + id, { method: "POST", body: JSON.stringify({ resultado, motivo: $("jMot").value }) }); fecharJanela(); if (r.status === 201) { aviso(`${rotulo}: registrado.`); ir("aprovacoes"); } else aviso(`Não registrado (${r.status}): ${r.j.erro || ""}`, 6000); };
+  $("jSim").onclick = async () => { $("jSim").disabled = true; const r = await pts("/pts/v1/decisoes/" + id, { method: "POST", body: JSON.stringify({ resultado, motivo: $("jMot").value }) }); fecharJanela(); if (r.status === 201) { aviso(`${rotulo}: registrado.`); ir("aprovacoes", { f: E.abaApr }); } else aviso(`Não registrado (${r.status}): ${r.j.erro || ""}`, 6000); };
 }
 function classificar(id, para) {
   janela(`<h3>${para === "renato" ? "Mover para “Precisam de você”" : "Mover para testes técnicos"}</h3><p style="font-size:14px">Decisão nº ${esc(id)}. Só muda onde ela aparece — não decide nada e fica registrado quem mudou e por quê.</p><label class="campo" style="margin-top:10px">Motivo<textarea id="jMot" maxlength="500"></textarea></label><div class="acoes" style="margin-top:10px"><button class="bt" id="jSim">Confirmar</button></div>`);
-  $("jSim").onclick = async () => { try { await painelF({ acao: "classificar", decisao: Number(id), classe: para, motivo: $("jMot").value }); fecharJanela(); aviso("Classificação registrada."); ir("aprovacoes"); } catch (e) { aviso(e.message); } };
+  $("jSim").onclick = async () => { try { await painelF({ acao: "classificar", decisao: Number(id), classe: para, motivo: $("jMot").value }); fecharJanela(); aviso("Classificação registrada."); ir("aprovacoes", { f: E.abaApr }); } catch (e) { aviso(e.message); } };
 }
 VISTAS.infra = async (v) => {
   const it = await rest("infra_itens?select=*&order=tipo,nome");
