@@ -119,3 +119,10 @@ test("HA-12 (D3) abriu a conversa vindo de outro projeto ou de outra tela, mando
     assert.deepEqual(erros, []); await c.close();
   }
 });
+test("HA-13 (K-04 do D8) volta com a rede lenta: a leitura passa de 5 s e um toque vem antes dela; o aviso não se perde", async () => {
+  const vis = (p, v) => p.evaluate((v) => { for (const [k, x] of [["visibilityState", v], ["hidden", v === "hidden"]]) Object.defineProperty(document, k, { configurable: true, get: () => x }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  const { c, d4 } = await aparelho("tablet-paisagem", { atraso: 2000 }), { p, erros } = await aba(c); await quieto(p, 12); await p.waitForTimeout(500); await p.fill("#txt", "que dia da semana é hoje?"); await p.click("#btEnv"); await quieto(p, 14);
+  await vis(p, "hidden"); await p.evaluate(() => { const r = Date.now; Date.now = () => r() + 120e3; });
+  let lenta = true; d4.getEspera = 7000; await c.route(/\/rest\/v1\/pedidos\?/, async (r) => { if (lenta) await new Promise((f) => setTimeout(f, 7000)); await r.fulfill({ json: [] }).catch(() => {}); });
+  await vis(p, "visible"); await p.waitForTimeout(5600); await p.touchscreen.tap(700, 400); await p.waitForTimeout(300); lenta = false; d4.getEspera = 0; await p.waitForSelector("#edNova", { timeout: 45000 }); assert.deepEqual(erros, []); await c.close();
+});

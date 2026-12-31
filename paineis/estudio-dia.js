@@ -226,6 +226,7 @@
   const LER_MS = 5e3, avisadas = new Map(); let visivelDesde = Date.now();   // avisadas: projeto → hora da resposta avisada mais nova
   const bolhas = (cls) => [...document.querySelectorAll("#fio > .m" + cls + "[data-em]")];
   const deuParaLer = (id, em) => Date.now() - Math.max(visivelDesde, chegadas.get(id) ?? instante(em)) >= LER_MS;
+  const passouDaHora = (id, em, t = Date.now()) => t - Math.min(chegadas.get(id) ?? Infinity, instante(em) || Infinity) >= AVISAR_MS;   // (D8) com 1 min o aviso já é devido: se a rede lenta o atrasa, o toque não o apaga antes de aparecer
   const avisado = (p) => (avisadas.get(p) || 0) > (lidas.ler()[p] || 0);
   /* (D3) a hora em que a pessoa abriu esta conversa (veio de outra tela ou projeto), anotada quando acontece: a leitura do Hoje pode vir até 30 s depois,
    *  e a resposta que chega nesse meio tempo não estava lá quando ela abriu */
@@ -235,7 +236,7 @@
     anotarTela(); if (!(e.target.closest && e.target.closest(GESTO))) return; gesto = Date.now();
     // grava na hora o que está desenhado na conversa: a lista de respostas pode demorar até 20 s, e a pessoa pode recarregar ou sair antes
     const id = g(() => E.projeto.id, null); if (!id || !naTela(id) || avisado(id)) return;
-    const l = lidas.ler(), ult = Math.max(0, ...bolhas(".joana").filter((b) => deuParaLer(b.dataset.joanaId, b.dataset.em)).map((b) => instante(b.dataset.em)));
+    const l = lidas.ler(), ult = Math.max(0, ...bolhas(".joana").filter((b) => deuParaLer(b.dataset.joanaId, b.dataset.em) && !passouDaHora(b.dataset.joanaId, b.dataset.em)).map((b) => instante(b.dataset.em)));
     if (id in l && ult > l[id]) { l[id] = ult; lidas.pôr(l); }
     if (!lendoGesto && ultimo && ultimo.joana.some((m) => naTela(m.projeto))) { lendoGesto = true; atualizar().finally(() => { lendoGesto = false; }); }   // rolar ou digitar são muitos gestos: uma leitura por vez
   }
@@ -249,7 +250,7 @@
       if (!(p.id in l)) { l[p.id] = Math.max(ultima(ms), Date.now()); mudou = true; }
       else if (naTela(p.id)) {
         const minha = Math.max(0, ...bolhas(".c").map((b) => instante(b.dataset.em)));   // respondeu depois dela: leu
-        const ult = ultima(ms.filter((m) => instante(m.em) < abertaEm || instante(m.em) < minha || (!avisado(p.id) && Math.max(visivelDesde, chegadas.get(m.id)) + LER_MS <= gesto))); if (ult > l[p.id]) { l[p.id] = ult; mudou = true; } }
+        const ult = ultima(ms.filter((m) => instante(m.em) < abertaEm || instante(m.em) < minha || (!avisado(p.id) && Math.max(visivelDesde, chegadas.get(m.id)) + LER_MS <= gesto && !passouDaHora(m.id, m.em, gesto)))); if (ult > l[p.id]) { l[p.id] = ult; mudou = true; } }
       for (const m of ms) if (instante(m.em) > l[p.id]) novas.push({ ...m, projeto: p.id, nome: p.nome });
     }
     if (mudou) lidas.pôr(l);
@@ -529,7 +530,7 @@
   // o histórico chega como uma rajada de avisos (um por resposta, até 200): uma leitura só, depois do último
   let esperaJoana = null;
   const aoJoana = (e) => { const id = e && e.detail && e.detail.id; if (id && !chegadas.has(id)) chegadas.set(id, Date.now()); clearTimeout(esperaJoana); esperaJoana = setTimeout(() => { canalCache = null; atualizar(); }, 250); };
-  const aoVisivel = () => { if (document.visibilityState === "visible") { visivelDesde = Date.now(); atualizar(); } };
+  const aoVisivel = () => { if (document.visibilityState === "visible") { visivelDesde = Date.now(); if (ultimo) faixa(ultimo); atualizar(); } };
 
   function iniciar(opts = {}) {
     if (ligado) return api;
