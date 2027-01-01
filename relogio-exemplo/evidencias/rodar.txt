@@ -1,0 +1,40 @@
+✔ R-01 cores pedidas: horas vermelho, minutos verde cana, centro branco e azul
+✔ R-02 03:00:00: cada ponteiro aponta para o lugar certo
+✔ R-02 06:30:00: cada ponteiro aponta para o lugar certo
+✔ R-02 09:45:00: cada ponteiro aponta para o lugar certo
+✔ R-02 15:20:00: cada ponteiro aponta para o lugar certo
+✔ R-02 00:10:00: cada ponteiro aponta para o lugar certo
+✔ R-02 23:59:00: cada ponteiro aponta para o lugar certo
+✔ R-02 12:00:30: cada ponteiro aponta para o lugar certo
+✔ R-03 anda sozinho: um segundo, um minuto e a virada do meio-dia
+✔ R-04 mostrador: números de 1 a 12 no lugar, 60 marcas, 12 delas de hora
+✔ R-05 computador (1280x800): relógio redondo, inteiro e no meio da tela
+✔ R-05 celular (360x740): relógio redondo, inteiro e no meio da tela
+✔ R-05 celular-deitado (740x360): relógio redondo, inteiro e no meio da tela
+✔ R-05 estreito (320x568): relógio redondo, inteiro e no meio da tela
+✔ R-06 leitor de tela ouve a hora, e ela acompanha o relógio
+✔ R-07 nenhum erro, nada guardado e nenhum acesso à rede
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ cores dos ponteiros trocadas: pego por R-01
+✔ minutos em outro verde: pego por R-01
+✔ centro sem branco: pego por R-01
+✔ centro sem azul: pego por R-01
+✔ ponteiro das horas parado entre as horas: pego por R-02
+✔ hora de Londres em vez da local: pego por R-02
+✔ ponteiro das horas comprido: pego por R-02
+✔ ponteiro dos minutos cobre o número: pego por R-02
+✔ gira fora do centro: pego por R-02
+✔ relógio parado: pego por R-03
+✔ números fora do lugar: pego por R-04
+✔ faltam marcas: pego por R-04
+✔ não cabe na tela: pego por R-05
+✔ hora falada não muda: pego por R-06
+✔ busca algo na rede: pego por R-07
+defeitos: 15 de 15 pegos
+RESULTADO: certo

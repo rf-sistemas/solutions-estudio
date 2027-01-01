@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Relógio de ponteiro</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#eef2f8}
+svg{display:block;width:min(90vmin,640px);height:min(90vmin,640px)}
+#mostrador{fill:#fff;stroke:#0d4bd1;stroke-width:12}
+#marcas line{stroke:#0d4bd1;stroke-width:2}
+#marcas .hora{stroke-width:6}
+#numeros text{fill:#0a2a6b;font:700 26px "Segoe UI",Inter,Roboto,Arial,sans-serif;text-anchor:middle;dominant-baseline:central}
+#horas{fill:#d81e1e}
+#minutos{fill:#9bc53d;stroke:#56731a;stroke-width:1.5}
+#centro-azul{fill:#0d4bd1}
+#centro-branco{fill:#fff}
+</style>
+</head>
+<body>
+<svg id="relogio" viewBox="0 0 400 400" role="img" aria-label="Relógio de ponteiro">
+<circle id="mostrador" cx="200" cy="200" r="190"/>
+<g id="marcas"></g>
+<g id="numeros"></g>
+<rect id="horas" x="193" y="110" width="14" height="100" rx="7"/>
+<rect id="minutos" x="196" y="72" width="8" height="140" rx="4"/>
+<circle id="centro-azul" cx="200" cy="200" r="20"/>
+<circle id="centro-branco" cx="200" cy="200" r="10"/>
+</svg>
+<script>
+"use strict";
+const el = (id) => document.getElementById(id);
+function novo(pai, nome, atributos, texto) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", nome);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  if (texto) e.textContent = texto;
+  el(pai).append(e);
+}
+for (let i = 0; i < 60; i++) {
+  const hora = i % 5 === 0;
+  novo("marcas", "line", { x1: 200, x2: 200, y1: 20, y2: hora ? 36 : 28, class: hora ? "hora" : "minuto", transform: `rotate(${i * 6} 200 200)` });
+}
+for (let h = 1; h <= 12; h++) {
+  const a = h * Math.PI / 6;
+  novo("numeros", "text", { x: 200 + 145 * Math.sin(a), y: 200 - 145 * Math.cos(a) }, String(h));
+}
+function acertar() {
+  const d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+  el("horas").setAttribute("transform", `rotate(${(h % 12) * 30 + m / 2 + s / 120} 200 200)`);
+  el("minutos").setAttribute("transform", `rotate(${m * 6 + s / 10} 200 200)`);
+  const rotulo = `Relógio de ponteiro: ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  if (el("relogio").getAttribute("aria-label") !== rotulo) el("relogio").setAttribute("aria-label", rotulo);
+}
+acertar();
+setInterval(acertar, 1000);
+document.addEventListener("visibilitychange", acertar);
+</script>
+</body>
+</html>
