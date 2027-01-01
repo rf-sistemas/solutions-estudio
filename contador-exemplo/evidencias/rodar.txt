@@ -1,0 +1,31 @@
+✔ C-01 abre em 0, com só dois botões: Somar e Zerar
+✔ C-02 cada toque em Somar aumenta exatamente 1
+✔ C-03 Zerar volta a 0, repetir não muda e a soma recomeça do 1
+✔ C-04 cliques rápidos não se perdem
+✔ C-05 funciona pelo teclado: Tab, Enter e Espaço
+✔ C-06 computador (1280x800): número no meio, tudo visível com 5 algarismos, botões para o dedo
+✔ C-06 celular (360x740): número no meio, tudo visível com 5 algarismos, botões para o dedo
+✔ C-06 celular-deitado (740x360): número no meio, tudo visível com 5 algarismos, botões para o dedo
+✔ C-06 estreito (320x568): número no meio, tudo visível com 5 algarismos, botões para o dedo
+✔ C-07 recarregar volta a 0; nada é guardado, nenhum erro e nenhum acesso à rede
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ começa em 1: pego por C-01
+✔ botão Zerar com outro nome: pego por C-01
+✔ soma de 2 em 2: pego por C-02
+✔ Zerar muda só a tela: pego por C-03
+✔ Zerar não faz nada: pego por C-03
+✔ clique repetido é ignorado: pego por C-04
+✔ Somar fora do teclado: pego por C-05
+✔ número fora do meio: pego por C-06
+✔ número não cabe na tela: pego por C-06
+✔ botões pequenos: pego por C-06
+✔ guarda o número no aparelho: pego por C-07
+✔ busca algo na rede: pego por C-07
+defeitos: 12 de 12 pegos
+RESULTADO: certo

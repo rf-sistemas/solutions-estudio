@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Contador</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:16px;background:#eef2f8;color:#0a2a6b;font-family:"Segoe UI",Inter,Roboto,Arial,sans-serif}
+main{width:100%;text-align:center}
+output{display:block;font-size:clamp(88px,26vmin,220px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.botoes{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:24px}
+button{min-width:140px;min-height:60px;padding:0 24px;border:2px solid #0d4bd1;border-radius:12px;font-family:inherit;font-size:20px;font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#somar{background:#0d4bd1;color:#fff}
+#zerar{background:#fff;color:#0d4bd1}
+button:active{transform:translateY(1px);filter:brightness(.9)}
+button:focus-visible{outline:3px solid #0a2a6b;outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+<output id="numero">0</output>
+<div class="botoes">
+<button type="button" id="somar">Somar</button>
+<button type="button" id="zerar">Zerar</button>
+</div>
+</main>
+<script>
+"use strict";
+const numero = document.getElementById("numero");
+let total = 0;
+function mostrar(n) { total = n; numero.textContent = String(n); }
+document.getElementById("somar").addEventListener("click", () => mostrar(total + 1));
+document.getElementById("zerar").addEventListener("click", () => mostrar(0));
+</script>
+</body>
+</html>
