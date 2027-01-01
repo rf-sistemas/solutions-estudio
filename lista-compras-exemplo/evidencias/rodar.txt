@@ -1,0 +1,38 @@
+✔ L-01 abre vazia, com um campo e só o botão Adicionar
+✔ L-02 Adicionar põe no fim da lista, sem riscar, limpa o campo e deixa pronto para o próximo
+✔ L-03 campo vazio ou só com espaços não cria item; espaços das pontas saem
+✔ L-04 tocar no item risca só ele; tocar de novo desfaz
+✔ L-05 adicionar depois não mexe no que já está riscado; nomes repetidos são itens separados
+✔ L-06 funciona pelo teclado: Enter adiciona, Tab e Espaço riscam
+✔ L-07 o que se escreve aparece como texto, nunca vira código da página
+✔ L-08 computador (1280x800): nada sai pelos lados, alvos para o dedo e item novo à vista
+✔ L-08 celular (360x740): nada sai pelos lados, alvos para o dedo e item novo à vista
+✔ L-08 celular-deitado (740x360): nada sai pelos lados, alvos para o dedo e item novo à vista
+✔ L-08 estreito (320x568): nada sai pelos lados, alvos para o dedo e item novo à vista
+✔ L-09 recarregar esvazia; nada é guardado, nenhum erro e nenhum acesso à rede
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ botão com outro nome: pego por L-01
+✔ item novo entra no começo: pego por L-02
+✔ campo não é limpo: pego por L-02
+✔ campo perde o foco: pego por L-02
+✔ aceita item vazio: pego por L-03
+✔ espaços das pontas ficam: pego por L-03
+✔ marca mas não risca: pego por L-04
+✔ não dá para desfazer: pego por L-04
+✔ adicionar tira os riscos: pego por L-05
+✔ repetido é ignorado: pego por L-05
+✔ marca fora do teclado: pego por L-06
+✔ texto vira código: pego por L-07
+✔ texto longo não quebra: pego por L-08
+✔ alvo pequeno: pego por L-08
+✔ item novo fica escondido: pego por L-08
+✔ guarda no aparelho: pego por L-09
+✔ busca algo na rede: pego por L-09
+defeitos: 17 de 17 pegos
+RESULTADO: certo
