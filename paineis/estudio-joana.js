@@ -28,6 +28,15 @@
   const pessoa = () => g(() => (sessao.user && sessao.user.id) || sub(sessao.access_token), null);   // o mesmo critério do encaixe do D8
   const chave = (p) => (pessoa() || "sessao") + "|" + p;
   let ocupado = false;
+  /* AVISO PULADO (D4, 01/01/2027): a tela pedia "o que tem hora maior que a da última vista". A hora é a de ORIGEM do fato, e um aviso pode ser gravado
+   * depois com hora de origem anterior (caso real: a mensagem 703, de 29/12, com hora de 26/12): esse nunca aparecia. Agora vale o NÚMERO da mensagem,
+   * único no banco: entra toda mensagem que a tela ainda não tem. `piso` = o maior número que já saiu da memória (GUARDA), para não voltar. */
+  const GUARDA = 200, numero = (id) => Number((/#([1-9][0-9]*)$/.exec(String(id)) || [])[1] || NaN);
+  const aparar = (ja) => {
+    ja.lista.sort((a, b) => numero(a.id) - numero(b.id));   // número igual ou sem número: fica na ordem em que chegou
+    const sai = ja.lista.splice(0, Math.max(0, ja.lista.length - GUARDA)).map((x) => numero(x.id)).filter(Number.isFinite);
+    ja.piso = Math.max(ja.piso || 0, ...sai);
+  };
 
   function desenhar(m) {
     const fio = document.getElementById("fio");
@@ -42,20 +51,20 @@
     const p = projeto(); if (!p) return [];
     ocupado = true;
     try {
-      const memo = ler(), k = chave(p), ja = memo[k] || { ate: null, lista: [] };
-      const novas = await SolCanalJoana.novidades({ projeto: p, pessoa: pessoa(), token: sessao.access_token, func: FUNC, anon: CONFIG.anon, desde: ja.ate });
+      const memo = ler(), k = chave(p), ja = memo[k] || { piso: 0, lista: [] };
+      if (ja.piso == null) ja.piso = ja.lista.length < GUARDA ? 0 : Math.min(...ja.lista.map((x) => numero(x.id)).filter(Number.isFinite)) - 1;   // memória da versão anterior, ainda aberta na aba
+      const novas = await SolCanalJoana.novidades({ projeto: p, pessoa: pessoa(), token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
       if (projeto() !== p) return [];                                           // trocou de projeto no meio: não mistura conversas
       const ids = new Set(ja.lista.map((x) => x.id)), entraram = [];
       for (const m of novas || []) {
-        if (!m || m.de !== "joana" || ids.has(m.id)) continue;
+        if (!m || m.de !== "joana" || ids.has(String(m.id)) || numero(m.id) <= ja.piso) continue;
         // CJ-4 (D5): trecho da resposta e confirmação de recebimento não são resposta: a conversa do D5 mostra como estado, não como bolha
         const natureza = String(m.natureza || (m.dados && m.dados.natureza) || "");
         if (natureza === "trecho" || natureza === "recebimento" || m.tipo === "recebimento_confirmado") continue;
         const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || "") };
         ja.lista.push(x); ids.add(x.id); entraram.push(x);
-        if (!ja.ate || Date.parse(x.em) > Date.parse(ja.ate)) ja.ate = x.em;
       }
-      ja.lista = ja.lista.slice(-200); memo[k] = ja; pôr(memo);
+      aparar(ja); delete ja.ate; memo[k] = ja; pôr(memo);
       for (const x of entraram) if (desenhar(x)) document.dispatchEvent(new CustomEvent("estudio:joana-mensagem", { detail: { ...x, projeto: p } }));
       if (entraram.length) document.dispatchEvent(new CustomEvent("estudio:joana-lista"));   // a lista mudou, mesmo quando a bolha já estava desenhada: o Hoje conta de novo
       return entraram;
