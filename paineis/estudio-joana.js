@@ -27,7 +27,8 @@
   const sub = (t) => g(() => JSON.parse(atob(String(t).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || null, null);
   const pessoa = () => g(() => (sessao.user && sessao.user.id) || sub(sessao.access_token), null);   // o mesmo critério do encaixe do D8
   const chave = (p) => (pessoa() || "sessao") + "|" + p;
-  let ocupado = false;
+  let ocupado = false, outra = false;
+  const lidos = new Map();   // pessoa|projeto → { protocolo: até onde já li }. Só nesta página: ao abrir de novo, lê tudo uma vez
   /* AVISO PULADO (D4, 01/01/2027): a tela pedia "o que tem hora maior que a da última vista". A hora é a de ORIGEM do fato, e um aviso pode ser gravado
    * depois com hora de origem anterior (caso real: a mensagem 703, de 29/12, com hora de 26/12): esse nunca aparecia. Agora vale o NÚMERO da mensagem,
    * único no banco: entra toda mensagem que a tela ainda não tem. `piso` = o maior número que já saiu da memória (GUARDA), para não voltar. */
@@ -47,29 +48,35 @@
   }
   /** lê as novidades do projeto aberto (só o que a Joana/Maestro escreveram) e desenha as que faltam */
   async function buscar() {
-    if (!ligado() || ocupado) return [];
+    if (!ligado()) return []; if (ocupado) { outra = true; return []; }   // uma volta por vez; pedida no meio, sai assim que esta acabar
     const p = projeto(); if (!p) return [];
     ocupado = true;
     try {
-      const memo = ler(), k = chave(p), ja = memo[k] || { piso: 0, lista: [] };
-      if (ja.piso == null) ja.piso = ja.lista.length < GUARDA ? 0 : Math.min(...ja.lista.map((x) => numero(x.id)).filter(Number.isFinite)) - 1;   // memória da versão anterior, ainda aberta na aba
-      const novas = await SolCanalJoana.novidades({ projeto: p, pessoa: pessoa(), token: sessao.access_token, func: FUNC, anon: CONFIG.anon });
-      if (projeto() !== p) return [];                                           // trocou de projeto no meio: não mistura conversas
-      const ids = new Set(ja.lista.map((x) => x.id)), entraram = [];
-      for (const m of novas || []) {
-        if (!m || m.de !== "joana" || ids.has(String(m.id)) || numero(m.id) <= ja.piso) continue;
-        // CJ-4 (D5): trecho da resposta e confirmação de recebimento não são resposta: a conversa do D5 mostra como estado, não como bolha
-        const natureza = String(m.natureza || (m.dados && m.dados.natureza) || "");
-        if (natureza === "trecho" || natureza === "recebimento" || m.tipo === "recebimento_confirmado") continue;
-        const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || "") };
-        ja.lista.push(x); ids.add(x.id); entraram.push(x);
-      }
-      aparar(ja); delete ja.ate; memo[k] = ja; pôr(memo);
-      for (const x of entraram) if (desenhar(x)) document.dispatchEvent(new CustomEvent("estudio:joana-mensagem", { detail: { ...x, projeto: p } }));
-      if (entraram.length) document.dispatchEvent(new CustomEvent("estudio:joana-lista"));   // a lista mudou, mesmo quando a bolha já estava desenhada: o Hoje conta de novo
+      const k = chave(p), entraram = [];
+      if (!lidos.has(k)) lidos.set(k, {});
+      const guardar = (novas, fim = false) => {   // cada conversa é desenhada assim que chega, sem esperar as outras; a memória só é aparada no fim da volta
+        if (chave(projeto()) !== k) throw new Error("trocou de conversa no meio");   // não mistura, e o que não foi desenhado é lido de novo
+        const memo = ler(), ja = memo[k] || { piso: 0, lista: [] };
+        if (ja.piso == null) ja.piso = ja.lista.length < GUARDA ? 0 : Math.min(...ja.lista.map((x) => numero(x.id)).filter(Number.isFinite)) - 1;   // memória da versão anterior, ainda aberta na aba
+        const ids = new Set(ja.lista.map((x) => x.id)), agora = [];
+        for (const m of novas || []) {
+          if (!m || m.de !== "joana" || ids.has(String(m.id)) || numero(m.id) <= ja.piso) continue;
+          // CJ-4 (D5): trecho da resposta e confirmação de recebimento não são resposta: a conversa do D5 mostra como estado, não como bolha
+          const natureza = String(m.natureza || (m.dados && m.dados.natureza) || "");
+          if (natureza === "trecho" || natureza === "recebimento" || m.tipo === "recebimento_confirmado") continue;
+          const x = { id: String(m.id), protocolo: String(m.protocolo || ""), tipo: String(m.tipo || ""), texto: String(m.texto || ""), em: String(m.em || "") };
+          ja.lista.push(x); ids.add(x.id); agora.push(x);
+        }
+        if (fim) aparar(ja); delete ja.ate; memo[k] = ja; pôr(memo);
+        entraram.push(...agora);
+        for (const x of agora) if (desenhar(x)) document.dispatchEvent(new CustomEvent("estudio:joana-mensagem", { detail: { ...x, projeto: p } }));
+        if (agora.length) document.dispatchEvent(new CustomEvent("estudio:joana-lista"));   // a lista mudou, mesmo quando a bolha já estava desenhada: o Hoje conta de novo
+      };
+      const novas = await SolCanalJoana.novidades({ projeto: p, pessoa: pessoa(), token: sessao.access_token, func: FUNC, anon: CONFIG.anon, lidos: lidos.get(k), aoChegar: guardar });
+      if (chave(projeto()) === k) guardar(novas, true);   // canal sem entrega por partes: o mesmo de antes; com ela, não sobra nada
       return entraram;
     } catch (e) { return []; }
-    finally { ocupado = false; }
+    finally { ocupado = false; if (outra) { outra = false; setTimeout(buscar, 0); } }
   }
   /** ao redesenhar a conversa (abrir projeto, Motor terminou), as mensagens da Joana já vistas voltam ao fio */
   function redesenhar() { if (!ligado()) return; const p = projeto(); if (!p) return; (ler()[chave(p)]?.lista || []).forEach(desenhar); buscar(); }

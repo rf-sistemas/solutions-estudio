@@ -210,10 +210,10 @@
   if (LIGADO && typeof document !== "undefined") document.addEventListener("DOMContentLoaded", () => setTimeout(avisarAnexos, 0));
   function descartar(chave) { if (atual && todos().some((x) => x.chave === chave && x.pessoa === atual.pessoa)) { tirarEnvio(chave); avisarAnexos(); return true; } return false; }
 
-  async function novidades({ projeto, pessoa, token, func, anon, desde }) {
+  async function novidades({ projeto, pessoa, token, func, anon, desde, lidos, aoChegar }) {
     if (!LIGADO) return []; await pronto; if (!D4) return [];
     sessao({ token, func, anon, pessoa }); if (enviaveis().length && !relogio && !reenviando) agendarReenvio(1000);
-    return canalDe({ token, func, anon }).canal.novidades({ projeto, pessoa: pessoaDe(pessoa, token), desde });
+    return canalDe({ token, func, anon }).canal.novidades({ projeto, pessoa: pessoaDe(pessoa, token), desde, lidos, aoChegar });
   }
 
   // C-11 (consolidação D1, proposta ao D8/D7): "+ Nova" esquece as mensagens JÁ ENTREGUES desta pessoa e projeto nesta página. Sem isso, o
