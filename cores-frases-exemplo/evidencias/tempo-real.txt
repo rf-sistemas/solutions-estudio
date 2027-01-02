@@ -1,0 +1,8 @@
+5.01 s  Ana
+10.01 s  Bruno
+15.01 s  Clara
+20.01 s  Davi
+25.01 s  Elisa
+30.01 s  Felipe
+35.01 s  Gabriela
+TEMPO REAL: certo

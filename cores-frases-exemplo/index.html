@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Cores e frases</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,5vh,44px);padding:20px;text-align:center;background:#1f2937;color:#fff;font-family:"Segoe UI",Inter,Roboto,Arial,sans-serif;transition:background-color .8s}
+main{max-width:900px}
+#nome{font-size:clamp(40px,11vmin,104px);line-height:1.1}
+#frase{margin-top:.6em;font-size:clamp(20px,4.6vmin,38px);line-height:1.35;text-wrap:balance}
+#passos{display:flex;gap:12px;list-style:none;padding:0}
+#passos li{width:16px;height:16px;border:2px solid #fff;border-radius:50%}
+#passos .feito{background:#fff}
+#botoes{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+button{min-height:48px;min-width:132px;padding:0 24px;border:2px solid #fff;border-radius:24px;background:transparent;color:#fff;font-family:inherit;font-size:18px;font-weight:600;cursor:pointer}
+button:hover{background:#fff;color:#111}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<main aria-live="polite" aria-atomic="true">
+<h1 id="nome"></h1>
+<p id="frase"></p>
+</main>
+<ol id="passos" role="img"></ol>
+<div id="botoes">
+<button id="pausar" type="button">Pausar</button>
+<button id="recomecar" type="button">Recomeçar</button>
+</div>
+<script>
+"use strict";
+const INTERVALO = 5000;
+// Para trocar nomes, frases ou cores, mude só esta lista. O texto é branco: use cores escuras.
+const MUDANCAS = [
+  { cor: "#b91c1c", nome: "Ana", frase: "Comece de onde você está. O primeiro passo já muda o caminho." },
+  { cor: "#1d4ed8", nome: "Bruno", frase: "Cada dia traz uma nova chance de fazer melhor." },
+  { cor: "#15803d", nome: "Clara", frase: "Crescer leva tempo. Confie no que você está plantando." },
+  { cor: "#7e22ce", nome: "Davi", frase: "Coragem é seguir em frente mesmo com um pouco de medo." },
+  { cor: "#b45309", nome: "Elisa", frase: "Sua energia contagia. Espalhe o que você tem de bom." },
+  { cor: "#0f766e", nome: "Felipe", frase: "Respire fundo. Com calma, você chega mais longe." },
+  { cor: "#be185d", nome: "Gabriela", frase: "Olhe o quanto você já andou e tenha orgulho de você." },
+];
+const el = (id) => document.getElementById(id);
+let feitas, relogio, prazo, resta;   // relogio = null quando pausado ou terminado
+
+for (const _ of MUDANCAS) el("passos").append(document.createElement("li"));
+
+function mostrar() {
+  const m = MUDANCAS[feitas - 1];
+  document.body.style.backgroundColor = m ? m.cor : "";
+  el("nome").textContent = m ? m.nome : "Prepare-se";
+  el("frase").textContent = m ? m.frase : "A primeira cor chega em 5 segundos.";
+  [...el("passos").children].forEach((p, i) => p.classList.toggle("feito", i < feitas));
+  el("passos").setAttribute("aria-label", `${feitas} de ${MUDANCAS.length} mudanças`);
+}
+function esperar(ms) {
+  prazo = performance.now() + ms;
+  relogio = setTimeout(mudar, ms);
+}
+function mudar() {
+  relogio = null;
+  feitas++;
+  mostrar();
+  if (feitas < MUDANCAS.length) return esperar(INTERVALO);
+  if (document.activeElement === el("pausar")) el("recomecar").focus();
+  el("pausar").hidden = true;
+}
+function comecar() {
+  clearTimeout(relogio);
+  feitas = 0;
+  el("pausar").hidden = false;
+  el("pausar").textContent = "Pausar";
+  mostrar();
+  esperar(INTERVALO);
+}
+el("pausar").addEventListener("click", () => {
+  if (relogio === null) {
+    esperar(resta);
+  } else {
+    clearTimeout(relogio);
+    relogio = null;
+    resta = Math.max(0, prazo - performance.now());
+  }
+  el("pausar").textContent = relogio === null ? "Continuar" : "Pausar";
+});
+el("recomecar").addEventListener("click", comecar);
+comecar();
+</script>
+</body>
+</html>

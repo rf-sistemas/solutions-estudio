@@ -1,0 +1,34 @@
+✔ C-01 muda exatamente a cada 5 segundos, 7 vezes, e para
+✔ C-02 cada mudança traz cor, nome e frase próprios, com texto legível
+✔ C-03 pausar segura a tela e continuar usa só o tempo que faltava
+✔ C-04 recomeçar no meio, pausado e no fim: volta ao início com um relógio só
+✔ C-05 teclado e leitor de tela: botões, aviso da mudança e foco que não se perde no fim
+✔ C-06 computador (1280x800): tudo cabe nas 8 telas, sem rolar
+✔ C-06 celular (360x740): tudo cabe nas 8 telas, sem rolar
+✔ C-06 celular-deitado (740x360): tudo cabe nas 8 telas, sem rolar
+✔ C-06 estreito (320x568): tudo cabe nas 8 telas, sem rolar
+✔ C-07 nenhum erro, nada guardado e nenhum acesso à rede
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+✔ muda a cada 4 segundos: pego por C-01
+✔ só 6 mudanças: pego por C-01
+✔ não para na sétima: pego por C-01
+✔ a cor não muda: pego por C-01
+✔ nome repetido: pego por C-02
+✔ frase não aparece: pego por C-02
+✔ cor clara demais para o texto: pego por C-02
+✔ pausar não segura: pego por C-03
+✔ continuar conta 5 segundos de novo: pego por C-03
+✔ recomeçar deixa dois relógios: pego por C-04
+✔ recomeçar não devolve o botão Pausar: pego por C-04
+✔ foco perdido no fim: pego por C-05
+✔ progresso falado parado: pego por C-05
+✔ nome não cabe na tela: pego por C-06
+✔ busca algo na rede: pego por C-07
+defeitos: 15 de 15 pegos
+RESULTADO: certo
