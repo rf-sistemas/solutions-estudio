@@ -245,23 +245,37 @@ export function criarCanalJoanaD4({ cliente, guarda, lerAnexo }) {
     const lista = await cliente.meusPedidos(q.projeto);
     if (!lista.ok) throw falha(lista.status, lista.erro);
     const desde = q.desde ? Date.parse(q.desde) : NaN;
-    const out = [];
-    for (const p of lista.pedidos || []) {
-      if (q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))) continue;
-      const c = await cliente.acompanhar(p.protocolo);
-      if (!c.ok) continue;
+    const out = [], lidos = q.lidos || null, atual = (await guarda.ler(kConversa(q.pessoa, q.projeto, q.demanda, q.revisao)))?.protocolo;
+    const meus = (lista.pedidos || []).filter((p) => !(q.demanda && (p.demanda_visual !== q.demanda || (q.revisao && p.revisao_visual !== q.revisao))));
+    // D4, 02/01/2027 (a tela demorava 11 a 13 s por volta): a conversa em uso vem primeiro e é entregue na hora; das outras, e das próximas vezes, só o que é novo
+    const fila = [...meus.filter((p) => p.protocolo === atual), ...meus.filter((p) => p.protocolo !== atual)];
+    const ler = async (p) => {
+      // o ponto de leitura só anda 2 minutos depois: um número menor pode ser gravado depois de um maior (AP-2), e assim ele ainda é pego
+      const l = lidos?.[p.protocolo] || { de: 0, ate: 0, em: 0 }, c = await cliente.acompanhar(p.protocolo, l.de), desta = [];
+      if (!c.ok) return;
+      let ate = l.ate, segura = false;
       for (const e of c.eventos || []) {
+        // `fala` vazia = o banco disse para não mostrar. Recente ainda pode mudar (espera longa que não virou ordem): a próxima volta lê de novo daqui
+        if (e.fala === "" && Date.now() - Date.parse(e.em) < 5 * 60e3) segura = true;
+        if (!segura) ate = Math.max(ate, Number(e.seq) || 0);
         if (!Number.isNaN(desde) && Date.parse(e.em) <= desde) continue;
         // v5.5 · item 1: mensagem automática (confirmação técnica, de banco antigo) nunca vira mensagem na conversa
         if (e.tipo === "recebimento_confirmado") continue;
         if (e.autor === "solicitante" || e.autor === "sistema" || e.autor === "renato") continue;   // o que a própria pessoa escreveu ela já vê
-        const texto = e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
-        out.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
+        if (e.fala === "" && e.tipo !== "resposta_joana") continue;
+        const texto = e.fala ? e.fala : e.tipo === "resposta_joana" ? e.texto : `${TEXTO_RETORNO[e.tipo] || e.tipo}: ${e.texto || ""}`.trim();
+        desta.push({ id: `${p.protocolo}#${e.seq}`, de: "joana", texto, em: e.em, protocolo: p.protocolo, tipo: e.tipo,
           ...(e.responde_a != null ? { responde_a: Number(e.responde_a) } : {}),   // RC2 · A-5: a qual mensagem a Joana respondeu
           natureza: e.tipo === "resposta_joana" ? "resposta_definitiva" : "retorno_do_fluxo", definitiva: e.tipo === "resposta_joana" });
       }
-    }
-    return out.sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || a.id.localeCompare(b.id));
+      out.push(...desta);
+      if (desta.length && q.aoChegar) q.aoChegar(emOrdem(desta));
+      if (lidos) lidos[p.protocolo] = Date.now() - l.em >= 120e3 ? { de: l.ate, ate, em: Date.now() } : { ...l, ate };   // só depois de entregue: se a tela falhar no meio, lê de novo
+    };
+    const emOrdem = (l) => l.sort((a, b) => Date.parse(a.em) - Date.parse(b.em) || a.id.localeCompare(b.id));
+    if (fila.length) await ler(fila[0]);
+    for (let i = 1; i < fila.length; i += 4) await Promise.all(fila.slice(i, i + 4).map(ler));
+    return emOrdem(out);
   }
 
   /** "Transformar em demanda" no D8 → liga o trabalho (AGD-…) ao protocolo aberto (A-14) */

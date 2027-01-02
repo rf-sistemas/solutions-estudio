@@ -57,6 +57,7 @@
   const parcialCentral = (e) => (window.EstudioDia && EstudioDia.parcial ? EstudioDia.parcial(e)
     : !!e && (e.parcial === true || e.natureza === "recebimento" || !!(e.dados && (e.dados.parcial === true || e.dados.natureza === "recebimento"))));
   const definitiva = (e) => e.tipo === "resposta_joana" && e.autor === "joana" && !parcialCentral(e) && !["trecho", "analise"].includes(nat(e));
+  const textoDe = (e) => e.fala || e.texto || "";   // D4, 02/01: a fala curta que o banco manda só para a tela; sem ela, o texto de sempre
   const segundos = (ms) => Math.max(0, Math.round(ms / 1000));
   function duracao(s) { if (s < 60) return `${s} s`; const m = Math.floor(s / 60), r = s % 60; if (m < 60) return `${m} min${r ? ` ${r} s` : ""}`; const h = Math.floor(m / 60); return `${h} h${m % 60 ? ` ${m % 60} min` : ""}`; }
   const hora = (t) => g(() => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), "");
@@ -73,7 +74,7 @@
     const trechos = depois.filter((e) => e.tipo === "resposta_joana" && nat(e) === "trecho");
     const analise = depois.find((e) => e.autor === "joana" && !definitiva(e) && !(e.tipo === "resposta_joana" && ["recebimento", "trecho"].includes(nat(e)))) || null;
     const marcos = depois.filter((e) => FALHAS.includes(e.tipo) || PROGRESSO.includes(e.tipo)), ult = marcos[marcos.length - 1];
-    const falha = !final && ult && FALHAS.includes(ult.tipo) ? { tipo: ult.tipo, em: ult.em, texto: String(ult.texto || "").slice(0, 200) } : null;
+    const falha = !final && ult && FALHAS.includes(ult.tipo) ? { tipo: ult.tipo, em: ult.em, texto: String(textoDe(ult)).slice(0, 200) } : null;
     const trecho = trechos.length ? trechos.reduce((a, b) => ((b.sequencia ?? b.seq ?? 0) >= (a.sequencia ?? a.seq ?? 0) ? b : a)) : null;
     const coord = depois.filter((e) => ["encaminhado", "andamento", "entrega"].includes(e.tipo)).map((e) => ({ tipo: e.tipo, autor: e.autor, em: e.em, texto: String(e.texto || "").slice(0, 140) }));
     const estado = final ? "concluida" : falha ? "falha" : trecho ? "escrevendo" : analise ? "analisando" : recib ? "recebida" : "enviada";
@@ -82,8 +83,8 @@
       passos: { enviada: m.em, recebida: recib && recib.em, analisando: analise && analise.em, escrevendo: trecho && (trechos[0].em), concluida: final && final.em },
       recebimento_tecnico: !!(recib && recib.tipo === "recebimento_confirmado"),
       trecho: trecho ? { texto: trecho.texto || "", seq: trecho.seq, n: trechos.length } : null,
-      final: final ? { texto: final.texto || "", seq: final.seq, em: final.em } : null, falha, coordenacao: coord,
-      finais: finais.map((e) => ({ texto: e.texto || "", seq: e.seq, em: e.em })),
+      final: final ? { texto: textoDe(final), seq: final.seq, em: final.em } : null, falha, coordenacao: coord,
+      finais: finais.map((e) => ({ texto: textoDe(e), seq: e.seq, em: e.em })),
       ids: depois.filter((e) => e.tipo === "resposta_joana").map((e) => e.seq),
       ocultos: depois.filter((e) => e.tipo === "resposta_joana" && !definitiva(e)).map((e) => e.seq) };
   }
@@ -201,7 +202,7 @@
     let ultimo = [...r.bolhas.values()].filter((x) => x.isConnected && r.card && (r.card.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || r.card;
     // P19-1: cada resposta definitiva tem a própria bolha, em ordem; a que já está na tela (D7 ou turno anterior) não é repetida
     // pedido aberto pela lista (sem envio nesta tela): a conversa inteira da Joana, em ordem; depois de um envio: as respostas desse envio
-    const lista = r.ancora ? (st.finais || []) : r.eventos.filter((e) => e && definitiva(e)).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map((e) => ({ texto: e.texto || "", seq: e.seq, em: e.em }));
+    const lista = r.ancora ? (st.finais || []) : r.eventos.filter((e) => e && definitiva(e)).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).map((e) => ({ texto: textoDe(e), seq: e.seq, em: e.em }));
     for (const f of lista) {
       if (r.bolhas.has(f.seq) && r.bolhas.get(f.seq).isConnected) { ultimo = r.bolhas.get(f.seq); continue; }
       const ja = jaNaTela(f.seq); if (ja) { if (f.em && !ja.dataset.em) ja.dataset.em = f.em; r.bolhas.set(f.seq, ja); ultimo = ja; continue; }
