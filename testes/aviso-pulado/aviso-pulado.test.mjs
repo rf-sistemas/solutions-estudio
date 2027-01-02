@@ -54,3 +54,9 @@ test("AP-5 aba que já estava aberta com a memória antiga: aparece o que foi pu
   const { p, fecha } = await pagina({ ate: H(9), lista: [v(dados[P1][0]), v(dados[P1][1])] }); await le(p); assert.deepEqual(await naTela(p), [40, 41, 42]);
   assert.equal(await p.evaluate(() => "ate" in Object.values(JSON.parse(sessionStorage.getItem("sol_joana_vistos_v1")))[0]), false); await fecha();
 });
+/* as horas de verdade do fim do relógio (01/01/2027, 21h32 a 21h41 na Bahia), só números e horas: seq, hora de origem. Os quatro últimos foram gravados em 30 ms */
+const REAL = [[839, "00:32:22.610"], [840, "00:32:24.356"], [841, "2027-01-01T23:58:24.511Z"], [842, "00:33:02.085"], [843, "2027-01-01T23:58:24.511Z"], [844, "00:33:52.165"], [845, "00:34:04.040"], [846, "00:41:34.821"], [847, "00:40:54.852"], [848, "00:41:34.321"], [849, "00:41:34.320"]]
+  .map(([n, h]) => ev(n, h.length > 12 ? h : "2027-01-02T" + h + "Z", n === 840 ? "resposta_joana" : n === 848 ? "aprovado" : "andamento"));
+for (const [como, cortes] of [["a tela lê tudo de uma vez no fim", [840, 845, 849]], ["a leitura cai entre o primeiro aviso do fim e os outros", [840, 845, 846, 849]]]) test("AP-6 fim do relógio, horas reais: " + como, async () => {
+  const R = REAL.filter((e) => e.seq > 839); dados = { [P1]: [] }; const { p, fecha } = await pagina(); for (const c of cortes) { dados[P1] = R.filter((e) => e.seq <= c); await le(p); } console.log(como, JSON.stringify(await naTela(p)));
+  assert.deepEqual(await naTela(p), R.map((e) => e.seq)); await fecha(); });
